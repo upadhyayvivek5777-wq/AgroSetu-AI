@@ -2,9 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
-import { PageTitle, ErrorBox, Field, Select, PasswordField } from '../components/ui.jsx';
+import { PageTitle, ErrorBox, Field, PasswordField } from '../components/ui.jsx';
 import { googleClientId, loadGoogleIdentityScript } from '../googleAuth.js';
-import { StateDistrictSelect } from './ToolsPages.jsx';
 
 // Continue with Google button.
 // Client ID set hai to asli Google button dikhta hai aur Google ka credential
@@ -110,7 +109,7 @@ export function Login() {
 
 export function Register() {
   const { login, t } = useApp(); const nav = useNavigate();
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '', role: 'farmer', village: '', state: 'Uttar Pradesh', district: 'Bhadohi' }); const { lang } = useApp();
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' }); const { lang } = useApp();
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e) => { e.preventDefault(); setErr('');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setErr(lang === 'hi' ? 'Sahi email likhein' : 'Enter a valid email'); return; }
@@ -122,6 +121,7 @@ export function Register() {
   return (
     <main className="max-w-md mx-auto">
       <PageTitle>{t('register')} — AgroSetu AI</PageTitle>
+      <p className="note-text">{lang === 'hi' ? 'Pehle sirf naam, email aur password. Gaon, rajya, jila aur mobile baad me profile me bhar sakte hain.' : 'Only name, email and password first. Village, state, district and mobile can be filled later in your profile.'}</p>
       <ErrorBox msg={err} />
       <form className="card grid gap-3 mt-3" onSubmit={submit}>
         <Field id="reg-name" label="Full name / पूरा नाम" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
@@ -129,11 +129,6 @@ export function Register() {
         <PasswordField id="reg-password" label="Password (min 6, letters + numbers)" required minLength={6} showStrength value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
         <PasswordField id="reg-confirm-password" label="Confirm password / Password fir likhein" required value={form.confirmPassword} onChange={e => setForm({ ...form, confirmPassword: e.target.value })} />
         {form.confirmPassword && form.password !== form.confirmPassword && <p className="text-sm" style={{ color: '#b3261e' }} role="alert">Passwords do not match / Dono password ek jaise nahi hain</p>}
-        <Field id="reg-village" label="Village / Gaon" value={form.village} onChange={e => setForm({ ...form, village: e.target.value })} />
-        <StateDistrictSelect idPrefix="reg" state={form.state} district={form.district} lang={lang} onChange={({ state, district }) => setForm(f => ({ ...f, state, district }))} />
-        <Select id="reg-role" label="Role" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })}>
-          <option value="farmer">Farmer / किसान</option><option value="expert">Agricultural Expert</option>
-        </Select>
         <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : t('register')}</button>
         <GoogleContinue onError={setErr} />
         <p className="text-sm">Already have account? <Link to="/login">{t('login')}</Link></p>

@@ -17,7 +17,7 @@ Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur te
 | 📸 **Photo Bimari Jaanch** | Camera/photo se jaanch + khad ki kami (N-Urea/P/K). Demo mode saaf likha, dawa ki exact matra kabhi nahi. |
 | 🌦️ **Asli Mausam** | Open-Meteo live weather, jhootha mausam kabhi nahi — fail ho to saaf message. |
 | 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
-| 🧪 **82 Test Pass** | Backend 65/65 + Frontend 17/17 + build pass. Har feature ka test hai. |
+| 🧪 **84 Test Pass** | Backend 66/66 + Frontend 18/18 + build pass. Har feature ka test hai. |
 
 **Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard "Aaj Ka Haal" → Wazan Hisaab me Example bharo → ₹27,815 dikhega → Fasal Calendar → Photo Jaanch → Report print.
 
@@ -71,7 +71,7 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 
 | Feature | Status |
 |---|---|
-| Register / login / logout / forgot+reset password | ✅ Implemented & live-tested 23 Dec 2026: register → forgot → demo reset code → reset → new password login OK, old password rejected, code single-use, unknown email same message (reset email is demo preview locally — no email provider) |
+| Register / login / logout / forgot+reset password | ✅ Implemented & live-tested 23 Dec 2026: chhota register (sirf naam/email/password, baaki profile baad me) → forgot → demo reset code → reset → new password login OK, old password rejected, code single-use, unknown email same message (reset email is demo preview locally — no email provider) |
 | Continue with Google | ⚙️ Frontend Google button + backend token verification implemented & mock-tested; live Google login needs Vivek's own Google Client ID in both `.env` files (steps below). Without it the button stays disabled with a simple note, backend returns honest 501, email-password login still works |
 | Roles farmer/expert/admin + ownership isolation | ✅ Implemented & tested |
 | Farmer profile + Hindi/English toggle | ✅ Implemented |
@@ -146,14 +146,14 @@ Dhyan do: dono `.env` me ek hi Client ID honi chahiye. Alag-alag hogi to Google 
 - Without `GEMINI_API_KEY`, AI analysis/chat is **rule-based demo mode**, clearly labelled. It is not a real diagnosis.
 - AI never guarantees disease diagnosis and never gives chemical dosage.
 - Mandi prices are demo data. Do not use them for a real sale decision.
-- Forgot-password does not send real email locally; demo reset code preview is shown only outside production, and the code auto-fills in the reset form. Live-checked 23 Dec 2026 (register → forgot → reset → new login OK, old rejected, code single-use, unknown email same message).
+- Forgot-password does not send real email locally; demo reset code preview is shown only outside production, and the code auto-fills in the reset form. Live-checked 23 Dec 2026 (chhota register (sirf naam/email/password, baaki profile baad me) → forgot → reset → new login OK, old rejected, code single-use, unknown email same message).
 - Continue with Google: code ready hai (frontend asli Google button, backend token jaanch), mock-test pass hai, par live Google login tabhi chalega jab Vivek apni Google Client ID dono `.env` me dalega (steps upar). Bina Client ID ke button band hai, neeche simple note hai: "Google login jald aayega / Google login coming soon". Email-password login pura chalta hai. (23 Dec 2026: pink technical box hataya, error message simple peele box me aata hai.)
 
 ## Tests (actually run)
 
 ```bash
-cd backend && npm test     # 65/65 passed (node:test)
-cd frontend && npm test    # 17/17 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts)
+cd backend && npm test     # 66/66 passed (node:test)
+cd frontend && npm test    # 18/18 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner)
 cd frontend && npm run build  # Vite build passed
 ```
 

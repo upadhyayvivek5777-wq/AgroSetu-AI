@@ -134,6 +134,20 @@ describe('Wazan Hisaab + Fasal Calendar + Rajya-Jila', () => {
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     for (const k of ['Aaj Ka Haal', 'Quick shortcuts', 'to="/wazan"', 'to="/calendar"', 'cropCalendar', 'wazanSummary']) expect(farm).toContain(k);
     const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
-    for (const k of ['idPrefix="reg"', 'idPrefix="profile"', 'idPrefix="farm"', 'idPrefix="mandi"']) expect(all).toContain(k);
+    for (const k of ['idPrefix="profile"', 'idPrefix="farm"', 'idPrefix="mandi"']) expect(all).toContain(k);
+  });
+});
+
+describe('chhota register, profile baad me', () => {
+  it('register page par sirf naam email password confirm + Google, baaki profile me', () => {
+    const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
+    const reg = auth.slice(auth.indexOf('export function Register'), auth.indexOf('export function ForgotPassword'));
+    for (const k of ['reg-name', 'reg-email', 'reg-password', 'reg-confirm-password', '<GoogleContinue', 'Pehle sirf naam, email aur password'])
+      expect(reg).toContain(k);
+    for (const k of ['reg-village', 'reg-role', 'StateDistrictSelect', 'idPrefix="reg"'])
+      expect(reg).not.toContain(k);
+    const other = fs.readFileSync(path.join(src, 'pages/OtherPages.jsx'), 'utf8');
+    for (const k of ['Profile baad me pura karein', 'Baad me pura karein — Dashboard par jayein', 'profile-mobile', 'profile-village', 'idPrefix="profile"', 'profile-location'])
+      expect(other).toContain(k);
   });
 });

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { PageTitle, Loading, ErrorBox, Empty, Field, Select, inr, Avatar, PasswordField, ConfirmDialog } from '../components/ui.jsx';
@@ -129,6 +129,11 @@ export function Profile() {
       <div className="flex items-center gap-3 mb-2"><Avatar name={user?.name} size={56} /><div>
         <PageTitle sub={`${user?.email} · Role: ${user?.role}`}>{t('profile')} — {user?.name}</PageTitle></div></div>
       <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">{msg}</p>}
+      {(!form.mobile || !form.village) && <section className="card mt-3" style={{ background: '#fff8e1' }} aria-label="Profile complete karein">
+        <h2 className="font-bold">📝 {lang === 'hi' ? 'Profile baad me pura karein' : 'Complete your profile later'}</h2>
+        <p className="text-sm mt-1">{lang === 'hi' ? 'Mobile, gaon, rajya aur jila abhi bhar sakte hain, ya baad me bhi chalega. Koi jaldi nahi hai.' : 'You can fill mobile, village, state and district now, or later. No hurry.'}</p>
+        <Link className="btn btn-secondary mt-3" to="/dashboard">{lang === 'hi' ? 'Baad me pura karein — Dashboard par jayein' : 'Do it later — Go to Dashboard'}</Link>
+      </section>}
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={save}>
         {F('profile-name', 'Full name', 'fullName')}
         {F('profile-mobile', 'Mobile (10 digit)', 'mobile', 'tel')}

@@ -72,7 +72,7 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   const user = await db.insert('User', { name: String(name).trim(), email: normalizeEmail(email), passwordHash: await bcrypt.hash(password, 10), role: userRole, emailVerified: false });
   await db.insert('FarmerProfile', { userId: user.id, fullName: String(name).trim(), language: 'hi', state: state || 'Uttar Pradesh', district: district || 'Bhadohi', village: village || '' });
   await audit(user.id, 'register', 'User', user.id, 'New account registered');
-  res.status(201).json({ token: tokenFor(user), user: publicUser(user), note: 'Account ban gaya hai. Ab login karke istemal karein. / Account created, you can login now.' });
+  res.status(201).json({ token: tokenFor(user), user: publicUser(user), profileComplete: false, note: 'Account ban gaya hai. Ab login karke istemal karein. / Account created, you can login now.' });
 }));
 app.post('/api/auth/login', wrap(async (req, res) => {
   const { email, password } = req.body || {};
@@ -132,7 +132,7 @@ app.post('/api/auth/google', wrap(async (req, res) => {
   let user = await db.findOne('User', { email: p.email });
   if (!user) {
     user = await db.insert('User', { name: p.name || p.email, email: p.email, googleId: p.sub, role: 'farmer', emailVerified: true });
-    await db.insert('FarmerProfile', { userId: user.id, fullName: user.name, language: 'hi' });
+    await db.insert('FarmerProfile', { userId: user.id, fullName: user.name, language: 'hi', state: 'Uttar Pradesh', district: 'Bhadohi', village: '' });
     await audit(user.id, 'google-register', 'User', user.id, 'Account created with Google');
   } else if (!user.googleId || !user.emailVerified) {
     user = await db.update('User', user.id, { googleId: p.sub, emailVerified: true });
@@ -140,8 +140,9 @@ app.post('/api/auth/google', wrap(async (req, res) => {
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
 
+const profileComplete = (p) => !!(p && p.mobile && p.village && p.state && p.district);
 // ---------- Profile ----------
-app.get('/api/profile', auth, wrap(async (req, res) => res.json({ profile: await db.findOne('FarmerProfile', { userId: req.user.id }) })));
+app.get('/api/profile', auth, wrap(async (req, res) => { const profile = await db.findOne('FarmerProfile', { userId: req.user.id }); res.json({ profile, profileComplete: profileComplete(profile) }); }));
 app.put('/api/profile', auth, wrap(async (req, res) => {
   const allowed = ['fullName','mobile','village','district','state','language','farmLocation'];
   const patch = {}; allowed.forEach(k => { if (req.body[k] !== undefined) patch[k] = req.body[k]; });
@@ -149,7 +150,7 @@ app.put('/api/profile', auth, wrap(async (req, res) => {
   const locErr2 = checkStateDistrict(patch.state, patch.district); if (locErr2) throw bad(locErr2);
   let p = await db.findOne('FarmerProfile', { userId: req.user.id });
   p = p ? await db.update('FarmerProfile', p.id, patch) : await db.insert('FarmerProfile', { userId: req.user.id, ...patch });
-  res.json({ profile: p });
+  res.json({ profile: p, profileComplete: profileComplete(p) });
 }));
 
 // ---------- Generic owned CRUD helper ----------

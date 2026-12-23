@@ -256,3 +256,13 @@ test('account delete: wrong confirm/password rejected, correct deletes + login f
   assert.equal((await call('GET', '/api/auth/me', null, t)).status, 401);
   assert.equal((await call('POST', '/api/auth/login', { email: 'del@agrosetu.in', password: 'abc123' })).status, 401);
 });
+test('register: sirf naam/email/password, baaki profile baad me', async () => {
+  const r = await call('POST', '/api/auth/register', { name: 'Chhota Register', email: 'chhota@agrosetu.in', password: 'abc123', confirmPassword: 'abc123' });
+  assert.equal(r.status, 201); assert.equal(r.json.profileComplete, false);
+  const p1 = await call('GET', '/api/profile', null, r.json.token);
+  assert.equal(p1.json.profile.state, 'Uttar Pradesh'); assert.equal(p1.json.profile.district, 'Bhadohi');
+  assert.equal(p1.json.profileComplete, false);
+  const p2 = await call('PUT', '/api/profile', { mobile: '9876543210', village: 'Giriya', state: 'Uttar Pradesh', district: 'Prayagraj', farmLocation: 'Giriya' }, r.json.token);
+  assert.equal(p2.status, 200); assert.equal(p2.json.profileComplete, true);
+  assert.equal(p2.json.profile.district, 'Prayagraj');
+});

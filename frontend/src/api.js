@@ -44,7 +44,7 @@ api.interceptors.response.use(
 // Backend version sirf jankari ke liye hai. Warning tabhi dikhegi jab
 // backend 3 baar try karne par bhi bilkul na mile. Backend chal raha ho
 // (chahe purana version ho) to galat "purana ya band" warning nahi aayegi.
-export const REQUIRED_API_VERSION = 6;
+export const REQUIRED_API_VERSION = 7;
 export const OLD_BACKEND_MSG = 'Backend se sampark nahi ho raha. Backend terminal chalao, fir ye page dobara kholo. / Cannot reach the backend. Start the backend terminal, then reload this page.';
 export const errMsg = (e) => {
   const status = e?.response?.status;

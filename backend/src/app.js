@@ -72,7 +72,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 6, version: '2026-12-24.2', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 7, version: '2026-12-24.3', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -447,7 +447,15 @@ app.post('/api/marketplace', auth, wrap(async (req, res) => {
   const item = await db.insert('MarketplaceListing', { ownerId: req.user.id, title, category, price: Number(price), unit: req.body.unit || '₹', seller: req.body.seller || req.user.name, verifiedSeller: req.user.role === 'admin' ? !!req.body.verifiedSeller : false, description: req.body.description || '', isDemo: false });
   res.status(201).json({ item });
 }));
-app.get('/api/schemes', (req, res) => res.json({ items: schemes, disclaimer: 'Ye sirf jaankari hai, sarkari link ke saath. Yojana milegi ya nahi, ye sarkar tay karegi. Aavedan yaha se nahi bhejta.' }));
+app.get('/api/schemes', (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const category = String(req.query.category || '').trim();
+  let items = schemes;
+  if (category) items = items.filter(x => x.category === category || x.categoryHi === category);
+  if (q) items = items.filter(x => JSON.stringify(x).toLowerCase().includes(q));
+  const categories = [...new Map(schemes.map(x => [x.category, { category: x.category, categoryHi: x.categoryHi }])).values()];
+  res.json({ items, categories, total: items.length, disclaimer: 'Ye sirf jaankari hai, sarkari link ke saath. Yojana milegi ya nahi, ye sarkar tay karegi. Aavedan yaha se nahi bhejta.' });
+});
 app.get('/api/notifications', auth, wrap(async (req, res) => res.json({ items: await db.find('Notification', { userId: req.user.id }) })));
 app.patch('/api/notifications/:id/read', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Ye suchna nahi mili. Page dobara kholo. / This notification was not found.', 404); res.json({ item: await db.update('Notification', n.id, { read: true }) }); }));
 app.delete('/api/notifications/:id', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Ye suchna nahi mili. Page dobara kholo. / This notification was not found.', 404); await db.remove('Notification', n.id); res.json({ ok: true }); }));

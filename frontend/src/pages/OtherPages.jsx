@@ -19,7 +19,7 @@ export function MandiMarket() {
       <ErrorBox msg={err} />
       <form className="flex gap-2 mt-3" onSubmit={e => { e.preventDefault(); load(q); }}>
         <div className="flex-1"><label className="label" htmlFor="mandi-search">Search mandi / crop / district</label>
-          <input id="mandi-search" className="input" value={q} onChange={e => setQ(e.target.value)} placeholder="Wheat, Bhadohi..." /></div>
+          <input id="mandi-search" className="input" value={q} onChange={e => setQ(e.target.value)} placeholder="Mandi ya fasal ka naam likhein" /></div>
         <div className="flex items-end"><button className="btn" type="submit">{t('search')}</button></div>
       </form>
       <div className="card grid gap-3 sm:grid-cols-2 mt-3">
@@ -28,7 +28,7 @@ export function MandiMarket() {
         <Select id="mandi-sort" label="Mandi price sort" value={mandiSort} onChange={e => { setMandiSort(e.target.value); load(q, e.target.value); }}>
           <option value="">Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
         </Select>
-        <Field id="market-search" label={`${t('search')} marketplace`} value={mq} onChange={e => setMq(e.target.value)} placeholder="Seed, drip, tractor..." />
+        <Field id="market-search" label={`${t('search')} marketplace`} value={mq} onChange={e => setMq(e.target.value)} placeholder="Cheez ka naam likhein" />
         <Select id="market-category" label="Marketplace category" value={mcat} onChange={e => setMcat(e.target.value)}>
           <option value="">All categories</option>{['Seeds','Equipment','Irrigation','Services','Produce'].map(x => <option key={x}>{x}</option>)}
         </Select>
@@ -69,19 +69,49 @@ export function MandiMarket() {
 }
 
 export function Schemes() {
-  const { t } = useApp(); const [items, setItems] = useState(null); const [disclaimer, setDisclaimer] = useState(''); const [err, setErr] = useState('');
-  useEffect(() => { api.get('/schemes').then(r => { setItems(r.data.items); setDisclaimer(r.data.disclaimer); }).catch(e => setErr(errMsg(e))); }, []);
+  const { t, lang } = useApp(); const hi = lang === 'hi';
+  const [items, setItems] = useState(null); const [categories, setCategories] = useState([]);
+  const [disclaimer, setDisclaimer] = useState(''); const [err, setErr] = useState('');
+  const [q, setQ] = useState(''); const [category, setCategory] = useState('');
+  const load = useCallback((query = q, cat = category) => {
+    setErr('');
+    api.get('/schemes', { params: { q: query || undefined, category: cat || undefined } })
+      .then(r => { setItems(r.data.items); setCategories(r.data.categories || []); setDisclaimer(r.data.disclaimer); })
+      .catch(e => setErr(errMsg(e)));
+  }, [q, category]);
+  useEffect(() => { load('', ''); }, []); // pehli baar saari yojana
   return (
     <main>
       <PageTitle sub={disclaimer}>{t('schemes')}</PageTitle>
       <ErrorBox msg={err} />
-      {items === null ? <Loading /> : <section className="grid-cards" aria-label="Government schemes">
-        {items.map(s => <article key={s.name} className="card"><h2 className="font-bold text-leaf-900">{s.name}</h2>
-          <p className="text-sm mt-1">{s.summary}</p>
-          <p className="text-sm mt-2"><strong>Documents:</strong> {s.documents.join(', ')}</p>
-          <p className="text-xs text-gray-500 mt-1">Source: {s.source}. {s.lastUpdatedNote}</p>
-          <a className="btn btn-secondary mt-3" href={s.officialLink} target="_blank" rel="noreferrer">Official Portal ↗</a></article>)}
+      <form className="card grid gap-3 sm:grid-cols-3 mt-3" onSubmit={e => { e.preventDefault(); load(); }}>
+        <Field id="scheme-search" label={hi ? 'Yojana khojein' : 'Search scheme'} value={q} onChange={e => setQ(e.target.value)} placeholder={hi ? 'Yojana ka naam likhein' : 'Type scheme name'} />
+        <Select id="scheme-category" label={hi ? 'Prakar chunein' : 'Choose category'} value={category} onChange={e => { setCategory(e.target.value); load(q, e.target.value); }}>
+          <option value="">{hi ? 'Saari yojana' : 'All schemes'}</option>
+          {categories.map(c => <option key={c.category} value={c.category}>{hi ? c.categoryHi : c.category}</option>)}
+        </Select>
+        <div className="flex items-end gap-2">
+          <button className="btn" type="submit">{t('search')}</button>
+          {(q || category) && <button className="btn btn-secondary" type="button" onClick={() => { setQ(''); setCategory(''); load('', ''); }}>{hi ? 'Saaf karein' : 'Clear'}</button>}
+        </div>
+      </form>
+      {items === null ? <div className="mt-4"><Loading /></div> : items.length === 0 ? (
+        <section className="card mt-4" role="status">
+          <h2 className="font-bold">{hi ? 'Is naam ki yojana nahi mili' : 'No scheme found with this name'}</h2>
+          <p className="text-sm mt-1">{hi ? 'Naam chhota karke likhein, ya Saaf karein dabakar saari yojana dekhein.' : 'Try a shorter name, or press Clear to see all schemes.'}</p>
+        </section>) : <section className="grid-cards mt-4" aria-label="Government schemes">
+        {items.map(s => <article key={s.id || s.name} className="card">
+          <p className="text-xs"><span className="badge">{hi ? (s.categoryHi || s.category) : s.category}</span> <span className="badge">{s.state === 'All India' ? (hi ? 'Poore Bharat me' : 'All India') : (hi ? 'Rajya ke hisaab se' : 'State-wise')}</span></p>
+          <h2 className="font-bold text-leaf-900 mt-2">{s.name}</h2>
+          <p className="text-sm mt-1">{hi ? (s.summaryHi || s.summary) : s.summary}</p>
+          <p className="text-sm mt-2"><strong>{hi ? 'Kaun aavedan kar sakta hai:' : 'Who can apply:'}</strong> {s.whoCanApply}</p>
+          <p className="text-sm mt-1"><strong>{hi ? 'Kaise aavedan karein:' : 'How to apply:'}</strong> {s.howToApply}</p>
+          <p className="text-sm mt-2"><strong>{hi ? 'Kagaz:' : 'Documents:'}</strong> {s.documents.join(', ')}</p>
+          <p className="text-xs text-gray-500 mt-1">{hi ? 'Sarkari jaankari:' : 'Source:'} {s.source}. {s.lastUpdatedNote}</p>
+          <a className="btn btn-secondary mt-3" href={s.officialLink} target="_blank" rel="noreferrer">{hi ? 'Sarkari website kholein' : 'Open official website'} ↗</a>
+        </article>)}
       </section>}
+      <p className="text-xs text-gray-500 mt-4">{hi ? 'Dhyan dein: ye app aavedan nahi bhejta aur yojana milne ki guarantee nahi deta. Aakhri jaankari sarkari website par hi dekhein.' : 'Note: this app does not submit applications and does not guarantee any scheme. Check the official website for final information.'}</p>
     </main>
   );
 }

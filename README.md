@@ -17,7 +17,7 @@ Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur te
 | 📸 **Photo Bimari Jaanch** | Camera/photo se jaanch + khad ki kami (N-Urea/P/K). Demo mode saaf likha, dawa ki exact matra kabhi nahi. |
 | 🌦️ **Asli Mausam** | Open-Meteo live weather, jhootha mausam kabhi nahi — fail ho to saaf message. |
 | 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
-| 🧪 **91 Test Pass** | Backend 71/71 + Frontend 20/20 + build pass. Har feature ka test hai. |
+| 🧪 **93 Test Pass** | Backend 72/72 + Frontend 21/21 + build pass. Har feature ka test hai. |
 
 **Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard "Aaj Ka Haal" → Wazan Hisaab me Example bharo → ₹27,815 dikhega → Fasal Calendar → Photo Jaanch → Report print.
 
@@ -135,8 +135,8 @@ Public Google Client ID code me default hai (Client ID secret nahi hoti; client 
 ## Tests (actually run)
 
 ```bash
-cd backend && npm test     # 71/71 passed (node:test)
-cd frontend && npm test    # 20/20 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log)
+cd backend && npm test     # 72/72 passed (node:test)
+cd frontend && npm test    # 21/21 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya)
 cd frontend && npm run build  # Vite build passed
 ```
 

@@ -39,11 +39,28 @@ test('login/dashboard flow ke saare main route 200, koi 404 nahi', async () => {
     assert.equal(r.status, 200, path);
   }
   const health = await call('GET', '/api/health');
-  assert.equal(health.json.apiVersion, 6);
+  assert.equal(health.json.apiVersion, 7);
   assert.equal(health.json.googleOAuth, 'configured');
 });
 test('purana record delete: 404 Hindi specific message', async () => {
   const r = await call('DELETE', '/api/notifications/purani-id', null, token);
   assert.equal(r.status, 404);
   assert.match(r.json.error, /Ye suchna nahi mili/);
+});
+test('sarkari yojana proper: list, search, category filter, kaun/kaise/kagaz, official link', async () => {
+  const all = await call('GET', '/api/schemes');
+  assert.equal(all.status, 200); assert.ok(all.json.items.length >= 6);
+  assert.ok(all.json.categories.length >= 5);
+  for (const s of all.json.items) {
+    assert.ok(s.id && s.category && s.categoryHi && s.summaryHi && s.whoCanApply && s.howToApply);
+    assert.ok(Array.isArray(s.documents) && s.documents.length > 0);
+    assert.ok(s.officialLink.startsWith('https://'));
+  }
+  assert.match(all.json.disclaimer, /guarantee|sarkar tay karegi/);
+  const search = await call('GET', '/api/schemes?q=' + encodeURIComponent('bima'));
+  assert.ok(search.json.items.some(x => x.id === 'pmfby'));
+  const cat = await call('GET', '/api/schemes?category=' + encodeURIComponent('Loan & Credit'));
+  assert.equal(cat.json.items.length, 1); assert.equal(cat.json.items[0].id, 'kcc');
+  const none = await call('GET', '/api/schemes?q=xyz-nahi-hai');
+  assert.equal(none.json.items.length, 0);
 });

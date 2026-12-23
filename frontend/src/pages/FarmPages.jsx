@@ -100,7 +100,7 @@ export function Farms() {
         </Select>
         <Field id="field-name" label="Field name *" required value={fieldForm.name} onChange={e => setFieldForm({ ...fieldForm, name: e.target.value })} />
         <Field id="field-area" label="Field area" type="number" min="0" step="any" value={fieldForm.area} onChange={e => setFieldForm({ ...fieldForm, area: e.target.value })} />
-        <Field id="field-soil" label="Soil type (e.g. Loamy/Domat)" value={fieldForm.soilType} onChange={e => setFieldForm({ ...fieldForm, soilType: e.target.value })} />
+        <Field id="field-soil" label="Soil type / Mitti ka prakar" value={fieldForm.soilType} onChange={e => setFieldForm({ ...fieldForm, soilType: e.target.value })} />
         <button className="btn sm:col-span-2" type="submit">{t('add')} Field</button>
       </form>
     </main>
@@ -124,7 +124,7 @@ export function Crops() {
         <Select id="crop-field" label="Field *" required value={form.fieldId} onChange={e => setForm({ ...form, fieldId: e.target.value })}>
           <option value="">Select field</option>{fields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
         </Select>
-        <Field id="crop-name" label="Crop name * (e.g. Wheat/Gehu)" required value={form.cropName} onChange={e => setForm({ ...form, cropName: e.target.value })} />
+        <Field id="crop-name" label="Crop name / Fasal ka naam *" required value={form.cropName} onChange={e => setForm({ ...form, cropName: e.target.value })} />
         <Field id="crop-variety" label="Variety" value={form.variety} onChange={e => setForm({ ...form, variety: e.target.value })} />
         <Field id="crop-seed" label="Seed information" value={form.seedInfo} onChange={e => setForm({ ...form, seedInfo: e.target.value })} />
         <Select id="crop-season" label="Season" value={form.season} onChange={e => setForm({ ...form, season: e.target.value })}><option>Rabi</option><option>Kharif</option><option>Zaid</option></Select>
@@ -136,7 +136,7 @@ export function Crops() {
         <button className="btn sm:col-span-2" type="submit">{t('add')} Crop</button>
       </form>
       <div className="card grid gap-3 sm:grid-cols-3 mt-4">
-        <Field id="crop-search" label={`${t('search')} crop`} value={q} onChange={e => setQ(e.target.value)} placeholder="Wheat, Gehu..." />
+        <Field id="crop-search" label={`${t('search')} crop`} value={q} onChange={e => setQ(e.target.value)} placeholder="Fasal ka naam likhein" />
         <Select id="crop-stage-filter" label="Stage filter" value={stageFilter} onChange={e => setStageFilter(e.target.value)}>
           <option value="">All stages</option>{['sowing','germination','vegetative','flowering','fruiting','maturity','harvest-ready'].map(x => <option key={x}>{x}</option>)}
         </Select>

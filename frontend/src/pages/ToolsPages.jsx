@@ -20,7 +20,7 @@ export function StateDistrictSelect({ idPrefix, state, district, onChange, lang 
       </Select>
       <div>
         <label className="label" htmlFor={`${idPrefix}-district-search`}>{hi ? 'Jila khojein (Allahabad bhi chalega)' : 'Search district (Allahabad also works)'}</label>
-        <input id={`${idPrefix}-district-search`} className="input" value={q} placeholder={hi ? 'Jaise: Prayagraj, Bhadohi, Bengaluru' : 'e.g. Prayagraj, Bhadohi, Bengaluru'}
+        <input id={`${idPrefix}-district-search`} className="input" value={q} placeholder={hi ? 'Jila ka naam likhein' : 'Type district name'}
           onChange={e => setQ(e.target.value)} disabled={!state} />
         <label className="label mt-2" htmlFor={`${idPrefix}-district`}>{hi ? 'Jila / District *' : 'District / Jila *'}</label>
         <select id={`${idPrefix}-district`} className="input" value={district} disabled={!state}

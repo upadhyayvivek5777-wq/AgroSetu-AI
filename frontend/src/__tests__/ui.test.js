@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 6', 'Backend se sampark nahi ho raha', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 7', 'Backend se sampark nahi ho raha', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -175,5 +175,21 @@ describe('404 par page ka naam, generic message nahi', () => {
       "localStorage.removeItem('agrosetu_token')", 'interceptors.response'])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('Ye jankari nahi mili. Dobara try karo');
+  });
+});
+
+describe('sarkari yojana proper, searching e.g. hata diya', () => {
+  it('schemes search/category/kaun/kaise/kagaz, app me e.g. nahi', () => {
+    const other = fs.readFileSync(path.join(src, 'pages/OtherPages.jsx'), 'utf8');
+    for (const k of ['scheme-search', 'scheme-category', 'Yojana ka naam likhein', 'Saari yojana',
+      'Kaun aavedan kar sakta hai', 'Kaise aavedan karein', 'Sarkari website kholein',
+      'Is naam ki yojana nahi mili', 'guarantee nahi deta'])
+      expect(other).toContain(k);
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (e.name === '__tests__' ? [] : walk(path.join(d, e.name))) : [path.join(d, e.name)]);
+    for (const f of walk(src).filter(x => /\.(jsx?|css)$/.test(x))) {
+      const s = fs.readFileSync(f, 'utf8');
+      expect(s, f).not.toContain('e.g.');
+      expect(s, f).not.toContain('Searching');
+    }
   });
 });

@@ -137,7 +137,7 @@ export function AiPage() {
             <button className="btn btn-secondary" type="button" onClick={startCamera}>🔄 Retake / Fir photo kheecho</button>
             <button className="btn btn-danger" type="button" onClick={removePhoto}>{t('delete')} Photo</button>
           </div></div>}
-        <Field id="ai-observation" label="Observation (e.g. leaves yellow, spots, keeda dikha)" value={observation} onChange={e => setObservation(e.target.value)} />
+        <Field id="ai-observation" label="Observation — patte peele, daag, keeda jo dikha likhein" value={observation} onChange={e => setObservation(e.target.value)} />
         <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : 'Analyze / जाँच करें'}</button>
       </form>
       {result && <section className="card mt-4" aria-label="AI result">

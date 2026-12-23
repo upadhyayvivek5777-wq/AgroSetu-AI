@@ -1,8 +1,57 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { PageTitle, ErrorBox, Field, Select, PasswordField } from '../components/ui.jsx';
+import { googleClientId, loadGoogleIdentityScript } from '../googleAuth.js';
+
+// Continue with Google button.
+// Client ID set hai to asli Google button dikhta hai aur Google ka credential
+// backend ko jata hai. Client ID nahi hai to button band rehta hai aur simple
+// note dikhta hai — click par error/crash nahi hota.
+export function GoogleContinue({ onError }) {
+  const { login, lang } = useApp(); const nav = useNavigate();
+  const boxRef = useRef(null); const boxId = useId().replace(/:/g, '');
+  const [loadFailed, setLoadFailed] = useState(false); const [attempt, setAttempt] = useState(0);
+  const clientId = googleClientId();
+  useEffect(() => {
+    if (!clientId || !boxRef.current) return undefined;
+    let cancelled = false;
+    loadGoogleIdentityScript()
+      .then((google) => {
+        if (cancelled || !boxRef.current) return;
+        google.accounts.id.initialize({
+          client_id: clientId,
+          callback: async (response) => {
+            try {
+              const r = await api.post('/auth/google', { idToken: response.credential, credential: response.credential });
+              login(r.data.token, r.data.user); nav('/dashboard');
+            } catch (e) { onError?.(errMsg(e)); }
+          },
+        });
+        boxRef.current.innerHTML = '';
+        google.accounts.id.renderButton(boxRef.current, {
+          type: 'standard', theme: 'outline', size: 'large', text: 'continue_with',
+          shape: 'rectangular', logo_alignment: 'left', width: 320, locale: lang === 'hi' ? 'hi' : 'en',
+        });
+      })
+      .catch(() => { if (!cancelled) setLoadFailed(true); });
+    return () => { cancelled = true; };
+  }, [clientId, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!clientId) {
+    return (<>
+      <button className="btn btn-secondary" type="button" disabled aria-disabled="true">Continue with Google</button>
+      <p className="note-text">{lang === 'hi' ? 'Google login jald aayega. Abhi email aur password se login karein.' : 'Google login coming soon. Please login with email and password.'}</p>
+    </>);
+  }
+  if (loadFailed) {
+    return (<>
+      <button className="btn btn-secondary" type="button" onClick={() => { setLoadFailed(false); setAttempt(a => a + 1); }}>Continue with Google</button>
+      <p className="note-text">{lang === 'hi' ? 'Google login abhi load nahi hua. Dobara try karein ya email aur password se login karein.' : 'Google login could not load. Try again or login with email and password.'}</p>
+    </>);
+  }
+  return <div id={`google-continue-${boxId}`} ref={boxRef} style={{ display: 'flex', justifyContent: 'center', minHeight: 44 }} aria-label="Continue with Google" />;
+}
 
 export function Landing() {
   const { t, user } = useApp();
@@ -34,7 +83,7 @@ export function Landing() {
 }
 
 export function Login() {
-  const { login, t, lang } = useApp(); const nav = useNavigate();
+  const { login, t } = useApp(); const nav = useNavigate();
   const [form, setForm] = useState({ email: 'farmer@agrosetu.in', password: 'farmer123' });
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e) => { e.preventDefault(); setBusy(true); setErr('');
@@ -48,10 +97,7 @@ export function Login() {
         <Field id="login-email" label="Email" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
         <PasswordField id="login-password" label="Password" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
         <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : t('login')}</button>
-        <button className="btn btn-secondary" type="button" disabled aria-disabled="true">
-          Continue with Google
-        </button>
-        <p className="note-text">{lang === 'hi' ? 'Google login jald aayega. Abhi email aur password se login karein.' : 'Google login coming soon. Please login with email and password.'}</p>
+        <GoogleContinue onError={setErr} />
         <p className="text-sm"><Link to="/forgot-password">Forgot password?</Link> · <Link to="/register">{t('register')}</Link></p>
       </form>
     </main>
@@ -83,6 +129,7 @@ export function Register() {
           <option value="farmer">Farmer / किसान</option><option value="expert">Agricultural Expert</option>
         </Select>
         <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : t('register')}</button>
+        <GoogleContinue onError={setErr} />
         <p className="text-sm">Already have account? <Link to="/login">{t('login')}</Link></p>
       </form>
     </main>
@@ -91,28 +138,33 @@ export function Register() {
 
 export function ForgotPassword() {
   const [email, setEmail] = useState(''); const [msg, setMsg] = useState(''); const [token, setToken] = useState('');
-  const [password, setPassword] = useState(''); const [confirmPassword, setConfirmPassword] = useState(''); const [err, setErr] = useState(''); const { lang } = useApp();
-  const request = async (e) => { e.preventDefault(); setErr('');
-    try { const r = await api.post('/auth/forgot-password', { email }); setMsg(r.data.message + (r.data.note ? ' ' + r.data.note : '')); if (r.data.demoResetToken) setToken(r.data.demoResetToken); }
-    catch (e2) { setErr(errMsg(e2)); } };
-  const reset = async (e) => { e.preventDefault(); setErr('');
+  const [password, setPassword] = useState(''); const [confirmPassword, setConfirmPassword] = useState(''); const [err, setErr] = useState(''); const { lang, t } = useApp();
+  const [busy, setBusy] = useState(false); const [done, setDone] = useState(false);
+  const request = async (e) => { e.preventDefault(); setErr(''); setMsg(''); setDone(false); setBusy(true);
+    try { const r = await api.post('/auth/forgot-password', { email: email.trim() }); setMsg(r.data.message + (r.data.note ? ' ' + r.data.note : '')); if (r.data.demoResetToken) setToken(r.data.demoResetToken); }
+    catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
+  const reset = async (e) => { e.preventDefault(); setErr(''); setMsg('');
+    if (password.length < 6 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { setErr(lang === 'hi' ? 'Naya password kam se kam 6 character, akshar + number dono hon' : 'New password: at least 6 characters with letters and numbers'); return; }
     if (password !== confirmPassword) { setErr(lang === 'hi' ? 'Dono password ek jaise nahi hain' : 'Passwords do not match'); return; }
-    try { const r = await api.post('/auth/reset-password', { email, token, password, confirmPassword }); setMsg(r.data.message); }
-    catch (e2) { setErr(errMsg(e2)); } };
+    setBusy(true);
+    try { const r = await api.post('/auth/reset-password', { email: email.trim(), token: token.trim(), password, confirmPassword }); setMsg(r.data.message); setDone(true); setToken(''); setPassword(''); setConfirmPassword(''); }
+    catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
   return (
     <main className="max-w-md mx-auto">
       <PageTitle>Forgot Password</PageTitle>
-      <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">✅ {msg}</p>}
+      <p className="note-text">{lang === 'hi' ? 'Pehle email dal kar reset code mangein, fir neeche naya password set karein.' : 'First request a reset code with your email, then set a new password below.'}</p>
+      <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">✅ {msg}{done && <> <Link to="/login">{t('login')}</Link></>}</p>}
       <form className="card grid gap-3 mt-3" onSubmit={request}>
         <Field id="forgot-email" label="Email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
-        <button className="btn" type="submit">Password reset code bhejein / Send reset code</button>
+        <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : 'Password reset code bhejein / Send reset code'}</button>
       </form>
       <form className="card grid gap-3 mt-3" onSubmit={reset}>
         <Field id="reset-token" label="Reset code (upar wale message me aayega)" required value={token} onChange={e => setToken(e.target.value)} />
         <PasswordField id="reset-password" label="New password" required minLength={6} showStrength value={password} onChange={e => setPassword(e.target.value)} />
         <PasswordField id="reset-confirm-password" label="Confirm new password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
-        <button className="btn" type="submit">Set new password</button>
+        <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : 'Set new password / Naya password set karein'}</button>
       </form>
+      <p className="text-sm mt-3"><Link to="/login">← {t('login')}</Link></p>
     </main>
   );
 }

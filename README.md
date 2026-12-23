@@ -13,11 +13,11 @@ Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur te
 |---|---|
 | ⚖️ **Wazan Hisaab** | Bori-bori wazan likho, total kg/quintal/paisa turant. Asli example: 15 bori = 1112.6 kg = 11 quintal 12.6 kg = ₹27,815 @ ₹2,500/quintal. Slip print bhi hoti hai. |
 | 📅 **Fasal Calendar** | Buwai date se fasal ke din, stage, katai countdown aur yaad-dihani apne aap. |
-| 🗺️ **Rajya-Jila** | 36 rajya/UT, 769 jile. Uttar Pradesh chuno to 75 jile, Karnataka chuno to uske jile. Purana naam Allahabad likho to Prayagraj milega. |
+| 🗺️ **Rajya-Jila** | 36 rajya/UT, 769 jile. Uttar Pradesh chuno to 75 jile, Karnataka chuno to uske jile. Rajya chuno, fir jila dropdown se chuno. Alag search box nahi hai. |
 | 📸 **Photo Bimari Jaanch** | Camera/photo se jaanch + khad ki kami (N-Urea/P/K). Demo mode saaf likha, dawa ki exact matra kabhi nahi. |
 | 🌦️ **Asli Mausam** | Open-Meteo live weather, jhootha mausam kabhi nahi — fail ho to saaf message. |
 | 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
-| 🧪 **95 Test Pass** | Backend 73/73 + Frontend 22/22 + build pass. Har feature ka test hai. |
+| 🧪 **96 Test Pass** | Backend 73/73 + Frontend 23/23 + build pass. Har feature ka test hai. |
 
 **Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard "Aaj Ka Haal" → Wazan Hisaab me Example bharo → ₹27,815 dikhega → Fasal Calendar → Photo Jaanch → Report print.
 
@@ -97,7 +97,7 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 | Crop history timeline | ✅ Implemented & tested |
 | Wazan Hisaab (bag weights → kg/quintal/money, save/history/delete/print slip) | ✅ Implemented & tested 23 Dec 2026: 15-bag example 1112.6 kg = ₹27,815 @ ₹2,500/quintal, server-side calculation, ownership 403 |
 | Fasal Calendar (sowing date → crop age, stage, harvest countdown, reminder) | ✅ Implemented & tested; general reminder only, field check note shown |
-| Rajya-Jila dropdown (36 states/UTs, 769 districts, old-name search Allahabad→Prayagraj) | ✅ Register/profile/farm/mandi filter me; state-district pair server par validate hota hai; default Uttar Pradesh / Bhadohi |
+| Rajya-Jila dropdown (36 states/UTs, 769 districts, sirf dropdown, search box nahi) | ✅ Profile/farm/mandi filter me; state-district pair server par validate hota hai; default Uttar Pradesh / Bhadohi |
 | Dashboard Aaj Ka Haal + quick shortcuts | ✅ Today summary, calendar/wazan cards, one-tap shortcuts |
 | Admin dashboard, users, audit logs | ✅ Implemented & tested |
 | MongoDB Atlas | ⚙️ Mongoose models ready; needs `MONGODB_URI` (not live-tested without Atlas) |
@@ -136,7 +136,7 @@ Public Google Client ID code me default hai (Client ID secret nahi hoti; client 
 
 ```bash
 cd backend && npm test     # 73/73 passed (node:test)
-cd frontend && npm test    # 22/22 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya, register flow proxy/CORS fix)
+cd frontend && npm test    # 23/23 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya, register flow proxy/CORS fix, search district hata diya sirf dropdown, location optional button)
 cd frontend && npm run build  # Vite build passed
 ```
 

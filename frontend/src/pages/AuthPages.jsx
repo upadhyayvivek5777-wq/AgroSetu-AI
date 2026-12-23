@@ -79,7 +79,7 @@ export function Landing() {
     ['🏛️ Govt Schemes', 'Official link ke saath yojana jankari. Eligibility guarantee nahi.'],
     ['⚖️ Wazan Hisaab', 'Bori-bori wazan se total kg, quintal aur paisa, slip print ke saath.'],
     ['📅 Fasal Calendar', 'Buwai se katai tak din, stage aur katai countdown.'],
-    ['🗺️ Rajya-Jila', 'Saare rajya aur jile, Prayagraj (Allahabad) search ke saath.'],
+    ['🗺️ Rajya-Jila', 'Saare rajya aur jile dropdown se chunein.'],
   ];
   return (
     <main>

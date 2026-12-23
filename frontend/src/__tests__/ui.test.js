@@ -130,7 +130,7 @@ describe('Wazan Hisaab + Fasal Calendar + Rajya-Jila', () => {
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
     for (const r of ['/wazan', '/calendar']) expect(app).toContain(`path="${r}"`);
     const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
-    for (const k of ['WazanHisaab', 'FasalCalendar', 'StateDistrictSelect', 'wazan-weights', 'Example bharo', 'Slip Print', '/crop-calendar', 'progressPercent', 'Allahabad bhi chalega'])
+    for (const k of ['WazanHisaab', 'FasalCalendar', 'StateDistrictSelect', 'wazan-weights', 'Example bharo', 'Slip Print', '/crop-calendar', 'progressPercent', 'Rajya chunein'])
       expect(tools).toContain(k);
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     for (const k of ['Aaj Ka Haal', 'Quick shortcuts', 'to="/wazan"', 'to="/calendar"', 'cropCalendar', 'wazanSummary']) expect(farm).toContain(k);
@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 8', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 9', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -204,5 +204,20 @@ describe('register flow fix, backend sampark', () => {
     const vite = fs.readFileSync(path.join(src, '..', 'vite.config.js'), 'utf8');
     expect(vite).toContain("'/api': 'http://127.0.0.1:5000'");
     expect(vite).not.toContain('localhost:5000');
+  });
+});
+
+describe('search district hata diya, sirf dropdown', () => {
+  it('UI me Search district, Allahabad, Latitude, Longitude nahi dikhega', () => {
+    const pages = ['ToolsPages.jsx','FarmPages.jsx','AuthPages.jsx','OtherPages.jsx','AiPages.jsx']
+      .map(f => fs.readFileSync(path.join(src, 'pages', f), 'utf8')).join('\n');
+    for (const k of ['Search district', 'Allahabad', 'Type district name', 'district-search', 'Jila khojein', 'label="Latitude', 'label="Longitude'])
+      expect(pages).not.toContain(k);
+    const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
+    for (const k of ['StateDistrictSelect', '-state', '-district', 'districtsOf(state)', 'Jila chunein'])
+      expect(tools).toContain(k);
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    for (const k of ['Khet ki location (optional)', 'Meri location lo', 'Village / Gaon'])
+      expect(farm).toContain(k);
   });
 });

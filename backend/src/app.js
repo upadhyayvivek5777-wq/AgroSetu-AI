@@ -74,7 +74,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 8, version: '2026-12-24.4', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 9, version: '2026-12-24.5', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 

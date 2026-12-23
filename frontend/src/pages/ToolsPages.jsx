@@ -3,33 +3,24 @@ import { Link } from 'react-router-dom';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { PageTitle, Loading, ErrorBox, Empty, Field, Select, inr, ConfirmDialog } from '../components/ui.jsx';
-import { STATE_NAMES, districtsOf, searchDistricts } from '../indiaLocations.js';
+import { STATE_NAMES, districtsOf } from '../indiaLocations.js';
 
-// Rajya -> Jila chunav. Jila search me purana naam bhi chalta hai
-// (Allahabad likho to Prayagraj milega).
+// Rajya -> Jila chunav, sirf dropdown se. Alag search box nahi hai.
 export function StateDistrictSelect({ idPrefix, state, district, onChange, lang }) {
-  const [q, setQ] = useState('');
-  const list = useMemo(() => searchDistricts(state, q), [state, q]);
+  const list = districtsOf(state);
   const hi = lang === 'hi';
   return (
     <>
       <Select id={`${idPrefix}-state`} label={hi ? 'Rajya / State *' : 'State / Rajya *'} value={state}
-        onChange={e => { setQ(''); onChange({ state: e.target.value, district: '' }); }}>
+        onChange={e => onChange({ state: e.target.value, district: '' })}>
         <option value="">{hi ? 'Rajya chunein' : 'Select state'}</option>
         {STATE_NAMES.map(s => <option key={s} value={s}>{s}</option>)}
       </Select>
-      <div>
-        <label className="label" htmlFor={`${idPrefix}-district-search`}>{hi ? 'Jila khojein (Allahabad bhi chalega)' : 'Search district (Allahabad also works)'}</label>
-        <input id={`${idPrefix}-district-search`} className="input" value={q} placeholder={hi ? 'Jila ka naam likhein' : 'Type district name'}
-          onChange={e => setQ(e.target.value)} disabled={!state} />
-        <label className="label mt-2" htmlFor={`${idPrefix}-district`}>{hi ? 'Jila / District *' : 'District / Jila *'}</label>
-        <select id={`${idPrefix}-district`} className="input" value={district} disabled={!state}
-          onChange={e => onChange({ state, district: e.target.value })}>
-          <option value="">{state ? (hi ? `Jila chunein (${districtsOf(state).length} jile)` : `Select district (${districtsOf(state).length} districts)`) : (hi ? 'Pehle rajya chunein' : 'Select state first')}</option>
-          {list.map(d => <option key={d} value={d}>{d}</option>)}
-        </select>
-        {state && q && list.length === 0 && <p className="text-sm text-gray-600 mt-1">{hi ? 'Is naam ka jila is rajya me nahi mila. Rajya check karein.' : 'No district with this name in this state. Check the state.'}</p>}
-      </div>
+      <Select id={`${idPrefix}-district`} label={hi ? 'Jila / District *' : 'District / Jila *'} value={district} disabled={!state}
+        onChange={e => onChange({ state, district: e.target.value })}>
+        <option value="">{state ? (hi ? `Jila chunein (${list.length} jile)` : `Select district (${list.length} districts)`) : (hi ? 'Pehle rajya chunein' : 'Select state first')}</option>
+        {list.map(d => <option key={d} value={d}>{d}</option>)}
+      </Select>
     </>
   );
 }

@@ -61,8 +61,8 @@ export function Farms() {
     catch (e2) { setErr(errMsg(e2)); } };
   const del = async (kind, id) => { if (!window.confirm('Delete this record? / Ye record hataye?')) return;
     try { await api.delete(`/${kind}/${id}`); load(); } catch (e2) { setErr(errMsg(e2)); } };
-  const useGps = () => { if (!navigator.geolocation) { setErr('GPS is not available in this browser. Enter latitude/longitude manually.'); return; }
-    navigator.geolocation.getCurrentPosition(p => setForm(f => ({ ...f, latitude: p.coords.latitude.toFixed(5), longitude: p.coords.longitude.toFixed(5) })), () => setErr('GPS permission denied. Enter location manually.')); };
+  const useGps = () => { if (!navigator.geolocation) { setErr('Is browser me location nahi mil rahi. Koi baat nahi, ye optional hai.'); return; }
+    navigator.geolocation.getCurrentPosition(p => setForm(f => ({ ...f, latitude: p.coords.latitude.toFixed(5), longitude: p.coords.longitude.toFixed(5) })), () => setErr('Location ki permission nahi mili. Koi baat nahi, ye optional hai.')); };
   return (
     <main>
       <PageTitle sub="Farm pehle, fir uske andar fields (plots) jodein.">{t('farms')}</PageTitle>
@@ -72,11 +72,14 @@ export function Farms() {
         <Field id="farm-name" label="Farm name *" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
         <Field id="farm-village" label="Village / Gaon" value={form.village} onChange={e => setForm({ ...form, village: e.target.value })} />
         <StateDistrictSelect idPrefix="farm" state={form.state} district={form.district} lang={t('dashboard') === 'Dashboard' ? 'en' : 'hi'} onChange={({ state, district }) => setForm(f => ({ ...f, state, district }))} />
-        <Field id="farm-lat" label="Latitude (weather ke liye)" type="number" step="any" value={form.latitude} onChange={e => setForm({ ...form, latitude: e.target.value })} />
-        <Field id="farm-lon" label="Longitude" type="number" step="any" value={form.longitude} onChange={e => setForm({ ...form, longitude: e.target.value })} />
+        <div className="card" style={{ background: '#f7fbf2' }}>
+          <p className="font-semibold">📍 Khet ki location (optional)</p>
+          <p className="text-sm text-gray-600 mt-1">{form.latitude && form.longitude ? 'Location mil gayi hai. Mausam ke liye kaam aayegi.' : 'Mausam ke liye chahiye to neeche wala button dabayein. Na dabayein to bhi farm ban jayega.'}</p>
+          <button className="btn btn-secondary mt-2" type="button" onClick={useGps}>📍 Meri location lo</button>
+        </div>
         <Field id="farm-area" label="Total area" type="number" min="0" step="any" value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} />
         <Select id="farm-unit" label="Area unit" value={form.areaUnit} onChange={e => setForm({ ...form, areaUnit: e.target.value })}><option>acre</option><option>hectare</option><option>bigha</option></Select>
-        <div className="flex gap-2 sm:col-span-2"><button className="btn" type="submit">{t('add')} Farm</button><button className="btn btn-secondary" type="button" onClick={useGps}>📍 Use my GPS</button></div>
+        <div className="flex gap-2 sm:col-span-2"><button className="btn" type="submit">{t('add')} Farm</button></div>
       </form>
       {farms === null ? <div className="mt-4"><Loading /></div> : farms.length === 0 ? <div className="mt-4"><Empty /></div> : (
         <section className="grid-cards mt-4" aria-label="Your farms">
@@ -84,7 +87,7 @@ export function Farms() {
             <article key={f.id} className="card">
               <h2 className="font-bold text-leaf-900">{f.name} {f.isDemo && <span className="badge badge-demo">{t('demo')}</span>}</h2>
               <p className="text-sm text-gray-600">{[f.village, f.district, f.state].filter(Boolean).join(', ') || f.location || '-'} · {f.area || '-'} {f.areaUnit || ''}</p>
-              <p className="text-sm text-gray-600">GPS: {f.latitude ?? '-'}, {f.longitude ?? '-'}</p>
+              <p className="text-sm text-gray-600">{f.latitude && f.longitude ? '📍 Location save hai, mausam mil sakta hai.' : 'Location nahi di gayi (optional hai).'}</p>
               <h3 className="font-semibold mt-2">Fields</h3>
               <ul className="text-sm grid gap-1">
                 {fields.filter(x => x.farmId === f.id).map(x => <li key={x.id} className="flex justify-between gap-2"><span>{x.name} — {x.area || '-'} {x.areaUnit || ''}, {x.soilType || ''}</span><button type="button" className="btn btn-danger" style={{ minHeight: 32, padding: '.2rem .6rem' }} onClick={() => del('fields', x.id)}>{t('delete')}</button></li>)}

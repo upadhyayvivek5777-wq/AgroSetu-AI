@@ -23,8 +23,8 @@ export function SoilWeather() {
       <section className="card mt-3">
         <h2 className="font-bold">🌦️ Weather / मौसम</h2>
         <div className="grid gap-3 sm:grid-cols-2 mt-2">
-          <Select id="weather-farm" label="Farm (GPS wala)" value={farmId} onChange={e => setFarmId(e.target.value)}>
-            <option value="">Select farm</option>{farms.map(f => <option key={f.id} value={f.id}>{f.name} ({f.latitude ?? 'no GPS'}, {f.longitude ?? ''})</option>)}
+          <Select id="weather-farm" label="Farm chunein (location wala)" value={farmId} onChange={e => setFarmId(e.target.value)}>
+            <option value="">Select farm</option>{farms.map(f => <option key={f.id} value={f.id}>{f.name}{f.district ? ` (${f.district})` : ''}{f.latitude && f.longitude ? '' : ' — location nahi hai'}</option>)}
           </Select>
           <div className="flex items-end"><button className="btn w-full" type="button" disabled={!farmId} onClick={getWeather}>Get live weather</button></div>
         </div>

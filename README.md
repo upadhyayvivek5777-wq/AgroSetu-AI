@@ -107,7 +107,7 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 
 ```bash
 cd backend && npm test     # 48/48 passed (node:test)
-cd frontend && npm test    # 9/9 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart)
+cd frontend && npm test    # 10/10 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI)
 cd frontend && npm run build  # Vite build passed
 ```
 

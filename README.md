@@ -17,7 +17,7 @@ Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur te
 | 📸 **Photo Bimari Jaanch** | Camera/photo se jaanch + khad ki kami (N-Urea/P/K). Demo mode saaf likha, dawa ki exact matra kabhi nahi. |
 | 🌦️ **Asli Mausam** | Open-Meteo live weather, jhootha mausam kabhi nahi — fail ho to saaf message. |
 | 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
-| 🧪 **79 Test Pass** | Backend 62/62 + Frontend 17/17 + build pass. Har feature ka test hai. |
+| 🧪 **82 Test Pass** | Backend 65/65 + Frontend 17/17 + build pass. Har feature ka test hai. |
 
 **Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard "Aaj Ka Haal" → Wazan Hisaab me Example bharo → ₹27,815 dikhega → Fasal Calendar → Photo Jaanch → Report print.
 
@@ -118,7 +118,7 @@ Google login ke liye tumhari apni Google Client ID chahiye. Bina iske button ban
    - `frontend/.env` me: `VITE_GOOGLE_CLIENT_ID=tumhari-client-id`
    - `backend/.env` me: `GOOGLE_CLIENT_ID=tumhari-client-id`
    (`.env` file na ho to `.env.example` ko copy karke `.env` banao.)
-8. Dono terminal band karke fir chalao: backend me `npm start`, frontend me `npm run dev`.
+8. Dono terminal band karke fir chalao: backend me `npm start`, frontend me `npm run dev`. (Backend `backend/.env` ko apne aap padhta hai — `GOOGLE_CLIENT_ID`, `GEMINI_API_KEY` sab wahi se load hote hain, Windows par bhi. `.env` badlo to backend band karke fir chalana padega.)
 9. Check: http://localhost:5000/api/health kholo — `googleOAuth: "configured"` dikhna chahiye.
 10. Fir http://localhost:5173/login kholo — ab asli **Continue with Google** button dikhega. Google account chunte hi dashboard khul jayega.
 
@@ -152,7 +152,7 @@ Dhyan do: dono `.env` me ek hi Client ID honi chahiye. Alag-alag hogi to Google 
 ## Tests (actually run)
 
 ```bash
-cd backend && npm test     # 62/62 passed (node:test)
+cd backend && npm test     # 65/65 passed (node:test)
 cd frontend && npm test    # 17/17 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts)
 cd frontend && npm run build  # Vite build passed
 ```

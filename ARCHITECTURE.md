@@ -75,7 +75,7 @@ Crop context (crop, stage, soil, weather, observation, photo) → if `GEMINI_API
 bcryptjs password hashing, JWT expiry, role-based access, ownership check on every record operation, login/reset rate limiting, hashed single-use reset tokens, image size limit, API keys backend-only, audit logs for create/update/delete/auth events, safe generic auth errors, demo data labelled, no fabricated live data.
 
 ## 10. Development Roadmap (phases completed in this build)
-Phase 1 architecture ✅ · 2 DB/ER ✅ · 3 structure/config ✅ · 4 auth ✅ · 5 profile/farm ✅ · 6 field/crop ✅ · 7 soil/weather ✅ · 8 AI ✅ (demo/live switch) · 9 recommendations/monitoring ✅ · 10 activities ✅ · 11 harvest/mandi ✅ (demo mandi) · 12 marketplace ✅ · 13 govt schemes ✅ · 14 finance ✅ · 15 frontend ✅ · 16 testing ✅ · 17 Wazan Hisaab + Fasal Calendar + Rajya-Jila (36 states/769 districts) + dashboard polish ✅ (backend 62/62, frontend 17/17, build pass, live flow verified 23 Dec 2026). Deployment: set env vars, `npm run build` frontend, serve backend with Atlas + Gemini + Google keys.
+Phase 1 architecture ✅ · 2 DB/ER ✅ · 3 structure/config ✅ · 4 auth ✅ · 5 profile/farm ✅ · 6 field/crop ✅ · 7 soil/weather ✅ · 8 AI ✅ (demo/live switch) · 9 recommendations/monitoring ✅ · 10 activities ✅ · 11 harvest/mandi ✅ (demo mandi) · 12 marketplace ✅ · 13 govt schemes ✅ · 14 finance ✅ · 15 frontend ✅ · 16 testing ✅ · 17 Wazan Hisaab + Fasal Calendar + Rajya-Jila (36 states/769 districts) + dashboard polish ✅ (backend 65/65, frontend 17/17, build pass, live flow verified 23 Dec 2026). Deployment: set env vars, `npm run build` frontend, serve backend with Atlas + Gemini + Google keys.
 
 
 ## Upgrade (23 Dec 2026 evening)

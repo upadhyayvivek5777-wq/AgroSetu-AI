@@ -1,3 +1,4 @@
+require('./env').loadEnv(); // backend/.env: GOOGLE_CLIENT_ID, GEMINI_API_KEY, PORT, etc.
 const app = require('./app');
 const db = require('./db');
 const { seed } = require('./seed');

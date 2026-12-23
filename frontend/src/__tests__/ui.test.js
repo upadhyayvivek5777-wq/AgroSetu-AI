@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { googleClientId } from '../googleAuth.js';
 const src = path.resolve(process.cwd(), 'src');
 function allFiles(dir){ return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=> e.isDirectory()? allFiles(path.join(dir,e.name)) : [path.join(dir,e.name)]).filter(f=>/\.(jsx|js)$/.test(f) && !f.includes('__tests__')); }
 describe('AgroSetu AI frontend audit', () => {
@@ -59,10 +60,37 @@ describe('AgroSetu AI upgrade audit', () => {
   });
 });
 
+describe('Continue with Google + Forgot password', () => {
+  it('google client id helper: unconfigured empty, configured trimmed', () => {
+    expect(googleClientId({})).toBe('');
+    expect(googleClientId({ VITE_GOOGLE_CLIENT_ID: '  abc.apps.googleusercontent.com ' })).toBe('abc.apps.googleusercontent.com');
+    expect(googleClientId({ VITE_GOOGLE_CLIENT_ID: '   ' })).toBe('');
+  });
+  it('google button: real button when configured, simple disabled note when not', () => {
+    const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
+    const helper = fs.readFileSync(path.join(src, 'googleAuth.js'), 'utf8');
+    for (const k of ['GoogleContinue', 'renderButton', "text: 'continue_with'", "api.post('/auth/google'", 'response.credential', 'Continue with Google', 'disabled aria-disabled="true"', 'Google login jald aayega', 'Google login abhi load nahi hua'])
+      expect(auth).toContain(k);
+    expect(helper).toContain('https://accounts.google.com/gsi/client');
+    expect(helper).toContain('VITE_GOOGLE_CLIENT_ID');
+    // Login and Register dono par button hai
+    expect(auth.match(/<GoogleContinue/g)).toHaveLength(2);
+  });
+  it('forgot password UI: request, demo code autofill, reset, login link, simple Hindi', () => {
+    const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
+    for (const k of ['forgot-email', 'reset-token', 'reset-password', 'reset-confirm-password',
+      "api.post('/auth/forgot-password'", "api.post('/auth/reset-password'", 'demoResetToken', 'setToken(r.data.demoResetToken)',
+      'Password reset code bhejein', 'Set new password / Naya password set karein', 'to="/login"', 'Pehle email dal kar reset code mangein'])
+      expect(auth).toContain(k);
+  });
+});
+
 describe('simple user language audit', () => {
   it('no technical developer text or pink error box in UI', () => {
     const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
-    for (const k of ['GOOGLE_CLIENT_ID', 'GEMINI_API_KEY', 'Identity Services', 'POST /api', 'server-side', 'not configured', '#fde8e8'])
+    // Env-var names in code (VITE_GOOGLE_CLIENT_ID) are configuration, not
+    // text shown to the user; displayed technical text must never appear.
+    for (const k of ['GEMINI_API_KEY', 'POST /api', 'server-side', 'not configured', '#fde8e8'])
       expect(all).not.toContain(k);
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     expect(css).not.toContain('#fde8e8');

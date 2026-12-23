@@ -35,7 +35,7 @@ No MongoDB Atlas / Google / Gemini key is needed to run locally.
 ## Environment Variables
 
 Backend `backend/.env` (see `backend/.env.example`): `PORT`, `JWT_SECRET`, `MONGODB_URI` (optional), `GEMINI_API_KEY` + `GEMINI_MODEL=gemini-2.5-flash` (optional, backend only), `GOOGLE_CLIENT_ID` (optional), `CORS_ORIGIN`.
-Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in dev; Vite proxies `/api` to localhost:5000).
+Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in dev; Vite proxies `/api` to localhost:5000), `VITE_GOOGLE_CLIENT_ID` (optional, same Google Client ID as backend).
 
 ## Tech Stack
 
@@ -50,8 +50,8 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 
 | Feature | Status |
 |---|---|
-| Register / login / logout / forgot+reset password | ✅ Implemented & tested (reset email is demo preview locally — no email provider) |
-| Google OAuth | ⚙️ Backend server-side token verification implemented; needs `GOOGLE_CLIENT_ID` (returns honest 501 without it) |
+| Register / login / logout / forgot+reset password | ✅ Implemented & live-tested 23 Dec 2026: register → forgot → demo reset code → reset → new password login OK, old password rejected, code single-use, unknown email same message (reset email is demo preview locally — no email provider) |
+| Continue with Google | ⚙️ Frontend Google button + backend token verification implemented & mock-tested; live Google login needs Vivek's own Google Client ID in both `.env` files (steps below). Without it the button stays disabled with a simple note, backend returns honest 501, email-password login still works |
 | Roles farmer/expert/admin + ownership isolation | ✅ Implemented & tested |
 | Farmer profile + Hindi/English toggle | ✅ Implemented |
 | Farm + field CRUD, GPS button | ✅ Implemented & tested |
@@ -78,6 +78,27 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 | MongoDB Atlas | ⚙️ Mongoose models ready; needs `MONGODB_URI` (not live-tested without Atlas) |
 | Email/OTP verification, payments, sensors/IoT, satellite | ❌ Not implemented — needs providers/hardware |
 
+## Continue with Google Kaise Chalu Karein (Vivek ke liye exact steps)
+
+Google login ke liye tumhari apni Google Client ID chahiye. Bina iske button band rahega aur email-password login chalega. Client ID secret nahi hoti, par client secret kisi ko chat me mat bhejna — is project ko secret chahiye bhi nahi.
+
+1. Browser me kholo: https://console.cloud.google.com/apis/credentials
+2. Upar apna project chuno, ya naya project banao (naam: AgroSetu AI).
+3. **Create Credentials → OAuth client ID** dabao. Agar pehle consent screen mange, to External chuno, app naam AgroSetu AI aur apna email dal kar save kar do.
+4. Application type me **Web application** chuno.
+5. **Authorized JavaScript origins** me ye dalo: `http://localhost:5173`
+   Jab website live ho, uska address bhi yahi add karna (jaise `https://tumhari-website.com`).
+6. Create dabao. Jo **Client ID** mile, use copy karo.
+7. Wahi ek Client ID dono jagah dalo:
+   - `frontend/.env` me: `VITE_GOOGLE_CLIENT_ID=tumhari-client-id`
+   - `backend/.env` me: `GOOGLE_CLIENT_ID=tumhari-client-id`
+   (`.env` file na ho to `.env.example` ko copy karke `.env` banao.)
+8. Dono terminal band karke fir chalao: backend me `npm start`, frontend me `npm run dev`.
+9. Check: http://localhost:5000/api/health kholo — `googleOAuth: "configured"` dikhna chahiye.
+10. Fir http://localhost:5173/login kholo — ab asli **Continue with Google** button dikhega. Google account chunte hi dashboard khul jayega.
+
+Dhyan do: dono `.env` me ek hi Client ID honi chahiye. Alag-alag hogi to Google login confirm nahi hoga aur simple message aayega, email-password login fir bhi chalega.
+
 ## Gemini API Key Kaise Dalein (Vivek ke liye exact steps)
 
 1. Google AI Studio (aistudio.google.com) se apni Gemini API key banao/copy karo. Key kisi ko chat me mat bhejo.
@@ -100,18 +121,18 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 - Without `GEMINI_API_KEY`, AI analysis/chat is **rule-based demo mode**, clearly labelled. It is not a real diagnosis.
 - AI never guarantees disease diagnosis and never gives chemical dosage.
 - Mandi prices are demo data. Do not use them for a real sale decision.
-- Forgot-password does not send real email locally; demo token preview is shown only outside production.
-- Login page par Google button abhi band hai, neeche simple note hai: "Google login jald aayega / Google login coming soon". Email-password login pura chalta hai. (23 Dec 2026: pink technical box hataya, error message simple peele box me aata hai.)
+- Forgot-password does not send real email locally; demo reset code preview is shown only outside production, and the code auto-fills in the reset form. Live-checked 23 Dec 2026 (register → forgot → reset → new login OK, old rejected, code single-use, unknown email same message).
+- Continue with Google: code ready hai (frontend asli Google button, backend token jaanch), mock-test pass hai, par live Google login tabhi chalega jab Vivek apni Google Client ID dono `.env` me dalega (steps upar). Bina Client ID ke button band hai, neeche simple note hai: "Google login jald aayega / Google login coming soon". Email-password login pura chalta hai. (23 Dec 2026: pink technical box hataya, error message simple peele box me aata hai.)
 
 ## Tests (actually run)
 
 ```bash
-cd backend && npm test     # 48/48 passed (node:test)
-cd frontend && npm test    # 9/9 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart)
+cd backend && npm test     # 54/54 passed (node:test)
+cd frontend && npm test    # 13/13 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button configured/unconfigured, forgot UI)
 cd frontend && npm run build  # Vite build passed
 ```
 
-Backend tests cover: health, login/register/duplicate, unauthenticated block, farm→field→crop chain, data isolation (403 for other farmer), soil validation, recommendations, AI demo labelling/no-dosage, chat context, weather failure handling (mocked) + success parsing, harvest partial sale, oversell prevention, gross/net finance, reset-token single use, mandi demo labelling, schemes, marketplace verified flag, admin role protection, Google 501 honesty, history timeline.
+Backend tests cover: health, login/register/duplicate, unauthenticated block, farm→field→crop chain, data isolation (403 for other farmer), soil validation, recommendations, AI demo labelling/no-dosage, chat context, weather failure handling (mocked) + success parsing, harvest partial sale, oversell prevention, gross/net finance, reset-token single use/expiry/unknown-email, mandi demo labelling, schemes, marketplace verified flag, admin role protection, Google unconfigured 501 + configured mock-verify (new user, repeat login, account link, wrong audience/expired/unverified rejected), history timeline.
 
 Live check executed: register → farm → field → crop → soil → **live Open-Meteo weather (Bhadohi 18.6°C, humidity 76%)** → recommendations → AI demo → harvest 20 quintal → sale 12 @ ₹2,300 = ₹27,600 gross, remaining 8 → oversell blocked → finance net ₹26,000.
 
@@ -127,11 +148,12 @@ AgroSetu-AI/
 │   │   ├── seed.js          # labelled demo data + demo logins
 │   │   ├── data.js          # demo mandi/marketplace, govt schemes
 │   │   ├── models/index.js  # 18 Mongoose models
-│   │   └── services/        # logic.js (pure, tested), external.js (weather/Gemini)
-│   └── tests/               # agrosetu.test.js + upgrade.test.js (auth/forgot/delete/report/Gemini-mock/nutrient)
+│   │   └── services/        # logic.js (pure, tested), external.js (weather/Gemini), googleAuth.js (Google token jaanch)
+│   └── tests/               # agrosetu.test.js + upgrade.test.js + google-auth.test.js (auth/forgot/Google/delete/report/Gemini-mock/nutrient)
 ├── frontend/
 │   └── src/
 │       ├── App.jsx          # shell, nav, Hindi/English toggle, routes
+│       ├── googleAuth.js    # Continue with Google button loader + Client ID
 │       ├── context/         # auth + language context
 │       ├── components/      # shared UI
 │       └── pages/           # Auth, Farm, AI, Finance, Other pages

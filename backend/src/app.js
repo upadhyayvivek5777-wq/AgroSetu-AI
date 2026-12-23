@@ -6,6 +6,7 @@ const db = require('./db');
 const { schemes } = require('./data');
 const logic = require('./services/logic');
 const ext = require('./services/external');
+const googleAuth = require('./services/googleAuth');
 
 const app = express();
 app.use(express.json({ limit: '6mb' }));
@@ -34,6 +35,7 @@ function auth(req, res, next) {
 }
 const role = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed for your role' });
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, emailVerified: !!u.emailVerified });
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 const tokenFor = (u) => jwt.sign({ id: u.id, email: u.email, role: u.role, name: u.name, jti: crypto.randomBytes(8).toString('hex') }, SECRET(), { expiresIn: '7d' });
 // Ownership: record must belong to the logged-in user (admin may read all).
 async function owned(req, collection, id) {
@@ -61,9 +63,9 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) throw bad('Enter a valid email / Sahi email likhein');
   const pwErr = logic.validatePassword(password); if (pwErr) throw bad(pwErr);
   if (confirmPassword !== undefined && confirmPassword !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
-  if (await db.findOne('User', { email: email.toLowerCase() })) throw bad('Account already exists with this email. Please login.');
+  if (await db.findOne('User', { email: normalizeEmail(email) })) throw bad('Account already exists with this email. Please login.');
   const userRole = ['farmer', 'expert'].includes(r) ? r : 'farmer'; // admin never self-assigned
-  const user = await db.insert('User', { name: String(name).trim(), email: String(email).trim().toLowerCase(), passwordHash: await bcrypt.hash(password, 10), role: userRole, emailVerified: false });
+  const user = await db.insert('User', { name: String(name).trim(), email: normalizeEmail(email), passwordHash: await bcrypt.hash(password, 10), role: userRole, emailVerified: false });
   await db.insert('FarmerProfile', { userId: user.id, fullName: String(name).trim(), language: 'hi' });
   await audit(user.id, 'register', 'User', user.id, 'New account registered');
   res.status(201).json({ token: tokenFor(user), user: publicUser(user), note: 'Account ban gaya hai. Ab login karke istemal karein. / Account created, you can login now.' });
@@ -72,7 +74,7 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) throw bad('Email and password are required / Email aur password zaruri hai');
   rateLimit(String(email || ''));
-  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
+  const user = await db.findOne('User', { email: normalizeEmail(email) });
   if (!user || !user.passwordHash || !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Invalid email or password', 401);
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
@@ -94,8 +96,8 @@ app.delete('/api/auth/account', auth, wrap(async (req, res) => {
   res.json({ ok: true, message: 'Account and all your records deleted / Account aur saara data delete ho gaya', deletedRecords: deleted });
 }));
 app.post('/api/auth/forgot-password', wrap(async (req, res) => {
-  const { email } = req.body || {}; rateLimit('forgot:' + email);
-  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
+  const { email } = req.body || {}; rateLimit('forgot:' + normalizeEmail(email));
+  const user = await db.findOne('User', { email: normalizeEmail(email) });
   const generic = { ok: true, message: 'Agar ye email registered hai, to password reset code taiyaar hai.' };
   if (!user) return res.json(generic);
   const raw = crypto.randomBytes(24).toString('hex');
@@ -108,22 +110,29 @@ app.post('/api/auth/reset-password', wrap(async (req, res) => {
   const { email, token, password } = req.body || {};
   const pwErr2 = logic.validatePassword(password); if (pwErr2) throw bad(pwErr2);
   if (req.body.confirmPassword !== undefined && req.body.confirmPassword !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
-  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
-  const hash = crypto.createHash('sha256').update(String(token || '')).digest('hex');
+  const user = await db.findOne('User', { email: normalizeEmail(email) });
+  const hash = crypto.createHash('sha256').update(String(token || '').trim()).digest('hex');
   if (!user || user.resetTokenHash !== hash || !user.resetExpires || new Date(user.resetExpires) < new Date()) throw bad('Reset code galat hai ya uska time khatm ho gaya hai. Naya code mangein. / Reset code is invalid or expired.', 400);
   await db.update('User', user.id, { passwordHash: await bcrypt.hash(password, 10), resetTokenHash: null, resetExpires: null });
   await audit(user.id, 'password-reset', 'User', user.id, 'Password reset completed');
-  res.json({ ok: true, message: 'Password changed. Please login.' });
+  res.json({ ok: true, message: 'Password badal gaya. Ab naye password se login karein. / Password changed. Please login.' });
 }));
 app.post('/api/auth/google', wrap(async (req, res) => {
-  if (!process.env.GOOGLE_CLIENT_ID) throw bad('Google login abhi chalu nahi hai (not configured). Email aur password se login karein. / Google login coming soon.', 501);
-  const { idToken } = req.body || {}; if (!idToken) throw bad('Google login pura nahi hua. Email aur password se login karein.');
-  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
-  if (!r.ok) throw bad('Google login confirm nahi hua. Email aur password se login karein.', 401);
-  const p = await r.json();
-  if (p.aud !== process.env.GOOGLE_CLIENT_ID || !p.email) throw bad('Google login confirm nahi hua. Email aur password se login karein.', 401);
-  let user = await db.findOne('User', { email: p.email.toLowerCase() });
-  if (!user) { user = await db.insert('User', { name: p.name || p.email, email: p.email.toLowerCase(), googleId: p.sub, role: 'farmer', emailVerified: true }); await db.insert('FarmerProfile', { userId: user.id, fullName: user.name, language: 'hi' }); }
+  const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+  if (!clientId) throw bad('Google login abhi chalu nahi hai (not configured). Email aur password se login karein. / Google login coming soon.', 501);
+  const idToken = (req.body || {}).idToken || (req.body || {}).credential;
+  if (!idToken) throw bad('Google login pura nahi hua. Email aur password se login karein.');
+  let p;
+  try { p = await googleAuth.verifyGoogleIdToken(idToken, clientId); }
+  catch { throw bad('Google login confirm nahi hua. Email aur password se login karein.', 401); }
+  let user = await db.findOne('User', { email: p.email });
+  if (!user) {
+    user = await db.insert('User', { name: p.name || p.email, email: p.email, googleId: p.sub, role: 'farmer', emailVerified: true });
+    await db.insert('FarmerProfile', { userId: user.id, fullName: user.name, language: 'hi' });
+    await audit(user.id, 'google-register', 'User', user.id, 'Account created with Google');
+  } else if (!user.googleId || !user.emailVerified) {
+    user = await db.update('User', user.id, { googleId: p.sub, emailVerified: true });
+  }
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
 

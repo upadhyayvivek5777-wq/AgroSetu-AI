@@ -58,3 +58,17 @@ describe('AgroSetu AI upgrade audit', () => {
       expect(all).toContain(k);
   });
 });
+
+describe('simple user language audit', () => {
+  it('no technical developer text or pink error box in UI', () => {
+    const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
+    for (const k of ['GOOGLE_CLIENT_ID', 'GEMINI_API_KEY', 'Identity Services', 'POST /api', 'server-side', 'not configured', '#fde8e8'])
+      expect(all).not.toContain(k);
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css).not.toContain('#fde8e8');
+    expect(css).toContain('.error-box');
+    const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
+    expect(auth).toContain('Google login jald aayega');
+    expect(auth).toContain('Google login coming soon');
+  });
+});

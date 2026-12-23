@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
@@ -9,8 +9,8 @@ export function Landing() {
   const features = [
     ['🌾 Farm & Crop Records', 'Farm, field aur crop cycle ka pura record ek jagah.'],
     ['🧪 Soil Intelligence', 'pH, moisture, NPK manual entry with units aur salah.'],
-    ['🌦️ Live Weather', 'Open-Meteo live weather farm location par. Fake weather kabhi nahi.'],
-    ['🤖 AI Crop Analysis', 'Photo se AI jाँच, uncertainty ke saath. Demo mode clearly labelled.'],
+    ['🌦️ Live Weather', 'Farm ki jagah ka asli mausam. Jhootha mausam kabhi nahi.'],
+    ['🤖 AI Crop Analysis', 'Photo se AI jaanch. Demo mode saaf likha aayega.'],
     ['🚜 Harvest & Sale', 'Partial sale, oversell rok, gross aur net hisaab automatic.'],
     ['🏛️ Govt Schemes', 'Official link ke saath yojana jankari. Eligibility guarantee nahi.'],
   ];
@@ -34,10 +34,9 @@ export function Landing() {
 }
 
 export function Login() {
-  const { login, t } = useApp(); const nav = useNavigate();
+  const { login, t, lang } = useApp(); const nav = useNavigate();
   const [form, setForm] = useState({ email: 'farmer@agrosetu.in', password: 'farmer123' });
-  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [googleId, setGoogleId] = useState(null);
-  useEffect(() => { api.get('/config').then(r => setGoogleId(r.data.googleClientId)).catch(() => {}); }, []);
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e) => { e.preventDefault(); setBusy(true); setErr('');
     try { const r = await api.post('/auth/login', form); login(r.data.token, r.data.user); nav('/dashboard'); }
     catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
@@ -49,10 +48,10 @@ export function Login() {
         <Field id="login-email" label="Email" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
         <PasswordField id="login-password" label="Password" required value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} />
         <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : t('login')}</button>
-        <button className="btn btn-secondary" type="button" disabled={!googleId} title={googleId ? '' : 'Set GOOGLE_CLIENT_ID in backend .env'}
-          onClick={() => setErr('Google sign-in: use Google Identity Services button integration with your GOOGLE_CLIENT_ID; backend endpoint POST /api/auth/google verifies the token server-side.')}>
-          Continue with Google{googleId ? '' : ' (not configured)'}
+        <button className="btn btn-secondary" type="button" disabled aria-disabled="true">
+          Continue with Google
         </button>
+        <p className="note-text">{lang === 'hi' ? 'Google login jald aayega. Abhi email aur password se login karein.' : 'Google login coming soon. Please login with email and password.'}</p>
         <p className="text-sm"><Link to="/forgot-password">Forgot password?</Link> · <Link to="/register">{t('register')}</Link></p>
       </form>
     </main>
@@ -103,13 +102,13 @@ export function ForgotPassword() {
   return (
     <main className="max-w-md mx-auto">
       <PageTitle>Forgot Password</PageTitle>
-      <ErrorBox msg={err} />{msg && <p className="card mt-2" role="status">{msg}</p>}
+      <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">✅ {msg}</p>}
       <form className="card grid gap-3 mt-3" onSubmit={request}>
         <Field id="forgot-email" label="Email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
-        <button className="btn" type="submit">Request reset token</button>
+        <button className="btn" type="submit">Password reset code bhejein / Send reset code</button>
       </form>
       <form className="card grid gap-3 mt-3" onSubmit={reset}>
-        <Field id="reset-token" label="Reset token (demo preview me yahi aayega)" required value={token} onChange={e => setToken(e.target.value)} />
+        <Field id="reset-token" label="Reset code (upar wale message me aayega)" required value={token} onChange={e => setToken(e.target.value)} />
         <PasswordField id="reset-password" label="New password" required minLength={6} showStrength value={password} onChange={e => setPassword(e.target.value)} />
         <PasswordField id="reset-confirm-password" label="Confirm new password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
         <button className="btn" type="submit">Set new password</button>

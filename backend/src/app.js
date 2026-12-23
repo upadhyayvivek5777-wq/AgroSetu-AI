@@ -21,7 +21,13 @@ app.use((req, res, next) => { // CORS for local Vite dev
   next();
 });
 const SECRET = () => process.env.JWT_SECRET || 'agrosetu-dev-secret-change-in-production';
-const wrap = (fn) => (req, res) => fn(req, res).catch(e => res.status(e.status || 500).json({ error: e.message || 'Server error' }));
+const wrap = (fn) => (req, res) => fn(req, res).catch(e => {
+  const status = e.status || 500;
+  // Failed route backend terminal me saaf dikhega (method + path + status).
+  // Password, token ya body kabhi log nahi hota.
+  if (status >= 404) console.warn(`⚠️ AgroSetu AI fail: ${req.method} ${req.originalUrl} | status: ${status} | ${e.message || 'Server error'}`);
+  res.status(status).json({ error: e.message || 'Server error' });
+});
 const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
 async function audit(actorId, action, entity, entityId, summary) { try { await db.insert('AuditLog', { actorId, action, entity, entityId: String(entityId || ''), summary }); } catch {} }
 async function notify(userId, type, title, message, dedupeKey) {
@@ -29,12 +35,23 @@ async function notify(userId, type, title, message, dedupeKey) {
   await db.insert('Notification', { userId, type, title, message, read: false, dedupeKey: dedupeKey || '' });
 }
 const revokedTokens = new Set(); // logout/session invalidation (in-memory; restart clears)
-function auth(req, res, next) {
+async function auth(req, res, next) {
   const h = req.headers.authorization || '';
-  if (!h.startsWith('Bearer ')) return res.status(401).json({ error: 'Login required' });
-  try { req.user = jwt.verify(h.slice(7), SECRET()); req.token = h.slice(7);
-    if (req.user.jti && revokedTokens.has(req.user.jti)) return res.status(401).json({ error: 'Session logged out, login again' });
-    next(); } catch { return res.status(401).json({ error: 'Session expired, login again' }); }
+  if (!h.startsWith('Bearer ')) return res.status(401).json({ error: 'Pehle login karo. / Login required.' });
+  try { req.user = jwt.verify(h.slice(7), SECRET()); req.token = h.slice(7); }
+  catch { return res.status(401).json({ error: 'Purana login khatm ho gaya hai. Dobara login karo. / Session expired, please login again.' }); }
+  if (req.user.jti && revokedTokens.has(req.user.jti)) return res.status(401).json({ error: 'Purana login khatm ho gaya hai. Dobara login karo. / Session logged out, please login again.' });
+  // Backend restart ya database badalne ke baad purane token ka user
+  // database me nahi hota. Aise token se aage badhne par har page par
+  // "jankari nahi mili" aata tha; ab saaf jawab milta hai: dobara login.
+  try {
+    const existing = await db.getById('User', req.user.id);
+    if (!existing) {
+      console.warn(`⚠️ AgroSetu AI fail: ${req.method} ${req.originalUrl} | status: 401 | purana login token, user database me nahi hai`);
+      return res.status(401).json({ error: 'Purana login khatm ho gaya hai. Dobara login karo. / Session expired, please login again.' });
+    }
+  } catch { /* database check fail ho to request aage badhne do */ }
+  next();
 }
 const role = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed for your role' });
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, emailVerified: !!u.emailVerified });
@@ -43,7 +60,7 @@ const tokenFor = (u) => jwt.sign({ id: u.id, email: u.email, role: u.role, name:
 // Ownership: record must belong to the logged-in user (admin may read all).
 async function owned(req, collection, id) {
   const doc = await db.getById(collection, id);
-  if (!doc) throw bad('Record not found', 404);
+  if (!doc) throw bad('Ye record nahi mila. Page dobara kholo; purana record ho to naya banao. / This record was not found. Reload the page.', 404);
   const owner = doc.ownerId || doc.userId;
   if (req.user.role !== 'admin' && String(owner) !== String(req.user.id)) throw bad('This record belongs to another farmer. Access denied.', 403);
   return doc;
@@ -55,7 +72,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 5, version: '2026-12-24.1', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 6, version: '2026-12-24.2', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -83,13 +100,13 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   if (!user || !user.passwordHash || !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Invalid email or password', 401);
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
-app.get('/api/auth/me', auth, wrap(async (req, res) => { const u = await db.getById('User', req.user.id); if (!u) throw bad('User not found', 404); res.json({ user: publicUser(u) }); }));
+app.get('/api/auth/me', auth, wrap(async (req, res) => { const u = await db.getById('User', req.user.id); if (!u) throw bad('Purana login khatm ho gaya hai. Dobara login karo. / User not found, please login again.', 401); res.json({ user: publicUser(u) }); }));
 app.post('/api/auth/logout', auth, (req, res) => { if (req.user.jti) revokedTokens.add(req.user.jti); res.json({ ok: true, message: 'Logout ho gaya. / Logged out.' }); });
 // Account delete: password + typing DELETE required; cascades all owned data.
 app.delete('/api/auth/account', auth, wrap(async (req, res) => {
   const { password, confirm } = req.body || {};
   if (confirm !== 'DELETE') throw bad('Type DELETE to confirm account deletion / Confirm karne ke liye DELETE likhein');
-  const user = await db.getById('User', req.user.id); if (!user) throw bad('User not found', 404);
+  const user = await db.getById('User', req.user.id); if (!user) throw bad('Purana login khatm ho gaya hai. Dobara login karo. / User not found, please login again.', 401);
   if (user.passwordHash && !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Password is incorrect / Password galat hai', 401);
   const ownedCollections = ['Farm','Field','CropCycle','SoilReading','WeatherRecord','CropImage','AIDiagnosis','Advisory','FarmActivity','Harvest','SaleTransaction','Expense','MarketplaceListing','ChatMessage','WeightRecord'];
   let deleted = 0;
@@ -297,7 +314,7 @@ app.get('/api/ai/diagnoses', auth, wrap(async (req, res) => {
   res.json({ items: rows });
 }));
 app.delete('/api/ai/diagnoses/:id', auth, wrap(async (req, res) => {
-  const d = await db.getById('AIDiagnosis', req.params.id); if (!d) throw bad('Analysis not found', 404);
+  const d = await db.getById('AIDiagnosis', req.params.id); if (!d) throw bad('Ye photo jaanch nahi mili. Page dobara kholo. / This analysis was not found.', 404);
   if (req.user.role !== 'admin' && String(d.ownerId) !== String(req.user.id)) throw bad('This analysis belongs to another farmer. Access denied.', 403);
   if (d.imageId) await db.remove('CropImage', d.imageId);
   await db.remove('AIDiagnosis', d.id); res.json({ ok: true });
@@ -432,8 +449,8 @@ app.post('/api/marketplace', auth, wrap(async (req, res) => {
 }));
 app.get('/api/schemes', (req, res) => res.json({ items: schemes, disclaimer: 'Ye sirf jaankari hai, sarkari link ke saath. Yojana milegi ya nahi, ye sarkar tay karegi. Aavedan yaha se nahi bhejta.' }));
 app.get('/api/notifications', auth, wrap(async (req, res) => res.json({ items: await db.find('Notification', { userId: req.user.id }) })));
-app.patch('/api/notifications/:id/read', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Notification not found', 404); res.json({ item: await db.update('Notification', n.id, { read: true }) }); }));
-app.delete('/api/notifications/:id', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Notification not found', 404); await db.remove('Notification', n.id); res.json({ ok: true }); }));
+app.patch('/api/notifications/:id/read', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Ye suchna nahi mili. Page dobara kholo. / This notification was not found.', 404); res.json({ item: await db.update('Notification', n.id, { read: true }) }); }));
+app.delete('/api/notifications/:id', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Ye suchna nahi mili. Page dobara kholo. / This notification was not found.', 404); await db.remove('Notification', n.id); res.json({ ok: true }); }));
 app.delete('/api/notifications', auth, wrap(async (req, res) => { const rows = await db.find('Notification', { userId: req.user.id }); for (const n of rows) await db.remove('Notification', n.id); res.json({ ok: true, deleted: rows.length }); }));
 app.post('/api/notifications/reminders', auth, wrap(async (req, res) => {
   const crops = await db.find('CropCycle', { ownerId: req.user.id });
@@ -451,8 +468,14 @@ app.get('/api/admin/stats', auth, role('admin'), wrap(async (req, res) => {
 app.get('/api/admin/users', auth, role('admin'), wrap(async (req, res) => res.json({ items: (await db.find('User')).map(publicUser) })));
 app.get('/api/admin/audit-logs', auth, role('admin'), wrap(async (req, res) => res.json({ items: (await db.find('AuditLog')).slice(0, 100) })));
 app.patch('/api/expert/diagnoses/:id/review', auth, role('expert','admin'), wrap(async (req, res) => {
-  const d = await db.getById('AIDiagnosis', req.params.id); if (!d) throw bad('Diagnosis not found', 404);
+  const d = await db.getById('AIDiagnosis', req.params.id); if (!d) throw bad('Ye photo jaanch nahi mili. Page dobara kholo. / This diagnosis was not found.', 404);
   res.json({ item: await db.update('AIDiagnosis', d.id, { reviewedBy: req.user.name, expertNote: req.body.note || 'Reviewed by expert' }) });
 }));
-app.use('/api', (req, res) => res.status(404).json({ error: 'API route not found' }));
+app.use('/api', (req, res) => {
+  // Ye rasta naye backend me hai hi nahi: matlab backend purana chal raha
+  // hai ya galat folder se chala hai. Terminal me saaf log, page par saaf
+  // Hindi message — generic "jankari nahi mili" nahi.
+  console.warn(`⚠️ AgroSetu AI fail: ${req.method} ${req.originalUrl} | status: 404 | ye rasta backend me nahi hai, backend purana ho sakta hai`);
+  res.status(404).json({ error: `Backend me ye rasta nahi hai (${req.method} ${req.originalUrl}). Backend purana chal raha hai: AgroSetu-AI folder me git pull karo, fir backend restart karo. / This route does not exist on the backend. Pull the latest code and restart the backend.` });
+});
 module.exports = app;

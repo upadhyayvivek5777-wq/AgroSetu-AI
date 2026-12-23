@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 5', 'Backend se sampark nahi ho raha', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 6', 'Backend se sampark nahi ho raha', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -164,5 +164,16 @@ describe('backend warning galat nahi aayegi, retry check', () => {
     const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
     expect(auth).toContain('BackendCheck');
     expect((auth.match(/<BackendCheck \/>/g) || []).length).toBe(3);
+  });
+});
+
+describe('404 par page ka naam, generic message nahi', () => {
+  it('errMsg action name ke saath, console log failed route, purana token saaf', () => {
+    const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
+    for (const k of ['actionName', 'Google login', 'Dashboard', 'Suchna (notifications)', 'Mausam', 'Mandi',
+      'ki jankari backend me nahi mili', 'AgroSetu AI fail:', 'Purana login khatm ho gaya hai',
+      "localStorage.removeItem('agrosetu_token')", 'interceptors.response'])
+      expect(apiSrc).toContain(k);
+    expect(apiSrc).not.toContain('Ye jankari nahi mili. Dobara try karo');
   });
 });

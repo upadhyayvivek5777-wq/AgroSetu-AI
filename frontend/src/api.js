@@ -5,18 +5,59 @@ api.interceptors.request.use((cfg) => {
   if (t) cfg.headers.Authorization = 'Bearer ' + t;
   return cfg;
 });
+// Har failed request console me saaf dikhegi: kaunsi page/action, method,
+// path aur status. Password/token kabhi log nahi hota.
+export function actionName(url = '') {
+  const u = String(url);
+  const map = [
+    ['/auth/google', 'Google login'], ['/auth/login', 'Login'], ['/auth/register', 'Register'],
+    ['/auth/forgot-password', 'Forgot password'], ['/auth/reset-password', 'Naya password'],
+    ['/auth/me', 'Login check'], ['/auth/account', 'Account delete'], ['/auth/logout', 'Logout'],
+    ['/dashboard', 'Dashboard'], ['/finance/summary', 'Paisa hisaab'], ['/profile', 'Profile'],
+    ['/notifications', 'Suchna (notifications)'], ['/weather', 'Mausam'], ['/mandi', 'Mandi'],
+    ['/marketplace', 'Bazaar (marketplace)'], ['/schemes', 'Sarkari yojana'], ['/wazan', 'Wazan Hisaab'],
+    ['/crop-calendar', 'Fasal Calendar'], ['/farms', 'Khet'], ['/fields', 'Plot'], ['/crops', 'Fasal'],
+    ['/soil', 'Mitti'], ['/activities', 'Kaam-kaaj'], ['/expenses', 'Kharch'], ['/harvests', 'Katai'],
+    ['/sales', 'Bikri'], ['/recommendations', 'Salah'], ['/ai/chat', 'AI chat'], ['/ai/analyze-image', 'Photo jaanch'],
+    ['/ai/diagnoses', 'Photo jaanch'], ['/reports', 'Report'], ['/history', 'Fasal history'],
+    ['/admin', 'Admin'], ['/health', 'Backend check'], ['/locations', 'Rajya-jila list'], ['/config', 'App setting'],
+  ];
+  const hit = map.find(([k]) => u.includes(k));
+  return hit ? hit[1] : 'Ye page';
+}
+api.interceptors.response.use(
+  (r) => r,
+  (e) => {
+    const method = String(e?.config?.method || 'get').toUpperCase();
+    const path = e?.config?.url || 'pata nahi';
+    const status = e?.response?.status || 'jawab nahi aaya';
+    console.warn(`⚠️ AgroSetu AI fail: ${actionName(path)} | ${method} ${path} | status: ${status}`);
+    // Purana login token (backend restart/database badalne ke baad) apne aap
+    // saaf ho jayega, taaki user dobara login karke aage badh sake.
+    if (e?.response?.status === 401 && !String(path).includes('/auth/login') && !String(path).includes('/auth/google')) {
+      localStorage.removeItem('agrosetu_token');
+      localStorage.removeItem('agrosetu_user');
+    }
+    return Promise.reject(e);
+  },
+);
 // Backend version sirf jankari ke liye hai. Warning tabhi dikhegi jab
 // backend 3 baar try karne par bhi bilkul na mile. Backend chal raha ho
 // (chahe purana version ho) to galat "purana ya band" warning nahi aayegi.
-export const REQUIRED_API_VERSION = 5;
+export const REQUIRED_API_VERSION = 6;
 export const OLD_BACKEND_MSG = 'Backend se sampark nahi ho raha. Backend terminal chalao, fir ye page dobara kholo. / Cannot reach the backend. Start the backend terminal, then reload this page.';
 export const errMsg = (e) => {
   const status = e?.response?.status;
   const serverMsg = e?.response?.data?.error;
+  const action = actionName(e?.config?.url || '');
+  if (status === 401 && !String(e?.config?.url || '').includes('/auth/login') && !String(e?.config?.url || '').includes('/auth/google'))
+    return 'Purana login khatm ho gaya hai. Dobara login karo, fir ' + action + ' chalega. / Session expired, please login again.';
   if (serverMsg) return serverMsg;
-  if (status === 404) return 'Ye jankari nahi mili. Dobara try karo. / This information was not found. Please try again.';
-  if (!e?.response) return 'Backend se sampark nahi ho raha. Backend terminal chalao, fir dobara try karo. / Cannot reach the backend. Start the backend terminal, then try again.';
-  return 'Kuch galat ho gaya, dobara try karo. / Something went wrong, please try again.';
+  if (status === 404)
+    return action + ' ki jankari backend me nahi mili. Backend terminal me "NEW backend chal raha hai" wala log dekho; na dikhe to git pull karke backend restart karo, fir dobara try karo. / ' + action + ' data was not found on the backend. Pull the latest code and restart the backend, then try again.';
+  if (!e?.response)
+    return action + ' ke liye backend se sampark nahi ho raha. Backend terminal chalao, fir dobara try karo. / Cannot reach the backend for ' + action + '. Start the backend terminal, then try again.';
+  return action + ' me kuch galat ho gaya, dobara try karo. / Something went wrong in ' + action + ', please try again.';
 };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let backendOkLogged = false;

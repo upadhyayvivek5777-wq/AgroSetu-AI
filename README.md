@@ -4,6 +4,27 @@ Connected ecosystem: **Farmer → Farm → Field → Soil → Crop → Weather �
 
 Built for Vivek Upadhyay. Requirements baseline: Kisan Mandi Saathi AI SRS v1.0 (23 Dec 2026), implemented under the name **AgroSetu AI** everywhere.
 
+## ⭐ Selection Highlights (Viva ke liye)
+
+Ek hi app me kisan ka pura safar: **khet → fasal → mitti → mausam → AI jaanch → salah → katai → wazan hisaab → bikri → munafa**.
+Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur test se sabit hai.
+
+| Khaas baat | Kyu khaas hai |
+|---|---|
+| ⚖️ **Wazan Hisaab** | Bori-bori wazan likho, total kg/quintal/paisa turant. Asli example: 15 bori = 1112.6 kg = 11 quintal 12.6 kg = ₹27,815 @ ₹2,500/quintal. Slip print bhi hoti hai. |
+| 📅 **Fasal Calendar** | Buwai date se fasal ke din, stage, katai countdown aur yaad-dihani apne aap. |
+| 🗺️ **Rajya-Jila** | 36 rajya/UT, 769 jile. Uttar Pradesh chuno to 75 jile, Karnataka chuno to uske jile. Purana naam Allahabad likho to Prayagraj milega. |
+| 📸 **Photo Bimari Jaanch** | Camera/photo se jaanch + khad ki kami (N-Urea/P/K). Demo mode saaf likha, dawa ki exact matra kabhi nahi. |
+| 🌦️ **Asli Mausam** | Open-Meteo live weather, jhootha mausam kabhi nahi — fail ho to saaf message. |
+| 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
+| 🧪 **79 Test Pass** | Backend 62/62 + Frontend 17/17 + build pass. Har feature ka test hai. |
+
+**Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard "Aaj Ka Haal" → Wazan Hisaab me Example bharo → ₹27,815 dikhega → Fasal Calendar → Photo Jaanch → Report print.
+
+**Screenshot description:** Dashboard par aaj ka haal, shortcut button, paisa chart, fasal calendar aur wazan summary ek saath dikhta hai. Login page saaf hai, koi technical text nahi. Har page Hindi/English dono me hai.
+
+**Architecture ek line me:** React frontend → Express API (JWT + ownership check) → MongoDB ya in-memory fallback; mausam Open-Meteo se, AI Gemini (key ho to) warna saaf-labelled demo. Detail: [ARCHITECTURE.md](ARCHITECTURE.md)
+
 ## How to Run (exact commands)
 
 Terminal 1 — Backend:
@@ -74,6 +95,10 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 | Government schemes with official links | ✅ Implemented (no eligibility guarantee, no application submission) |
 | Notifications + monitoring reminders | ✅ Implemented |
 | Crop history timeline | ✅ Implemented & tested |
+| Wazan Hisaab (bag weights → kg/quintal/money, save/history/delete/print slip) | ✅ Implemented & tested 23 Dec 2026: 15-bag example 1112.6 kg = ₹27,815 @ ₹2,500/quintal, server-side calculation, ownership 403 |
+| Fasal Calendar (sowing date → crop age, stage, harvest countdown, reminder) | ✅ Implemented & tested; general reminder only, field check note shown |
+| Rajya-Jila dropdown (36 states/UTs, 769 districts, old-name search Allahabad→Prayagraj) | ✅ Register/profile/farm/mandi filter me; state-district pair server par validate hota hai; default Uttar Pradesh / Bhadohi |
+| Dashboard Aaj Ka Haal + quick shortcuts | ✅ Today summary, calendar/wazan cards, one-tap shortcuts |
 | Admin dashboard, users, audit logs | ✅ Implemented & tested |
 | MongoDB Atlas | ⚙️ Mongoose models ready; needs `MONGODB_URI` (not live-tested without Atlas) |
 | Email/OTP verification, payments, sensors/IoT, satellite | ❌ Not implemented — needs providers/hardware |
@@ -127,12 +152,12 @@ Dhyan do: dono `.env` me ek hi Client ID honi chahiye. Alag-alag hogi to Google 
 ## Tests (actually run)
 
 ```bash
-cd backend && npm test     # 54/54 passed (node:test)
-cd frontend && npm test    # 13/13 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button configured/unconfigured, forgot UI)
+cd backend && npm test     # 62/62 passed (node:test)
+cd frontend && npm test    # 17/17 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts)
 cd frontend && npm run build  # Vite build passed
 ```
 
-Backend tests cover: health, login/register/duplicate, unauthenticated block, farm→field→crop chain, data isolation (403 for other farmer), soil validation, recommendations, AI demo labelling/no-dosage, chat context, weather failure handling (mocked) + success parsing, harvest partial sale, oversell prevention, gross/net finance, reset-token single use/expiry/unknown-email, mandi demo labelling, schemes, marketplace verified flag, admin role protection, Google unconfigured 501 + configured mock-verify (new user, repeat login, account link, wrong audience/expired/unverified rejected), history timeline.
+Backend tests cover: health, login/register/duplicate, unauthenticated block, farm→field→crop chain, data isolation (403 for other farmer), soil validation, recommendations, AI demo labelling/no-dosage, chat context, weather failure handling (mocked) + success parsing, harvest partial sale, oversell prevention, gross/net finance, reset-token single use/expiry/unknown-email, mandi demo labelling, schemes, marketplace verified flag, admin role protection, Google unconfigured 501 + configured mock-verify (new user, repeat login, account link, wrong audience/expired/unverified rejected), history timeline, wazan hisaab (15-bag example, validation, ownership, delete), fasal calendar (days/stage/countdown), state-district data (36 states, UP 75 districts, Prayagraj/Bhadohi, wrong pair rejected), mandi state/district filter.
 
 Live check executed: register → farm → field → crop → soil → **live Open-Meteo weather (Bhadohi 18.6°C, humidity 76%)** → recommendations → AI demo → harvest 20 quintal → sale 12 @ ₹2,300 = ₹27,600 gross, remaining 8 → oversell blocked → finance net ₹26,000.
 
@@ -149,14 +174,16 @@ AgroSetu-AI/
 │   │   ├── data.js          # demo mandi/marketplace, govt schemes
 │   │   ├── models/index.js  # 18 Mongoose models
 │   │   └── services/        # logic.js (pure, tested), external.js (weather/Gemini), googleAuth.js (Google token jaanch)
-│   └── tests/               # agrosetu.test.js + upgrade.test.js + google-auth.test.js (auth/forgot/Google/delete/report/Gemini-mock/nutrient)
+│   ├── src/indiaLocations.json  # 36 rajya/UT, 769 jile (server validation)
+│   └── tests/               # agrosetu + upgrade + google-auth + features (wazan/calendar/rajya-jila)
 ├── frontend/
 │   └── src/
 │       ├── App.jsx          # shell, nav, Hindi/English toggle, routes
 │       ├── googleAuth.js    # Continue with Google button loader + Client ID
+│       ├── indiaLocations.js # Rajya-jila data + purana naam search
 │       ├── context/         # auth + language context
 │       ├── components/      # shared UI
-│       └── pages/           # Auth, Farm, AI, Finance, Other pages
+│       └── pages/           # Auth, Farm, AI, Finance, Tools (Wazan/Calendar/Rajya-Jila), Other pages
 ├── README.md
 └── ARCHITECTURE.md
 ```

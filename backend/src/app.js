@@ -6,6 +6,7 @@ const db = require('./db');
 const { schemes } = require('./data');
 const logic = require('./services/logic');
 const ext = require('./services/external');
+const googleAuth = require('./services/googleAuth');
 
 const app = express();
 app.use(express.json({ limit: '6mb' }));
@@ -34,6 +35,7 @@ function auth(req, res, next) {
 }
 const role = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed for your role' });
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, emailVerified: !!u.emailVerified });
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 const tokenFor = (u) => jwt.sign({ id: u.id, email: u.email, role: u.role, name: u.name, jti: crypto.randomBytes(8).toString('hex') }, SECRET(), { expiresIn: '7d' });
 // Ownership: record must belong to the logged-in user (admin may read all).
 async function owned(req, collection, id) {
@@ -61,23 +63,23 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) throw bad('Enter a valid email / Sahi email likhein');
   const pwErr = logic.validatePassword(password); if (pwErr) throw bad(pwErr);
   if (confirmPassword !== undefined && confirmPassword !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
-  if (await db.findOne('User', { email: email.toLowerCase() })) throw bad('Account already exists with this email. Please login.');
+  if (await db.findOne('User', { email: normalizeEmail(email) })) throw bad('Account already exists with this email. Please login.');
   const userRole = ['farmer', 'expert'].includes(r) ? r : 'farmer'; // admin never self-assigned
-  const user = await db.insert('User', { name: String(name).trim(), email: String(email).trim().toLowerCase(), passwordHash: await bcrypt.hash(password, 10), role: userRole, emailVerified: false });
+  const user = await db.insert('User', { name: String(name).trim(), email: normalizeEmail(email), passwordHash: await bcrypt.hash(password, 10), role: userRole, emailVerified: false });
   await db.insert('FarmerProfile', { userId: user.id, fullName: String(name).trim(), language: 'hi' });
   await audit(user.id, 'register', 'User', user.id, 'New account registered');
-  res.status(201).json({ token: tokenFor(user), user: publicUser(user), note: 'Email verification is demo-mode locally (no email provider configured); account is usable for local project use.' });
+  res.status(201).json({ token: tokenFor(user), user: publicUser(user), note: 'Account ban gaya hai. Ab login karke istemal karein. / Account created, you can login now.' });
 }));
 app.post('/api/auth/login', wrap(async (req, res) => {
   const { email, password } = req.body || {};
   if (!email || !password) throw bad('Email and password are required / Email aur password zaruri hai');
   rateLimit(String(email || ''));
-  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
+  const user = await db.findOne('User', { email: normalizeEmail(email) });
   if (!user || !user.passwordHash || !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Invalid email or password', 401);
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
 app.get('/api/auth/me', auth, wrap(async (req, res) => { const u = await db.getById('User', req.user.id); if (!u) throw bad('User not found', 404); res.json({ user: publicUser(u) }); }));
-app.post('/api/auth/logout', auth, (req, res) => { if (req.user.jti) revokedTokens.add(req.user.jti); res.json({ ok: true, message: 'Logged out. Session token invalidated.' }); });
+app.post('/api/auth/logout', auth, (req, res) => { if (req.user.jti) revokedTokens.add(req.user.jti); res.json({ ok: true, message: 'Logout ho gaya. / Logged out.' }); });
 // Account delete: password + typing DELETE required; cascades all owned data.
 app.delete('/api/auth/account', auth, wrap(async (req, res) => {
   const { password, confirm } = req.body || {};
@@ -94,36 +96,43 @@ app.delete('/api/auth/account', auth, wrap(async (req, res) => {
   res.json({ ok: true, message: 'Account and all your records deleted / Account aur saara data delete ho gaya', deletedRecords: deleted });
 }));
 app.post('/api/auth/forgot-password', wrap(async (req, res) => {
-  const { email } = req.body || {}; rateLimit('forgot:' + email);
-  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
-  const generic = { ok: true, message: 'If this email is registered, a reset link/token has been generated.' };
+  const { email } = req.body || {}; rateLimit('forgot:' + normalizeEmail(email));
+  const user = await db.findOne('User', { email: normalizeEmail(email) });
+  const generic = { ok: true, message: 'Agar ye email registered hai, to password reset code taiyaar hai.' };
   if (!user) return res.json(generic);
   const raw = crypto.randomBytes(24).toString('hex');
   await db.update('User', user.id, { resetTokenHash: crypto.createHash('sha256').update(raw).digest('hex'), resetExpires: new Date(Date.now() + 30 * 60 * 1000).toISOString() });
   // No real email is sent (no email provider). Demo preview only outside production.
-  if (process.env.NODE_ENV !== 'production') generic.demoResetToken = raw, generic.note = 'DEMO preview only — no real email sent. In production connect an email provider.';
+  if (process.env.NODE_ENV !== 'production') generic.demoResetToken = raw, generic.note = 'Demo mode: asli email nahi gaya, code yahi dikh raha hai.';
   res.json(generic);
 }));
 app.post('/api/auth/reset-password', wrap(async (req, res) => {
   const { email, token, password } = req.body || {};
   const pwErr2 = logic.validatePassword(password); if (pwErr2) throw bad(pwErr2);
   if (req.body.confirmPassword !== undefined && req.body.confirmPassword !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
-  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
-  const hash = crypto.createHash('sha256').update(String(token || '')).digest('hex');
-  if (!user || user.resetTokenHash !== hash || !user.resetExpires || new Date(user.resetExpires) < new Date()) throw bad('Reset token is invalid or expired', 400);
+  const user = await db.findOne('User', { email: normalizeEmail(email) });
+  const hash = crypto.createHash('sha256').update(String(token || '').trim()).digest('hex');
+  if (!user || user.resetTokenHash !== hash || !user.resetExpires || new Date(user.resetExpires) < new Date()) throw bad('Reset code galat hai ya uska time khatm ho gaya hai. Naya code mangein. / Reset code is invalid or expired.', 400);
   await db.update('User', user.id, { passwordHash: await bcrypt.hash(password, 10), resetTokenHash: null, resetExpires: null });
   await audit(user.id, 'password-reset', 'User', user.id, 'Password reset completed');
-  res.json({ ok: true, message: 'Password changed. Please login.' });
+  res.json({ ok: true, message: 'Password badal gaya. Ab naye password se login karein. / Password changed. Please login.' });
 }));
 app.post('/api/auth/google', wrap(async (req, res) => {
-  if (!process.env.GOOGLE_CLIENT_ID) throw bad('Google OAuth is not configured. Set GOOGLE_CLIENT_ID in backend .env to enable Continue with Google.', 501);
-  const { idToken } = req.body || {}; if (!idToken) throw bad('Google idToken required');
-  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
-  if (!r.ok) throw bad('Google token verification failed', 401);
-  const p = await r.json();
-  if (p.aud !== process.env.GOOGLE_CLIENT_ID || !p.email) throw bad('Google token audience/email mismatch', 401);
-  let user = await db.findOne('User', { email: p.email.toLowerCase() });
-  if (!user) { user = await db.insert('User', { name: p.name || p.email, email: p.email.toLowerCase(), googleId: p.sub, role: 'farmer', emailVerified: true }); await db.insert('FarmerProfile', { userId: user.id, fullName: user.name, language: 'hi' }); }
+  const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+  if (!clientId) throw bad('Google login abhi chalu nahi hai (not configured). Email aur password se login karein. / Google login coming soon.', 501);
+  const idToken = (req.body || {}).idToken || (req.body || {}).credential;
+  if (!idToken) throw bad('Google login pura nahi hua. Email aur password se login karein.');
+  let p;
+  try { p = await googleAuth.verifyGoogleIdToken(idToken, clientId); }
+  catch { throw bad('Google login confirm nahi hua. Email aur password se login karein.', 401); }
+  let user = await db.findOne('User', { email: p.email });
+  if (!user) {
+    user = await db.insert('User', { name: p.name || p.email, email: p.email, googleId: p.sub, role: 'farmer', emailVerified: true });
+    await db.insert('FarmerProfile', { userId: user.id, fullName: user.name, language: 'hi' });
+    await audit(user.id, 'google-register', 'User', user.id, 'Account created with Google');
+  } else if (!user.googleId || !user.emailVerified) {
+    user = await db.update('User', user.id, { googleId: p.sub, emailVerified: true });
+  }
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
 
@@ -244,7 +253,7 @@ app.post('/api/ai/analyze-image', auth, wrap(async (req, res) => {
   let result;
   if (ext.aiMode() === 'gemini') {
     try { result = await ext.geminiImageAnalysis({ crop, observation, imageDataUrl }); }
-    catch (e) { result = { ...logic.demoDiagnosis({ crop, observation }), limitations: `Gemini call failed (${e.message}). Showing labelled demo analysis instead. No guaranteed diagnosis.` }; }
+    catch (e) { result = { ...logic.demoDiagnosis({ crop, observation }), limitations: 'Gemini call failed. Demo jaanch dikha rahe hain, bimari pakki nahi hai. Expert se confirm karein.' }; }
   } else result = logic.demoDiagnosis({ crop, observation });
   result = { ...result, nutrientDeficiency: nutrient, soilUsed: soil ? { ph: soil.ph, moisture: soil.moisture, nitrogen: soil.nitrogen, phosphorus: soil.phosphorus, potassium: soil.potassium } : null,
     sections: { diseasePossibility: result.possibleIssues, symptoms: result.observations, nutrientKami: nutrient.filter(n => n.level === 'low' || n.level === 'high').map(n => n.message), khadGuidance: 'Khad (urea/DAP/MOP) ki exact matra yaha nahi di gayi hai. Soil health card aur local agriculture expert se confirm karke hi khad dein. / No exact fertilizer dosage — confirm with soil health card and local expert.' } };
@@ -270,7 +279,7 @@ app.post('/api/ai/chat', auth, wrap(async (req, res) => {
     try {
       const text = await ext.geminiText(`You are AgroSetu AI farming assistant. Answer in simple Hindi/English mix. Crop context: ${JSON.stringify(crop || {})}. Soil: ${JSON.stringify(soil || {})}. Never guarantee diagnosis/yield, never give chemical dosage, advise local expert for high-risk cases. Farmer question: ${message}`);
       reply = { mode: 'gemini', isDemo: false, answer: text, limitations: 'AI advisory only; confirm high-risk decisions with local expert.' };
-    } catch (e) { reply = { ...logic.demoChat(message, { crop, soil }), limitations: `Gemini call failed (${e.message}). Showing labelled demo answer instead. No guaranteed advice.` }; }
+    } catch (e) { reply = { ...logic.demoChat(message, { crop, soil }), limitations: 'Gemini call failed. Demo jawab dikha rahe hain, expert se confirm karein.' }; }
   } else reply = logic.demoChat(message, { crop, soil });
   const userMsg = await db.insert('ChatMessage', { ownerId: req.user.id, cropId: cropId || null, from: 'you', text: String(message), mode: 'user' });
   const aiMsg = await db.insert('ChatMessage', { ownerId: req.user.id, cropId: cropId || null, from: 'ai', text: reply.answer, mode: reply.mode });
@@ -367,7 +376,7 @@ app.get('/api/mandi', auth, wrap(async (req, res) => {
   if (req.query.crop) rows = rows.filter(m => String(m.crop).toLowerCase() === String(req.query.crop).toLowerCase());
   if (req.query.sort === 'price-asc') rows.sort((a,b) => a.price - b.price);
   if (req.query.sort === 'price-desc') rows.sort((a,b) => b.price - a.price);
-  res.json({ items: rows, disclaimer: 'DEMO mandi data only. Live mandi price feed is not connected; do not use these prices for a real sale decision. Record your actual sale rate in Sale section.' });
+  res.json({ items: rows, disclaimer: 'Ye DEMO mandi bhav hai, asli bhav nahi. Asli bikri ke liye mandi se bhav confirm karein aur apna asli rate Sale me likhein.' });
 }));
 app.get('/api/marketplace', auth, wrap(async (req, res) => {
   let rows = await db.find('MarketplaceListing');
@@ -376,7 +385,7 @@ app.get('/api/marketplace', auth, wrap(async (req, res) => {
   if (req.query.category) rows = rows.filter(l => l.category === req.query.category);
   if (req.query.sort === 'price-asc') rows.sort((a,b) => a.price - b.price);
   if (req.query.sort === 'price-desc') rows.sort((a,b) => b.price - a.price);
-  res.json({ items: rows.map(l => ({ ...l, isMine: String(l.ownerId) === String(req.user.id) })), note: 'No payment processing in AgroSetu AI. Verified seller badge is shown only where marked.' });
+  res.json({ items: rows.map(l => ({ ...l, isMine: String(l.ownerId) === String(req.user.id) })), note: 'Yaha online payment nahi hota. Verified seller par saaf nishan dikhega.' });
 }));
 app.delete('/api/marketplace/:id', auth, wrap(async (req, res) => { await owned(req, 'MarketplaceListing', req.params.id); await db.remove('MarketplaceListing', req.params.id); res.json({ ok: true }); }));
 app.post('/api/marketplace', auth, wrap(async (req, res) => {
@@ -384,7 +393,7 @@ app.post('/api/marketplace', auth, wrap(async (req, res) => {
   const item = await db.insert('MarketplaceListing', { ownerId: req.user.id, title, category, price: Number(price), unit: req.body.unit || '₹', seller: req.body.seller || req.user.name, verifiedSeller: req.user.role === 'admin' ? !!req.body.verifiedSeller : false, description: req.body.description || '', isDemo: false });
   res.status(201).json({ item });
 }));
-app.get('/api/schemes', (req, res) => res.json({ items: schemes, disclaimer: 'Information only with official links. AgroSetu AI does not guarantee eligibility or approval and does not submit government applications.' }));
+app.get('/api/schemes', (req, res) => res.json({ items: schemes, disclaimer: 'Ye sirf jaankari hai, sarkari link ke saath. Yojana milegi ya nahi, ye sarkar tay karegi. Aavedan yaha se nahi bhejta.' }));
 app.get('/api/notifications', auth, wrap(async (req, res) => res.json({ items: await db.find('Notification', { userId: req.user.id }) })));
 app.patch('/api/notifications/:id/read', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Notification not found', 404); res.json({ item: await db.update('Notification', n.id, { read: true }) }); }));
 app.delete('/api/notifications/:id', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Notification not found', 404); await db.remove('Notification', n.id); res.json({ ok: true }); }));

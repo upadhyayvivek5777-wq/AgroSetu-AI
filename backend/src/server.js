@@ -4,16 +4,16 @@ const db = require('./db');
 const { seed } = require('./seed');
 const { googleClientId } = require('./googleConfig');
 const PORT = process.env.PORT || 5000;
-const VERSION = '2026-12-24.3';
-const API_VERSION = 7;
+const VERSION = '2026-12-24.4';
+const API_VERSION = 8;
 (async () => {
   const mode = await db.connectDb();
   await seed();
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log('========================================');
     console.log('✅ AgroSetu AI NEW backend chal raha hai');
     console.log(`   Version: ${VERSION} | apiVersion: ${API_VERSION}`);
-    console.log(`   Port: ${PORT} | http://localhost:${PORT}`);
+    console.log(`   Port: ${PORT} | http://127.0.0.1:${PORT} | http://localhost:${PORT}`);
     console.log(`   Google login: ${googleClientId() ? 'configured ✅' : 'not configured'}`);
     console.log(`   Database: ${mode} | AI: ${process.env.GEMINI_API_KEY ? 'gemini' : 'demo'}`);
     console.log('========================================');

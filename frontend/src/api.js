@@ -1,5 +1,13 @@
 import axios from 'axios';
-const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api' });
+// VITE_API_URL galat likha ho (jaise http://localhost:5000 bina /api ke)
+// to register /auth/register par jaakar 404 deta tha. Ab /api apne aap jud jayega.
+export function resolveApiBase(raw) {
+  const v = String(raw || '').trim().replace(/\/$/, '');
+  if (!v) return '/api';
+  if (v === '/api' || v.endsWith('/api')) return v;
+  return v + '/api';
+}
+const api = axios.create({ baseURL: resolveApiBase(import.meta.env.VITE_API_URL) });
 api.interceptors.request.use((cfg) => {
   const t = localStorage.getItem('agrosetu_token');
   if (t) cfg.headers.Authorization = 'Bearer ' + t;
@@ -26,7 +34,13 @@ export function actionName(url = '') {
   return hit ? hit[1] : 'Ye page';
 }
 api.interceptors.response.use(
-  (r) => r,
+  (r) => {
+    const path = r?.config?.url || '';
+    if (String(path).includes('/auth/register')) console.log('✅ AgroSetu AI Register success | POST /auth/register | status:', r.status);
+    if (String(path).includes('/auth/login')) console.log('✅ AgroSetu AI Login success | POST /auth/login | status:', r.status);
+    if (String(path).includes('/auth/google')) console.log('✅ AgroSetu AI Google login success | POST /auth/google | status:', r.status);
+    return r;
+  },
   (e) => {
     const method = String(e?.config?.method || 'get').toUpperCase();
     const path = e?.config?.url || 'pata nahi';
@@ -44,8 +58,8 @@ api.interceptors.response.use(
 // Backend version sirf jankari ke liye hai. Warning tabhi dikhegi jab
 // backend 3 baar try karne par bhi bilkul na mile. Backend chal raha ho
 // (chahe purana version ho) to galat "purana ya band" warning nahi aayegi.
-export const REQUIRED_API_VERSION = 7;
-export const OLD_BACKEND_MSG = 'Backend se sampark nahi ho raha. Backend terminal chalao, fir ye page dobara kholo. / Cannot reach the backend. Start the backend terminal, then reload this page.';
+export const REQUIRED_API_VERSION = 8;
+export const OLD_BACKEND_MSG = 'Backend band hai. Pehle backend terminal chalao, fir page dobara kholo.';
 export const errMsg = (e) => {
   const status = e?.response?.status;
   const serverMsg = e?.response?.data?.error;
@@ -54,9 +68,9 @@ export const errMsg = (e) => {
     return 'Purana login khatm ho gaya hai. Dobara login karo, fir ' + action + ' chalega. / Session expired, please login again.';
   if (serverMsg) return serverMsg;
   if (status === 404)
-    return action + ' ki jankari backend me nahi mili. Backend terminal me "NEW backend chal raha hai" wala log dekho; na dikhe to git pull karke backend restart karo, fir dobara try karo. / ' + action + ' data was not found on the backend. Pull the latest code and restart the backend, then try again.';
+    return action + ' nahi chala. Backend purana hai: git pull karke backend restart karo.';
   if (!e?.response)
-    return action + ' ke liye backend se sampark nahi ho raha. Backend terminal chalao, fir dobara try karo. / Cannot reach the backend for ' + action + '. Start the backend terminal, then try again.';
+    return action + ' nahi chala. Backend band hai: backend terminal chalao, fir dobara try karo.';
   return action + ' me kuch galat ho gaya, dobara try karo. / Something went wrong in ' + action + ', please try again.';
 };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

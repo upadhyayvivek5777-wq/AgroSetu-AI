@@ -17,7 +17,7 @@ Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur te
 | 📸 **Photo Bimari Jaanch** | Camera/photo se jaanch + khad ki kami (N-Urea/P/K). Demo mode saaf likha, dawa ki exact matra kabhi nahi. |
 | 🌦️ **Asli Mausam** | Open-Meteo live weather, jhootha mausam kabhi nahi — fail ho to saaf message. |
 | 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
-| 🧪 **93 Test Pass** | Backend 72/72 + Frontend 21/21 + build pass. Har feature ka test hai. |
+| 🧪 **95 Test Pass** | Backend 73/73 + Frontend 22/22 + build pass. Har feature ka test hai. |
 
 **Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard "Aaj Ka Haal" → Wazan Hisaab me Example bharo → ₹27,815 dikhega → Fasal Calendar → Photo Jaanch → Report print.
 
@@ -56,7 +56,7 @@ No MongoDB Atlas / Google / Gemini key is needed to run locally.
 ## Environment Variables
 
 Backend `backend/.env` (see `backend/.env.example`): `PORT`, `JWT_SECRET`, `MONGODB_URI` (optional), `GEMINI_API_KEY` + `GEMINI_MODEL=gemini-2.5-flash` (optional, backend only), `GOOGLE_CLIENT_ID` (optional override; public default Client ID code me hai, fresh clone bina .env ke Google button chalu), `CORS_ORIGIN`.
-Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in dev; Vite proxies `/api` to localhost:5000), `VITE_GOOGLE_CLIENT_ID` (optional override; public default Client ID code me hai, .env step nahi chahiye).
+Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in dev; Vite proxies `/api` to 127.0.0.1:5000 (Windows localhost dikkat se bachne ke liye)), `VITE_GOOGLE_CLIENT_ID` (optional override; public default Client ID code me hai, .env step nahi chahiye).
 
 ## Tech Stack
 
@@ -135,8 +135,8 @@ Public Google Client ID code me default hai (Client ID secret nahi hoti; client 
 ## Tests (actually run)
 
 ```bash
-cd backend && npm test     # 72/72 passed (node:test)
-cd frontend && npm test    # 21/21 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya)
+cd backend && npm test     # 73/73 passed (node:test)
+cd frontend && npm test    # 22/22 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya, register flow proxy/CORS fix)
 cd frontend && npm run build  # Vite build passed
 ```
 

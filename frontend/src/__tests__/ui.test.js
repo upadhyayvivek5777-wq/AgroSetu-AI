@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 7', 'Backend se sampark nahi ho raha', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 8', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -171,7 +171,7 @@ describe('404 par page ka naam, generic message nahi', () => {
   it('errMsg action name ke saath, console log failed route, purana token saaf', () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
     for (const k of ['actionName', 'Google login', 'Dashboard', 'Suchna (notifications)', 'Mausam', 'Mandi',
-      'ki jankari backend me nahi mili', 'AgroSetu AI fail:', 'Purana login khatm ho gaya hai',
+      'nahi chala. Backend purana hai', 'AgroSetu AI fail:', 'Purana login khatm ho gaya hai',
       "localStorage.removeItem('agrosetu_token')", 'interceptors.response'])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('Ye jankari nahi mili. Dobara try karo');
@@ -191,5 +191,18 @@ describe('sarkari yojana proper, searching e.g. hata diya', () => {
       expect(s, f).not.toContain('e.g.');
       expect(s, f).not.toContain('Searching');
     }
+  });
+});
+
+describe('register flow fix, backend sampark', () => {
+  it('proxy 127.0.0.1 par, galat VITE_API_URL par /api apne aap, ek line error, register log', () => {
+    const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
+    for (const k of ['resolveApiBase', "return '/api'", "v.endsWith('/api')", "return v + '/api'",
+      'Register success | POST /auth/register', 'Backend band hai: backend terminal chalao'])
+      expect(apiSrc).toContain(k);
+    expect(apiSrc).not.toContain('Register ki jankari backend me nahi mili');
+    const vite = fs.readFileSync(path.join(src, '..', 'vite.config.js'), 'utf8');
+    expect(vite).toContain("'/api': 'http://127.0.0.1:5000'");
+    expect(vite).not.toContain('localhost:5000');
   });
 });

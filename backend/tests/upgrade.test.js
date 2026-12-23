@@ -44,7 +44,7 @@ test('register: success, role farmer, admin cannot self-assign', async () => {
 });
 test('register: duplicate email rejected (case-insensitive)', async () => {
   const r = await call('POST', '/api/auth/register', { name: 'Farmer A2', email: 'A@AGROSETU.IN', password: 'abc123' });
-  assert.equal(r.status, 400); assert.match(r.json.error, /already exists/);
+  assert.equal(r.status, 409); assert.match(r.json.error, /already exists/); assert.match(r.json.error, /Login karo/);
 });
 test('login: missing fields 400, wrong password 401, unknown email 401, correct 200', async () => {
   assert.equal((await call('POST', '/api/auth/login', {})).status, 400);

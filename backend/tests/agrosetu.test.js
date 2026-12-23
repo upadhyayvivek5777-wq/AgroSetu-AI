@@ -13,7 +13,7 @@ async function call(method, path, body, tok) {
 before(async () => { db.resetMemory(); await seed(); server = app.listen(0); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => server.close());
 
-test('health endpoint', async () => { const r = await call('GET', '/api/health'); assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.equal(r.json.app, 'AgroSetu AI'); assert.equal(r.json.apiVersion, 7); assert.equal(r.json.googleOAuth, 'configured'); });
+test('health endpoint', async () => { const r = await call('GET', '/api/health'); assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.equal(r.json.app, 'AgroSetu AI'); assert.equal(r.json.apiVersion, 8); assert.equal(r.json.googleOAuth, 'configured'); });
 test('demo farmer login works, wrong password rejected', async () => {
   const ok = await call('POST', '/api/auth/login', { email: 'farmer@agrosetu.in', password: 'farmer123' });
   assert.equal(ok.status, 200); token = ok.json.token; assert.ok(token);
@@ -24,7 +24,7 @@ test('register new farmer + duplicate rejected', async () => {
   const r = await call('POST', '/api/auth/register', { name: 'Test Farmer', email: 'test@agrosetu.in', password: 'test123' });
   assert.equal(r.status, 201); token2 = r.json.token;
   const dup = await call('POST', '/api/auth/register', { name: 'Test', email: 'test@agrosetu.in', password: 'test123' });
-  assert.equal(dup.status, 400);
+  assert.equal(dup.status, 409);
 });
 test('unauthenticated access blocked', async () => { const r = await call('GET', '/api/farms'); assert.equal(r.status, 401); });
 test('farm -> field -> crop creation chain', async () => {

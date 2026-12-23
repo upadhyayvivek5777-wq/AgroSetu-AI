@@ -39,7 +39,7 @@ test('login/dashboard flow ke saare main route 200, koi 404 nahi', async () => {
     assert.equal(r.status, 200, path);
   }
   const health = await call('GET', '/api/health');
-  assert.equal(health.json.apiVersion, 7);
+  assert.equal(health.json.apiVersion, 8);
   assert.equal(health.json.googleOAuth, 'configured');
 });
 test('purana record delete: 404 Hindi specific message', async () => {
@@ -63,4 +63,17 @@ test('sarkari yojana proper: list, search, category filter, kaun/kaise/kagaz, of
   assert.equal(cat.json.items.length, 1); assert.equal(cat.json.items[0].id, 'kcc');
   const none = await call('GET', '/api/schemes?q=xyz-nahi-hai');
   assert.equal(none.json.items.length, 0);
+});
+
+test('register flow: minimal success, duplicate 409, galat password 401, Google galat token 401, CORS 127', async () => {
+  const reg = await call('POST', '/api/auth/register', { name: 'Register Test', email: 'regflow@agrosetu.in', password: 'abc123', confirmPassword: 'abc123' });
+  assert.equal(reg.status, 201); assert.ok(reg.json.token);
+  const dup = await call('POST', '/api/auth/register', { name: 'Register Test', email: 'REGFLOW@agrosetu.in', password: 'abc123' });
+  assert.equal(dup.status, 409); assert.match(dup.json.error, /Login karo/);
+  const wrong = await call('POST', '/api/auth/login', { email: 'regflow@agrosetu.in', password: 'galat123' });
+  assert.equal(wrong.status, 401);
+  const google = await call('POST', '/api/auth/google', { credential: 'galat-token' });
+  assert.equal(google.status, 401); assert.match(google.json.error, /Google login confirm nahi hua/);
+  const cors = await fetch(base + '/api/health', { headers: { Origin: 'http://127.0.0.1:5173' } });
+  assert.equal(cors.headers.get('access-control-allow-origin'), 'http://127.0.0.1:5173');
 });

@@ -13,8 +13,10 @@ function checkStateDistrict(state, district) { if (state && !INDIA_LOCATIONS[sta
 
 const app = express();
 app.use(express.json({ limit: '6mb' }));
-app.use((req, res, next) => { // CORS for local Vite dev
-  res.setHeader('Access-Control-Allow-Origin', process.env.CORS_ORIGIN || 'http://localhost:5173');
+app.use((req, res, next) => { // CORS: localhost aur 127.0.0.1 dono chalenge (Windows par dono alag maane jate hain)
+  const origin = req.headers.origin || '';
+  const localOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  res.setHeader('Access-Control-Allow-Origin', localOrigin ? origin : (process.env.CORS_ORIGIN || 'http://localhost:5173'));
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
@@ -72,7 +74,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 7, version: '2026-12-24.3', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 8, version: '2026-12-24.4', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -85,11 +87,12 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) throw bad('Enter a valid email / Sahi email likhein');
   const pwErr = logic.validatePassword(password); if (pwErr) throw bad(pwErr);
   if (confirmPassword !== undefined && confirmPassword !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
-  if (await db.findOne('User', { email: normalizeEmail(email) })) throw bad('Account already exists with this email. Please login.');
+  if (await db.findOne('User', { email: normalizeEmail(email) })) throw bad('Ye email pehle se registered hai. Login karo. / Account already exists with this email. Please login.', 409);
   const userRole = ['farmer', 'expert'].includes(r) ? r : 'farmer'; // admin never self-assigned
   const user = await db.insert('User', { name: String(name).trim(), email: normalizeEmail(email), passwordHash: await bcrypt.hash(password, 10), role: userRole, emailVerified: false });
   await db.insert('FarmerProfile', { userId: user.id, fullName: String(name).trim(), language: 'hi', state: state || 'Uttar Pradesh', district: district || 'Bhadohi', village: village || '' });
   await audit(user.id, 'register', 'User', user.id, 'New account registered');
+  console.log('✅ AgroSetu AI Register success | POST /api/auth/register | status: 201');
   res.status(201).json({ token: tokenFor(user), user: publicUser(user), profileComplete: false, note: 'Account ban gaya hai. Ab login karke istemal karein. / Account created, you can login now.' });
 }));
 app.post('/api/auth/login', wrap(async (req, res) => {
@@ -98,6 +101,7 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   rateLimit(String(email || ''));
   const user = await db.findOne('User', { email: normalizeEmail(email) });
   if (!user || !user.passwordHash || !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Invalid email or password', 401);
+  console.log('✅ AgroSetu AI Login success | POST /api/auth/login | status: 200');
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
 app.get('/api/auth/me', auth, wrap(async (req, res) => { const u = await db.getById('User', req.user.id); if (!u) throw bad('Purana login khatm ho gaya hai. Dobara login karo. / User not found, please login again.', 401); res.json({ user: publicUser(u) }); }));
@@ -155,6 +159,7 @@ app.post('/api/auth/google', wrap(async (req, res) => {
   } else if (!user.googleId || !user.emailVerified) {
     user = await db.update('User', user.id, { googleId: p.sub, emailVerified: true });
   }
+  console.log('✅ AgroSetu AI Google login success | POST /api/auth/google | status: 200');
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
 

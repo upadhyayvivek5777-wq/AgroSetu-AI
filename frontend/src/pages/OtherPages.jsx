@@ -1,0 +1,190 @@
+import { useState, useEffect, useCallback } from 'react';
+import { useParams } from 'react-router-dom';
+import api, { errMsg } from '../api.js';
+import { useApp } from '../context/AppContext.jsx';
+import { PageTitle, Loading, ErrorBox, Empty, Field, Select, inr, Avatar, PasswordField, ConfirmDialog } from '../components/ui.jsx';
+
+export function MandiMarket() {
+  const { t } = useApp(); const [mandis, setMandis] = useState(null); const [listings, setListings] = useState([]);
+  const [disclaimer, setDisclaimer] = useState(''); const [q, setQ] = useState(''); const [err, setErr] = useState(''); const [mandiSort, setMandiSort] = useState(''); const [mq, setMq] = useState(''); const [mcat, setMcat] = useState(''); const [msort, setMsort] = useState('');
+  const [form, setForm] = useState({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' });
+  const load = useCallback((query = '', sort = mandiSort) => Promise.all([api.get('/mandi', { params: { q: query, sort } }), api.get('/marketplace')])
+    .then(([a, b]) => { setMandis(a.data.items); setDisclaimer(a.data.disclaimer); setListings(b.data.items); }).catch(e => setErr(errMsg(e))), []);
+  useEffect(() => { load(); }, [load]);
+  const addListing = async (e) => { e.preventDefault(); try { await api.post('/marketplace', { ...form, price: Number(form.price) }); setForm({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' }); load(q); } catch (e2) { setErr(errMsg(e2)); } };
+  return (
+    <main>
+      <PageTitle sub={disclaimer}>{t('mandi')}</PageTitle>
+      <ErrorBox msg={err} />
+      <form className="flex gap-2 mt-3" onSubmit={e => { e.preventDefault(); load(q); }}>
+        <div className="flex-1"><label className="label" htmlFor="mandi-search">Search mandi / crop / district</label>
+          <input id="mandi-search" className="input" value={q} onChange={e => setQ(e.target.value)} placeholder="Wheat, Bhadohi..." /></div>
+        <div className="flex items-end"><button className="btn" type="submit">{t('search')}</button></div>
+      </form>
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Select id="mandi-sort" label="Mandi price sort" value={mandiSort} onChange={e => { setMandiSort(e.target.value); load(q, e.target.value); }}>
+          <option value="">Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
+        </Select>
+        <Field id="market-search" label={`${t('search')} marketplace`} value={mq} onChange={e => setMq(e.target.value)} placeholder="Seed, drip, tractor..." />
+        <Select id="market-category" label="Marketplace category" value={mcat} onChange={e => setMcat(e.target.value)}>
+          <option value="">All categories</option>{['Seeds','Equipment','Irrigation','Services','Produce'].map(x => <option key={x}>{x}</option>)}
+        </Select>
+        <Select id="market-sort" label="Marketplace sort" value={msort} onChange={e => setMsort(e.target.value)}>
+          <option value="">Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
+        </Select>
+      </div>
+      {mandis === null ? <div className="mt-4"><Loading /></div> : mandis.length === 0 ? <div className="mt-4"><Empty /></div> : (
+        <section className="grid-cards mt-4" aria-label="Mandi demo prices">
+          {mandis.map(m => <article key={m.id} className="card"><h2 className="font-bold">{m.name} <span className="badge badge-demo">{t('demo')}</span></h2>
+            <p className="text-sm">{m.crop}: <strong>{inr(m.price)} {m.priceUnit}</strong></p>
+            <p className="text-xs text-gray-500">{m.district}, {m.state} · Price date {m.priceDate} · {m.source}</p></article>)}
+        </section>)}
+      <section className="mt-6">
+        <h2 className="text-xl font-bold text-leaf-900">Marketplace / बाज़ार</h2>
+        <p className="text-sm text-gray-600">No payment processing. Verified seller badge alag dikhta hai, unverified par dhyan dein.</p>
+        <div className="grid-cards mt-3">
+          {listings.filter(l => (!mq || JSON.stringify(l).toLowerCase().includes(mq.toLowerCase())) && (!mcat || l.category === mcat))
+            .sort((a,b) => msort === 'price-asc' ? a.price - b.price : msort === 'price-desc' ? b.price - a.price : 0)
+            .map(l => <article key={l.id} className="card"><h3 className="font-bold">{l.title}</h3>
+            <p className="text-sm">{inr(l.price)} {l.unit} · {l.category}</p>
+            <p className="text-sm">Seller: {l.seller} {l.verifiedSeller ? <span className="badge">✓ Verified Seller</span> : <span className="badge badge-warn">Unverified Seller</span>} {l.isDemo && <span className="badge badge-demo">{t('demo')}</span>}</p>
+            <p className="text-sm text-gray-600">{l.description}</p>
+            {l.isMine && <button type="button" className="btn btn-danger mt-2" onClick={async () => { if (!window.confirm('Delete this listing? / Ye listing hataye?')) return; try { await api.delete(`/marketplace/${l.id}`); load(q); } catch (e2) { setErr(errMsg(e2)); } }}>{t('delete')} Listing</button>}</article>)}
+        </div>
+      </section>
+      <form className="card grid gap-3 sm:grid-cols-2 mt-4" onSubmit={addListing}>
+        <h2 className="font-bold sm:col-span-2">Add Marketplace Listing</h2>
+        <Field id="listing-title" label="Title *" required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
+        <Select id="listing-category" label="Category" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{['Seeds','Equipment','Irrigation','Services','Produce'].map(x => <option key={x}>{x}</option>)}</Select>
+        <Field id="listing-price" label="Price ₹ *" type="number" min="0" required value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
+        <Field id="listing-unit" label="Unit" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} />
+        <Field id="listing-desc" label="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+        <div className="flex items-end"><button className="btn w-full" type="submit">{t('add')} Listing</button></div>
+      </form>
+    </main>
+  );
+}
+
+export function Schemes() {
+  const { t } = useApp(); const [items, setItems] = useState(null); const [disclaimer, setDisclaimer] = useState(''); const [err, setErr] = useState('');
+  useEffect(() => { api.get('/schemes').then(r => { setItems(r.data.items); setDisclaimer(r.data.disclaimer); }).catch(e => setErr(errMsg(e))); }, []);
+  return (
+    <main>
+      <PageTitle sub={disclaimer}>{t('schemes')}</PageTitle>
+      <ErrorBox msg={err} />
+      {items === null ? <Loading /> : <section className="grid-cards" aria-label="Government schemes">
+        {items.map(s => <article key={s.name} className="card"><h2 className="font-bold text-leaf-900">{s.name}</h2>
+          <p className="text-sm mt-1">{s.summary}</p>
+          <p className="text-sm mt-2"><strong>Documents:</strong> {s.documents.join(', ')}</p>
+          <p className="text-xs text-gray-500 mt-1">Source: {s.source}. {s.lastUpdatedNote}</p>
+          <a className="btn btn-secondary mt-3" href={s.officialLink} target="_blank" rel="noreferrer">Official Portal ↗</a></article>)}
+      </section>}
+    </main>
+  );
+}
+
+export function Notifications() {
+  const { t } = useApp(); const [items, setItems] = useState(null); const [err, setErr] = useState('');
+  const load = useCallback(() => api.get('/notifications').then(r => setItems(r.data.items)).catch(e => setErr(errMsg(e))), []);
+  useEffect(() => { load(); }, [load]);
+  const markRead = async (id) => { try { await api.patch(`/notifications/${id}/read`); load(); } catch (e) { setErr(errMsg(e)); } };
+  const reminders = async () => { try { await api.post('/notifications/reminders'); load(); } catch (e) { setErr(errMsg(e)); } };
+  return (
+    <main>
+      <PageTitle>{t('notifications')}</PageTitle>
+      <ErrorBox msg={err} />
+      <div className="flex gap-2 flex-wrap mb-3">
+        <button className="btn" type="button" onClick={reminders}>Generate crop monitoring reminders</button>
+        <button className="btn btn-danger" type="button" onClick={async () => { if (!window.confirm('Delete all notifications? / Saari suchna delete karein?')) return; try { await api.delete('/notifications'); load(); } catch (e) { setErr(errMsg(e)); } }}>Clear all / Saari delete karein</button>
+      </div>
+      {items === null ? <Loading /> : items.length === 0 ? <Empty /> : (
+        <section className="grid gap-3" aria-label="Notifications">
+          {items.map(n => <article key={n.id} className="card" style={{ opacity: n.read ? 0.65 : 1 }}>
+            <h2 className="font-bold">{n.title} {!n.read && <span className="badge">New</span>}</h2>
+            <p className="text-sm">{n.message}</p>
+            <p className="text-xs text-gray-500">{new Date(n.createdAt).toLocaleString('en-IN')}</p>
+            <div className="flex gap-2 mt-2 flex-wrap">
+              {!n.read && <button className="btn btn-secondary" type="button" onClick={() => markRead(n.id)}>Mark as read</button>}
+              <button className="btn btn-danger" type="button" onClick={async () => { if (!window.confirm('Delete this notification?')) return; try { await api.delete(`/notifications/${n.id}`); load(); } catch (e) { setErr(errMsg(e)); } }}>{t('delete')}</button>
+            </div>
+          </article>)}
+        </section>)}
+    </main>
+  );
+}
+
+export function Profile() {
+  const { t, lang, setLang, user, logout } = useApp(); const [delPass, setDelPass] = useState(''); const [delConfirm, setDelConfirm] = useState(''); const [confirmOpen, setConfirmOpen] = useState(false); const [form, setForm] = useState(null); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
+  useEffect(() => { api.get('/profile').then(r => setForm(r.data.profile || {})).catch(e => setErr(errMsg(e))); }, []);
+  if (!form) return <main><PageTitle>{t('profile')}</PageTitle>{err ? <ErrorBox msg={err} /> : <Loading />}</main>;
+  const save = async (e) => { e.preventDefault(); setErr(''); setMsg('');
+    try { const r = await api.put('/profile', form); setForm(r.data.profile); if (r.data.profile.language) setLang(r.data.profile.language); setMsg('Profile saved / प्रोफ़ाइल सेव हो गई'); }
+    catch (e2) { setErr(errMsg(e2)); } };
+  const F = (id, label, key, type = 'text') => <Field id={id} label={label} type={type} value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />;
+  return (
+    <main className="max-w-2xl mx-auto">
+      <div className="flex items-center gap-3 mb-2"><Avatar name={user?.name} size={56} /><div>
+        <PageTitle sub={`${user?.email} · Role: ${user?.role}`}>{t('profile')} — {user?.name}</PageTitle></div></div>
+      <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">{msg}</p>}
+      <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={save}>
+        {F('profile-name', 'Full name', 'fullName')}
+        {F('profile-mobile', 'Mobile (10 digit)', 'mobile', 'tel')}
+        {F('profile-village', 'Village', 'village')}
+        {F('profile-district', 'District', 'district')}
+        {F('profile-state', 'State', 'state')}
+        {F('profile-location', 'Farm location', 'farmLocation')}
+        <Select id="profile-language" label="Preferred language / भाषा" value={form.language || lang} onChange={e => { setForm({ ...form, language: e.target.value }); setLang(e.target.value); }}>
+          <option value="hi">Hindi / हिंदी</option><option value="en">English</option>
+        </Select>
+        <div className="flex items-end"><button className="btn w-full" type="submit">{t('save')} Profile</button></div>
+      </form>
+      <section className="card mt-4" style={{ borderColor: '#f3b8b8' }}>
+        <h2 className="font-bold" style={{ color: '#b3261e' }}>⚠️ Delete Account / Account Delete Karein</h2>
+        <p className="text-sm mt-1">Account delete karne se aapke saare farm, crop, hisaab aur record hamesha ke liye delete ho jayenge. Ye wapas nahi aayega.</p>
+        <div className="grid gap-3 sm:grid-cols-2 mt-3">
+          <PasswordField id="delete-account-password" label="Apna password likhein" value={delPass} onChange={e => setDelPass(e.target.value)} />
+          <Field id="delete-account-confirm" label="Confirm karne ke liye DELETE likhein" value={delConfirm} onChange={e => setDelConfirm(e.target.value)} placeholder="DELETE" />
+        </div>
+        <button className="btn btn-danger mt-3" type="button" disabled={delConfirm !== 'DELETE' || !delPass} onClick={() => setConfirmOpen(true)}>{t('delete')} Account</button>
+      </section>
+      <ConfirmDialog open={confirmOpen} title="Pakka account delete karein?" message="Saara data hamesha ke liye delete ho jayega."
+        confirmLabel={t('confirmDelete')} cancelLabel={t('cancel')} onCancel={() => setConfirmOpen(false)}
+        onConfirm={async () => { setConfirmOpen(false); try { await api.delete('/auth/account', { data: { password: delPass, confirm: 'DELETE' } }); logout(); window.location.href = '/'; } catch (e2) { setErr(errMsg(e2)); } }} />
+    </main>
+  );
+}
+
+export function History() {
+  const { cropId } = useParams(); const [data, setData] = useState(null); const [err, setErr] = useState('');
+  useEffect(() => { api.get(`/history/${cropId}`).then(r => setData(r.data)).catch(e => setErr(errMsg(e))); }, [cropId]);
+  if (err) return <main><PageTitle>Crop History</PageTitle><ErrorBox msg={err} /></main>;
+  if (!data) return <main><PageTitle>Crop History</PageTitle><Loading /></main>;
+  return (
+    <main>
+      <PageTitle sub={`${data.crop.cropName} · ${data.crop.season || ''} · Stage ${data.crop.stage}`}>Crop History / फसल इतिहास</PageTitle>
+      {data.timeline.length === 0 ? <Empty /> : <ol className="grid gap-2">
+        {data.timeline.map((x, i) => <li key={i} className="card"><span className="badge">{x.type}</span> <span className="text-xs text-gray-500">{String(x.date).slice(0, 10)}</span><p className="text-sm mt-1">{x.text}</p></li>)}
+      </ol>}
+    </main>
+  );
+}
+
+export function Admin() {
+  const { t, user } = useApp(); const [stats, setStats] = useState(null); const [users, setUsers] = useState([]); const [logs, setLogs] = useState([]); const [err, setErr] = useState('');
+  useEffect(() => { Promise.all([api.get('/admin/stats'), api.get('/admin/users'), api.get('/admin/audit-logs')])
+    .then(([a, b, c]) => { setStats(a.data); setUsers(b.data.items); setLogs(c.data.items); }).catch(e => setErr(errMsg(e))); }, []);
+  return (
+    <main>
+      <PageTitle sub={`Logged in as ${user?.email} (${user?.role})`}>{t('admin')} Dashboard</PageTitle>
+      <ErrorBox msg={err} />
+      {stats && <section className="grid-cards" aria-label="Admin statistics">
+        {Object.entries(stats.counts).map(([k, v]) => <article key={k} className="card"><h2 className="font-bold">{k}</h2><p className="text-2xl font-extrabold">{v}</p></article>)}
+        <article className="card"><h2 className="font-bold">System</h2><p className="text-sm">Database: {stats.database}<br />AI mode: {stats.aiMode}</p></article>
+      </section>}
+      {users.length > 0 && <section className="card mt-4"><h2 className="font-bold">Users</h2>
+        <ul className="text-sm grid gap-1 mt-2">{users.map(u => <li key={u.id}>{u.name} — {u.email} <span className="badge">{u.role}</span></li>)}</ul></section>}
+      {logs.length > 0 && <section className="card mt-4"><h2 className="font-bold">Audit Logs (recent)</h2>
+        <ul className="text-sm grid gap-1 mt-2">{logs.slice(0, 20).map(l => <li key={l.id}>{new Date(l.createdAt).toLocaleString('en-IN')} — {l.action} {l.entity}: {l.summary}</li>)}</ul></section>}
+    </main>
+  );
+}

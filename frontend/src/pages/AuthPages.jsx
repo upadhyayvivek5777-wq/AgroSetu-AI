@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api, { errMsg } from '../api.js';
+import api, { errMsg, checkBackend, OLD_BACKEND_MSG } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { PageTitle, ErrorBox, Field, PasswordField } from '../components/ui.jsx';
 import { googleClientId, loadGoogleIdentityScript } from '../googleAuth.js';
@@ -53,6 +53,14 @@ export function GoogleContinue({ onError }) {
   return <div id={`google-continue-${boxId}`} ref={boxRef} style={{ display: 'flex', justifyContent: 'center', minHeight: 44 }} aria-label="Continue with Google" />;
 }
 
+
+export function BackendCheck() {
+  const [old, setOld] = useState(false);
+  useEffect(() => { let live = true; checkBackend().then(r => { if (live && !r.ok) setOld(true); }); return () => { live = false; }; }, []);
+  if (!old) return null;
+  return <p className="card mt-3" role="alert" style={{ background: '#fff8e1', border: '1px solid #f2b705' }}>⚠️ {OLD_BACKEND_MSG}</p>;
+}
+
 export function Landing() {
   const { t, user } = useApp();
   const features = [
@@ -95,6 +103,7 @@ export function Login() {
   return (
     <main className="max-w-md mx-auto">
       <PageTitle>{t('login')} — AgroSetu AI</PageTitle>
+      <BackendCheck />
       <ErrorBox msg={err} />
       <form className="card grid gap-3 mt-3" onSubmit={submit}>
         <Field id="login-email" label="Email" type="email" required value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
@@ -121,6 +130,7 @@ export function Register() {
   return (
     <main className="max-w-md mx-auto">
       <PageTitle>{t('register')} — AgroSetu AI</PageTitle>
+      <BackendCheck />
       <p className="note-text">{lang === 'hi' ? 'Pehle sirf naam, email aur password. Gaon, rajya, jila aur mobile baad me profile me bhar sakte hain.' : 'Only name, email and password first. Village, state, district and mobile can be filled later in your profile.'}</p>
       <ErrorBox msg={err} />
       <form className="card grid gap-3 mt-3" onSubmit={submit}>
@@ -153,6 +163,7 @@ export function ForgotPassword() {
   return (
     <main className="max-w-md mx-auto">
       <PageTitle>Forgot Password</PageTitle>
+      <BackendCheck />
       <p className="note-text">{lang === 'hi' ? 'Pehle email dal kar reset code mangein, fir neeche naya password set karein.' : 'First request a reset code with your email, then set a new password below.'}</p>
       <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">✅ {msg}{done && <> <Link to="/login">{t('login')}</Link></>}</p>}
       <form className="card grid gap-3 mt-3" onSubmit={request}>

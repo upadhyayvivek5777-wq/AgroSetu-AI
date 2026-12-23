@@ -151,3 +151,15 @@ describe('chhota register, profile baad me', () => {
       expect(other).toContain(k);
   });
 });
+
+describe('404 fix, purana backend warning', () => {
+  it('errMsg 404 par technical text nahi, simple Hindi restart message', async () => {
+    const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
+    for (const k of ['REQUIRED_API_VERSION = 2', 'Backend purana ya band hai', 'status === 404', 'checkBackend', "api.get('/health'"])
+      expect(apiSrc).toContain(k);
+    expect(apiSrc).not.toContain('e?.message');
+    const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
+    expect(auth).toContain('BackendCheck');
+    expect((auth.match(/<BackendCheck \/>/g) || []).length).toBe(3);
+  });
+});

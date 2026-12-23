@@ -101,7 +101,7 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 - AI never guarantees disease diagnosis and never gives chemical dosage.
 - Mandi prices are demo data. Do not use them for a real sale decision.
 - Forgot-password does not send real email locally; demo token preview is shown only outside production.
-- Google sign-in button activates only after `GOOGLE_CLIENT_ID` is configured.
+- Login page par Google button abhi band hai, neeche simple note hai: "Google login jald aayega / Google login coming soon". Email-password login pura chalta hai. (23 Dec 2026: pink technical box hataya, error message simple peele box me aata hai.)
 
 ## Tests (actually run)
 

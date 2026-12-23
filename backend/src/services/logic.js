@@ -1,0 +1,132 @@
+// Pure business logic — unit tested directly.
+function grossValue(quantity, rate) { return round2(Number(quantity) * Number(rate)); }
+function netReturn(gross, expenses, deductions) { return round2(Number(gross) - Number(expenses || 0) - Number(deductions || 0)); }
+function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+function remainingQty(harvestQty, sales) {
+  const sold = (sales || []).reduce((s, x) => s + Number(x.quantity || 0), 0);
+  return round2(Number(harvestQty) - sold);
+}
+function validateSoil(b) {
+  const errors = [];
+  const range = (k, min, max, label) => {
+    if (b[k] !== undefined && b[k] !== null && b[k] !== '') {
+      const v = Number(b[k]);
+      if (!Number.isFinite(v) || v < min || v > max) errors.push(`${label} must be between ${min} and ${max}`);
+    }
+  };
+  range('ph', 0, 14, 'Soil pH'); range('moisture', 0, 100, 'Soil moisture %');
+  range('nitrogen', 0, 10000, 'Nitrogen'); range('phosphorus', 0, 10000, 'Phosphorus');
+  range('potassium', 0, 10000, 'Potassium'); range('temperature', -10, 60, 'Soil temperature °C');
+  if (['ph','moisture','nitrogen','phosphorus','potassium','temperature'].every(k => b[k] === undefined || b[k] === '')) errors.push('Enter at least one soil value');
+  return errors;
+}
+function generateRecommendations({ crop, soil, weather }) {
+  const recs = []; const stage = (crop && crop.stage) || 'vegetative';
+  const add = (category, title, explanation, reason, priority) => recs.push({ category, title, explanation, reason, priority, status: 'pending' });
+  if (soil) {
+    if (soil.moisture != null && Number(soil.moisture) < 25) add('irrigation', 'Soil moisture is low — check irrigation', 'Moisture reading is below 25%. Check field moisture by hand before irrigating; irrigate in morning/evening if dry.', `Latest soil moisture ${soil.moisture}%`, 'high');
+    if (soil.moisture != null && Number(soil.moisture) > 75) add('irrigation', 'Soil is very wet — avoid extra irrigation', 'Moisture above 75% can harm roots. Ensure drainage and wait before next irrigation.', `Latest soil moisture ${soil.moisture}%`, 'medium');
+    if (soil.ph != null && Number(soil.ph) < 5.5) add('soil', 'Soil is acidic', 'pH below 5.5. Discuss lime/organic matter with local agriculture officer based on soil test report. No exact dose is given here.', `Soil pH ${soil.ph}`, 'high');
+    if (soil.ph != null && Number(soil.ph) > 8) add('soil', 'Soil is alkaline', 'pH above 8. Add organic matter and discuss gypsum only after soil-test based advice from local expert.', `Soil pH ${soil.ph}`, 'medium');
+    if (soil.nitrogen != null && Number(soil.nitrogen) < 140) add('nutrient', 'Nitrogen appears low', 'Nitrogen reading is low. Plan nutrient application as per soil health card / local recommendation; exact dosage needs expert confirmation.', `Nitrogen ${soil.nitrogen} kg/ha (as entered)`, 'medium');
+  } else {
+    add('soil', 'Add a soil reading', 'No soil reading found for this crop. Add pH, moisture and NPK from soil health card or manual test for better advice.', 'No soil data available', 'medium');
+  }
+  if (weather && weather.rainfall != null && Number(weather.rainfall) > 10) add('weather', 'Rain expected — weather precaution', 'Forecast rainfall is high. Delay spraying/fertilizer, clear drainage channels and protect harvested produce.', `Forecast rainfall ${weather.rainfall} mm (Open-Meteo)`, 'high');
+  if (weather && weather.temperature != null && Number(weather.temperature) >= 38) add('weather', 'High temperature precaution', 'Very hot conditions expected. Irrigate in cooler hours and monitor crop stress.', `Temperature ${weather.temperature}°C (Open-Meteo)`, 'medium');
+  if (stage === 'sowing' || stage === 'germination') add('crop-care', 'Early stage monitoring', 'Check germination gaps and keep soil evenly moist, not waterlogged.', `Crop stage: ${stage}`, 'medium');
+  if (stage === 'flowering') add('crop-care', 'Flowering stage care', 'Avoid water stress during flowering; monitor for pests on underside of leaves.', `Crop stage: ${stage}`, 'high');
+  if (stage === 'maturity' || stage === 'harvest-ready') add('crop-care', 'Prepare for harvest', 'Check grain/produce maturity, arrange labour, bags and transport, and plan mandi sale record.', `Crop stage: ${stage}`, 'high');
+  if (!recs.length) add('crop-care', 'Continue regular monitoring', 'No risk signal from available soil/weather data. Upload a crop photo weekly and record observations.', 'Available data within normal range', 'low');
+  return recs;
+}
+function demoDiagnosis({ crop, observation }) {
+  const obs = String(observation || '').toLowerCase();
+  const signs = [];
+  if (obs.includes('yellow')) signs.push('Yellowing mentioned — possible nutrient/water stress indicator, not a confirmed disease.');
+  if (obs.includes('spot')) signs.push('Spots mentioned — possible fungal/bacterial indicator, needs close inspection.');
+  if (obs.includes('insect') || obs.includes('pest') || obs.includes('keeda')) signs.push('Pest presence mentioned — inspect underside of leaves and count affected plants.');
+  if (!signs.length) signs.push('No specific symptom described. A clear close-up photo of affected leaf (top and underside) is needed.');
+  return {
+    mode: 'demo', isDemo: true,
+    observations: signs,
+    possibleIssues: ['Uncertain — demo analysis cannot confirm disease from photo without live AI/expert review.'],
+    confidence: 'low (demo mode)',
+    nextInspection: 'Take clear photos in daylight: whole plant, affected leaf top, leaf underside. Note how many plants are affected and since when.',
+    suggestions: ['Do not spray chemical only on this demo result.', 'Remove severely affected leaves only if local expert advises.', 'Show photo to nearest agriculture officer / KVK expert for confirmation.'],
+    limitations: 'DEMO MODE: GEMINI_API_KEY is not configured, so this is a rule-based placeholder, not a real AI diagnosis. No guaranteed diagnosis and no chemical dosage.',
+    cropName: crop ? crop.cropName : null,
+  };
+}
+function demoChat(message, context) {
+  const m = String(message || '').toLowerCase();
+  const cropLine = context && context.crop ? `Your crop record: ${context.crop.cropName} (${context.crop.stage || 'stage not set'}). ` : '';
+  let answer;
+  if (m.includes('paani') || m.includes('irrigat') || m.includes('sinchai')) answer = 'Irrigation depends on soil moisture. Check moisture 4-6 inch deep by hand; if dry and no rain forecast, irrigate in morning/evening. Add a soil reading in AgroSetu for a specific recommendation.';
+  else if (m.includes('baarish') || m.includes('rain') || m.includes('mausam') || m.includes('weather')) answer = 'Check the Weather page for your farm location (Open-Meteo live data). If heavy rain is forecast, delay spraying and fertilizer and clear drainage.';
+  else if (m.includes('beemari') || m.includes('disease') || m.includes('pest') || m.includes('keeda') || m.includes('yellow') || m.includes('peela')) answer = 'Upload a clear crop photo on the AI Analysis page with your observation. AI result shows uncertainty; confirm with local agriculture expert before any spray. No chemical dosage is given without expert advice.';
+  else if (m.includes('mandi') || m.includes('bhav') || m.includes('price') || m.includes('bech')) answer = 'Mandi page shows clearly labelled DEMO prices only (live mandi feed is not connected). Record your actual sale with buyer/mandi, quantity and rate to calculate net return correctly.';
+  else if (m.includes('khad') || m.includes('fertilizer') || m.includes('npk')) answer = 'Fertilizer should follow your soil health card and local recommendation. Add soil pH/NPK reading, then generate recommendations. Exact dosage needs expert confirmation.';
+  else answer = 'I can help with irrigation, weather precaution, crop disease photo analysis, fertilizer planning, harvest and mandi sale records. Ask in Hindi or English, for example: "sinchai kab karu?" or "mandi me bechne par hisaab kaise hoga?"';
+  return { mode: 'demo', isDemo: true, answer: cropLine + answer, limitations: 'DEMO MODE assistant (no GEMINI_API_KEY). General guidance only, not a substitute for local expert advice.' };
+}
+module.exports = { grossValue, netReturn, round2, remainingQty, validateSoil, generateRecommendations, demoDiagnosis, demoChat };
+// --- Upgrade: password + report helpers (unit tested) ---
+function validatePassword(pw) {
+  const p = String(pw || '');
+  if (p.length < 6) return 'Password must be at least 6 characters / Password kam se kam 6 character ka ho';
+  if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) return 'Password must contain letters and numbers / Password me akshar aur number dono hon';
+  return null;
+}
+function passwordStrength(pw) {
+  const p = String(pw || ''); let score = 0;
+  if (p.length >= 6) score++; if (p.length >= 10) score++;
+  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) score++;
+  if (/\d/.test(p)) score++; if (/[^A-Za-z0-9]/.test(p)) score++;
+  return { score, label: ['very weak','weak','fair','good','strong','very strong'][score] };
+}
+function csvEscape(v) { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function financeReportCsv({ summary, harvests = [], sales = [], expenses = [] }) {
+  const lines = ['AgroSetu AI Finance Report', `Generated,${new Date().toISOString()}`, '',
+    'Summary,Value',
+    `Total harvest quantity,${summary.totalHarvestQuantity}`, `Total sold quantity,${summary.totalSoldQuantity}`,
+    `Remaining quantity,${summary.remainingQuantity}`, `Gross revenue (INR),${summary.grossRevenue}`,
+    `Total expenses (INR),${summary.totalExpenses}`, `Transport expenses (INR),${summary.transportExpenses}`,
+    `Deductions (INR),${summary.deductions}`, `Estimated net return (INR),${summary.estimatedNetReturn}`, '',
+    'Harvests', 'Date,Crop,Quantity,Unit,Grade',
+    ...harvests.map(h => [h.date, h.cropName, h.quantity, h.unit, h.grade || ''].map(csvEscape).join(',')),
+    '', 'Sales', 'Date,Buyer,Quantity,Unit,Rate,Gross,Deductions,Transport',
+    ...sales.map(s => [s.date, s.buyer, s.quantity, s.unit, s.rate, s.gross, s.deductions || 0, s.transportCost || 0].map(csvEscape).join(',')),
+    '', 'Expenses', 'Date,Category,Amount,Notes',
+    ...expenses.map(e => [e.date, e.category, e.amount, e.notes || ''].map(csvEscape).join(','))];
+  return lines.join('\n');
+}
+module.exports.validatePassword = validatePassword;
+module.exports.passwordStrength = passwordStrength;
+module.exports.financeReportCsv = financeReportCsv;
+module.exports.csvEscape = csvEscape;
+// Nutrient kami (deficiency) indication from soil NPK — general guidance only,
+// NO exact chemical/urea dosage. Thresholds are indicative (kg/ha as entered).
+function nutrientDeficiency(soil) {
+  const out = [];
+  if (!soil) return [{ nutrient: 'Soil data', level: 'unknown', message: 'Soil reading nahi hai. pH/NPK add karein to khad ki kami sahi pata chalegi. / No soil reading — add NPK for deficiency indication.' }];
+  const check = (key, name, hindi, low, medium, guidance) => {
+    if (soil[key] === undefined || soil[key] === null || soil[key] === '') { out.push({ nutrient: name, level: 'unknown', value: null, message: `${name} (${hindi}) ka value nahi diya gaya.` }); return; }
+    const v = Number(soil[key]);
+    const level = v < low ? 'low' : v < medium ? 'medium' : 'sufficient';
+    out.push({ nutrient: name, level, value: v, unit: 'kg/ha (as entered)', message: level === 'low' ? `${name} (${hindi}) KAM hai (${v}). ${guidance}` : level === 'medium' ? `${name} (${hindi}) madhyam hai (${v}). ${guidance}` : `${name} (${hindi}) paryapt lagta hai (${v}). Extra khad ki zarurat nahi lagti, soil health card se confirm karein.` });
+  };
+  check('nitrogen', 'Nitrogen (Urea)', 'नाइट्रोजन/यूरिया', 140, 280, 'Urea/nitrogen ki kami ho sakti hai — patte peele pad sakte hain. Khad ki sahi matra soil health card aur local expert se confirm karke hi dein, yaha exact dose nahi diya gaya hai.');
+  check('phosphorus', 'Phosphorus (DAP/SSP)', 'फॉस्फोरस', 10, 25, 'Phosphorus kam hai — jad aur phool par asar pad sakta hai. DAP/SSP ki matra expert se confirm karein.');
+  check('potassium', 'Potassium (MOP)', 'पोटाश', 110, 280, 'Potassium kam hai — dana bharne aur bimari se ladne ki taqat kam ho sakti hai. MOP ki matra expert se confirm karein.');
+  if (soil.ph !== undefined && soil.ph !== null && soil.ph !== '') {
+    const ph = Number(soil.ph);
+    out.push({ nutrient: 'Soil pH', level: ph < 5.5 ? 'low' : ph > 8 ? 'high' : 'sufficient', value: ph, unit: 'pH', message: ph < 5.5 ? `Mitti tezabi hai (pH ${ph}). Chuna/organic matter par expert se salah lein.` : ph > 8 ? `Mitti kshariya hai (pH ${ph}). Organic matter badhayein, gypsum expert salah se.` : `Mitti ka pH sahi hai (${ph}).` });
+  }
+  if (soil.moisture !== undefined && soil.moisture !== null && soil.moisture !== '') {
+    const m = Number(soil.moisture);
+    out.push({ nutrient: 'Soil Moisture', level: m < 25 ? 'low' : m > 75 ? 'high' : 'sufficient', value: m, unit: '%', message: m < 25 ? `Mitti me nami kam hai (${m}%). Sinchai check karein.` : m > 75 ? `Mitti bahut geeli hai (${m}%). Nikasi check karein.` : `Nami sahi hai (${m}%).` });
+  }
+  return out;
+}
+module.exports.nutrientDeficiency = nutrientDeficiency;

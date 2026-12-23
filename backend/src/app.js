@@ -1,0 +1,412 @@
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const db = require('./db');
+const { schemes } = require('./data');
+const logic = require('./services/logic');
+const ext = require('./services/external');
+
+const app = express();
+app.use(express.json({ limit: '6mb' }));
+app.use((req, res, next) => { // CORS for local Vite dev
+  res.setHeader('Access-Control-Allow-Origin', process.env.CORS_ORIGIN || 'http://localhost:5173');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+const SECRET = () => process.env.JWT_SECRET || 'agrosetu-dev-secret-change-in-production';
+const wrap = (fn) => (req, res) => fn(req, res).catch(e => res.status(e.status || 500).json({ error: e.message || 'Server error' }));
+const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
+async function audit(actorId, action, entity, entityId, summary) { try { await db.insert('AuditLog', { actorId, action, entity, entityId: String(entityId || ''), summary }); } catch {} }
+async function notify(userId, type, title, message, dedupeKey) {
+  if (dedupeKey && (await db.find('Notification', { userId })).some(n => n.dedupeKey === dedupeKey && !n.read)) return;
+  await db.insert('Notification', { userId, type, title, message, read: false, dedupeKey: dedupeKey || '' });
+}
+const revokedTokens = new Set(); // logout/session invalidation (in-memory; restart clears)
+function auth(req, res, next) {
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Bearer ')) return res.status(401).json({ error: 'Login required' });
+  try { req.user = jwt.verify(h.slice(7), SECRET()); req.token = h.slice(7);
+    if (req.user.jti && revokedTokens.has(req.user.jti)) return res.status(401).json({ error: 'Session logged out, login again' });
+    next(); } catch { return res.status(401).json({ error: 'Session expired, login again' }); }
+}
+const role = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed for your role' });
+const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, emailVerified: !!u.emailVerified });
+const tokenFor = (u) => jwt.sign({ id: u.id, email: u.email, role: u.role, name: u.name, jti: crypto.randomBytes(8).toString('hex') }, SECRET(), { expiresIn: '7d' });
+// Ownership: record must belong to the logged-in user (admin may read all).
+async function owned(req, collection, id) {
+  const doc = await db.getById(collection, id);
+  if (!doc) throw bad('Record not found', 404);
+  const owner = doc.ownerId || doc.userId;
+  if (req.user.role !== 'admin' && String(owner) !== String(req.user.id)) throw bad('This record belongs to another farmer. Access denied.', 403);
+  return doc;
+}
+const loginAttempts = new Map();
+function rateLimit(key) {
+  const now = Date.now(); const arr = (loginAttempts.get(key) || []).filter(t => now - t < 15 * 60 * 1000);
+  arr.push(now); loginAttempts.set(key, arr);
+  if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
+}
+
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: process.env.GOOGLE_CLIENT_ID ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/config', (req, res) => res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null, aiMode: ext.aiMode(), database: db.dbMode() }));
+
+// ---------- Auth ----------
+app.post('/api/auth/register', wrap(async (req, res) => {
+  const { name, email, password, confirmPassword, role: r } = req.body || {};
+  if (!name || !email || !password) throw bad('Name, email and password are required / Naam, email aur password zaruri hai');
+  if (String(name).trim().length < 2) throw bad('Enter your full name / Apna pura naam likhein');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) throw bad('Enter a valid email / Sahi email likhein');
+  const pwErr = logic.validatePassword(password); if (pwErr) throw bad(pwErr);
+  if (confirmPassword !== undefined && confirmPassword !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
+  if (await db.findOne('User', { email: email.toLowerCase() })) throw bad('Account already exists with this email. Please login.');
+  const userRole = ['farmer', 'expert'].includes(r) ? r : 'farmer'; // admin never self-assigned
+  const user = await db.insert('User', { name: String(name).trim(), email: String(email).trim().toLowerCase(), passwordHash: await bcrypt.hash(password, 10), role: userRole, emailVerified: false });
+  await db.insert('FarmerProfile', { userId: user.id, fullName: String(name).trim(), language: 'hi' });
+  await audit(user.id, 'register', 'User', user.id, 'New account registered');
+  res.status(201).json({ token: tokenFor(user), user: publicUser(user), note: 'Email verification is demo-mode locally (no email provider configured); account is usable for local project use.' });
+}));
+app.post('/api/auth/login', wrap(async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) throw bad('Email and password are required / Email aur password zaruri hai');
+  rateLimit(String(email || ''));
+  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
+  if (!user || !user.passwordHash || !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Invalid email or password', 401);
+  res.json({ token: tokenFor(user), user: publicUser(user) });
+}));
+app.get('/api/auth/me', auth, wrap(async (req, res) => { const u = await db.getById('User', req.user.id); if (!u) throw bad('User not found', 404); res.json({ user: publicUser(u) }); }));
+app.post('/api/auth/logout', auth, (req, res) => { if (req.user.jti) revokedTokens.add(req.user.jti); res.json({ ok: true, message: 'Logged out. Session token invalidated.' }); });
+// Account delete: password + typing DELETE required; cascades all owned data.
+app.delete('/api/auth/account', auth, wrap(async (req, res) => {
+  const { password, confirm } = req.body || {};
+  if (confirm !== 'DELETE') throw bad('Type DELETE to confirm account deletion / Confirm karne ke liye DELETE likhein');
+  const user = await db.getById('User', req.user.id); if (!user) throw bad('User not found', 404);
+  if (user.passwordHash && !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Password is incorrect / Password galat hai', 401);
+  const ownedCollections = ['Farm','Field','CropCycle','SoilReading','WeatherRecord','CropImage','AIDiagnosis','Advisory','FarmActivity','Harvest','SaleTransaction','Expense','MarketplaceListing','ChatMessage'];
+  let deleted = 0;
+  for (const c of ownedCollections) for (const row of await db.find(c, { ownerId: user.id })) { await db.remove(c, row.id); deleted++; }
+  for (const n of await db.find('Notification', { userId: user.id })) { await db.remove('Notification', n.id); deleted++; }
+  const profile = await db.findOne('FarmerProfile', { userId: user.id }); if (profile) await db.remove('FarmerProfile', profile.id);
+  await db.remove('User', user.id);
+  if (req.user.jti) revokedTokens.add(req.user.jti);
+  res.json({ ok: true, message: 'Account and all your records deleted / Account aur saara data delete ho gaya', deletedRecords: deleted });
+}));
+app.post('/api/auth/forgot-password', wrap(async (req, res) => {
+  const { email } = req.body || {}; rateLimit('forgot:' + email);
+  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
+  const generic = { ok: true, message: 'If this email is registered, a reset link/token has been generated.' };
+  if (!user) return res.json(generic);
+  const raw = crypto.randomBytes(24).toString('hex');
+  await db.update('User', user.id, { resetTokenHash: crypto.createHash('sha256').update(raw).digest('hex'), resetExpires: new Date(Date.now() + 30 * 60 * 1000).toISOString() });
+  // No real email is sent (no email provider). Demo preview only outside production.
+  if (process.env.NODE_ENV !== 'production') generic.demoResetToken = raw, generic.note = 'DEMO preview only — no real email sent. In production connect an email provider.';
+  res.json(generic);
+}));
+app.post('/api/auth/reset-password', wrap(async (req, res) => {
+  const { email, token, password } = req.body || {};
+  const pwErr2 = logic.validatePassword(password); if (pwErr2) throw bad(pwErr2);
+  if (req.body.confirmPassword !== undefined && req.body.confirmPassword !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
+  const user = await db.findOne('User', { email: String(email || '').toLowerCase() });
+  const hash = crypto.createHash('sha256').update(String(token || '')).digest('hex');
+  if (!user || user.resetTokenHash !== hash || !user.resetExpires || new Date(user.resetExpires) < new Date()) throw bad('Reset token is invalid or expired', 400);
+  await db.update('User', user.id, { passwordHash: await bcrypt.hash(password, 10), resetTokenHash: null, resetExpires: null });
+  await audit(user.id, 'password-reset', 'User', user.id, 'Password reset completed');
+  res.json({ ok: true, message: 'Password changed. Please login.' });
+}));
+app.post('/api/auth/google', wrap(async (req, res) => {
+  if (!process.env.GOOGLE_CLIENT_ID) throw bad('Google OAuth is not configured. Set GOOGLE_CLIENT_ID in backend .env to enable Continue with Google.', 501);
+  const { idToken } = req.body || {}; if (!idToken) throw bad('Google idToken required');
+  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  if (!r.ok) throw bad('Google token verification failed', 401);
+  const p = await r.json();
+  if (p.aud !== process.env.GOOGLE_CLIENT_ID || !p.email) throw bad('Google token audience/email mismatch', 401);
+  let user = await db.findOne('User', { email: p.email.toLowerCase() });
+  if (!user) { user = await db.insert('User', { name: p.name || p.email, email: p.email.toLowerCase(), googleId: p.sub, role: 'farmer', emailVerified: true }); await db.insert('FarmerProfile', { userId: user.id, fullName: user.name, language: 'hi' }); }
+  res.json({ token: tokenFor(user), user: publicUser(user) });
+}));
+
+// ---------- Profile ----------
+app.get('/api/profile', auth, wrap(async (req, res) => res.json({ profile: await db.findOne('FarmerProfile', { userId: req.user.id }) })));
+app.put('/api/profile', auth, wrap(async (req, res) => {
+  const allowed = ['fullName','mobile','village','district','state','language','farmLocation'];
+  const patch = {}; allowed.forEach(k => { if (req.body[k] !== undefined) patch[k] = req.body[k]; });
+  if (patch.mobile && !/^[6-9]\d{9}$/.test(String(patch.mobile))) throw bad('Enter a valid 10-digit Indian mobile number');
+  let p = await db.findOne('FarmerProfile', { userId: req.user.id });
+  p = p ? await db.update('FarmerProfile', p.id, patch) : await db.insert('FarmerProfile', { userId: req.user.id, ...patch });
+  res.json({ profile: p });
+}));
+
+// ---------- Generic owned CRUD helper ----------
+// Cascade rules (documented): Farm→Fields→Crops→(soil,activities,expenses,harvests,sales,advisories,diagnoses,images,chat);
+// Field→Crops+soil; Crop→dependents; Harvest→Sales. No orphan records left.
+async function deleteWhere(collection, filter) { for (const r of await db.find(collection, filter)) await db.remove(collection, r.id); }
+async function cascadeCrop(cropId) {
+  for (const h of await db.find('Harvest', { cropId })) await deleteWhere('SaleTransaction', { harvestId: h.id });
+  for (const c of ['SoilReading','FarmActivity','Expense','Harvest','SaleTransaction','Advisory','AIDiagnosis','CropImage','ChatMessage']) await deleteWhere(c, { cropId });
+}
+async function cascadeField(fieldId) {
+  for (const crop of await db.find('CropCycle', { fieldId })) { await cascadeCrop(crop.id); await db.remove('CropCycle', crop.id); }
+  await deleteWhere('SoilReading', { fieldId });
+}
+async function cascadeFarm(farmId) {
+  for (const f of await db.find('Field', { farmId })) { await cascadeField(f.id); await db.remove('Field', f.id); }
+  await deleteWhere('WeatherRecord', { farmId });
+}
+function crud(path, collection, { required = [], validate, beforeCreate, decorate, onDelete } = {}) {
+  app.get(path, auth, wrap(async (req, res) => {
+    let rows = req.user.role === 'admin' ? await db.find(collection) : await db.find(collection, { ownerId: req.user.id });
+    if (decorate) rows = await Promise.all(rows.map(r => decorate(req, r)));
+    res.json({ items: rows });
+  }));
+  app.post(path, auth, wrap(async (req, res) => {
+    for (const f of required) if (req.body[f] === undefined || req.body[f] === '') throw bad(`${f} is required`);
+    if (validate) { const e = validate(req.body); if (e) throw bad(e); }
+    let data = { ...req.body, ownerId: req.user.id }; delete data.id;
+    if (beforeCreate) data = await beforeCreate(req, data);
+    const doc = await db.insert(collection, data);
+    await audit(req.user.id, 'create', collection, doc.id, `${collection} created`);
+    res.status(201).json({ item: decorate ? await decorate(req, doc) : doc });
+  }));
+  app.put(`${path}/:id`, auth, wrap(async (req, res) => {
+    await owned(req, collection, req.params.id);
+    const patch = { ...req.body }; delete patch.id; delete patch.ownerId;
+    if (validate) { const e = validate({ ...(await db.getById(collection, req.params.id)), ...patch }); if (e) throw bad(e); }
+    const doc = await db.update(collection, req.params.id, patch);
+    await audit(req.user.id, 'update', collection, doc.id, `${collection} updated`);
+    res.json({ item: decorate ? await decorate(req, doc) : doc });
+  }));
+  app.delete(`${path}/:id`, auth, wrap(async (req, res) => {
+    await owned(req, collection, req.params.id);
+    if (onDelete) await onDelete(req.params.id);
+    await db.remove(collection, req.params.id);
+    await audit(req.user.id, 'delete', collection, req.params.id, `${collection} deleted`);
+    res.json({ ok: true });
+  }));
+}
+const numCheck = (fields) => (b) => { for (const f of fields) if (b[f] !== undefined && b[f] !== '' && (!Number.isFinite(Number(b[f])) || Number(b[f]) < 0)) return `${f} must be a non-negative number`; return null; };
+
+crud('/api/farms', 'Farm', { required: ['name'], validate: numCheck(['area']), onDelete: cascadeFarm });
+crud('/api/fields', 'Field', { required: ['farmId', 'name'], validate: numCheck(['area']), beforeCreate: async (req, d) => { await owned(req, 'Farm', d.farmId); return d; }, onDelete: cascadeField });
+crud('/api/crops', 'CropCycle', { required: ['fieldId', 'cropName'], beforeCreate: async (req, d) => { const f = await owned(req, 'Field', d.fieldId); d.farmId = f.farmId; d.status = d.status || 'active'; d.stage = d.stage || 'sowing'; return d; }, onDelete: cascadeCrop });
+crud('/api/soil', 'SoilReading', { required: ['fieldId'], validate: (b) => logic.validateSoil(b)[0] || null,
+  beforeCreate: async (req, d) => { await owned(req, 'Field', d.fieldId); if (d.cropId) await owned(req, 'CropCycle', d.cropId); d.source = d.source || 'Manual entry'; d.recordedAt = d.recordedAt || new Date().toISOString(); ['ph','moisture','nitrogen','phosphorus','potassium','temperature'].forEach(k => { if (d[k] !== undefined && d[k] !== '') d[k] = Number(d[k]); }); return d; } });
+crud('/api/activities', 'FarmActivity', { required: ['cropId', 'type'], validate: numCheck(['cost','quantity']), beforeCreate: async (req, d) => { const c = await owned(req, 'CropCycle', d.cropId); d.fieldId = c.fieldId; d.date = d.date || new Date().toISOString().slice(0,10); if (d.cost) d.cost = Number(d.cost); return d; } });
+crud('/api/expenses', 'Expense', { required: ['cropId', 'category', 'amount'], validate: numCheck(['amount']), beforeCreate: async (req, d) => { await owned(req, 'CropCycle', d.cropId); d.amount = Number(d.amount); d.date = d.date || new Date().toISOString().slice(0,10); return d; } });
+async function decorateHarvest(req, h) {
+  const sales = await db.find('SaleTransaction', { harvestId: h.id });
+  return { ...h, soldQuantity: logic.round2(sales.reduce((s,x)=>s+Number(x.quantity||0),0)), remainingQuantity: logic.remainingQty(h.quantity, sales) };
+}
+crud('/api/harvests', 'Harvest', { required: ['cropId', 'quantity'], validate: numCheck(['quantity']), decorate: decorateHarvest, onDelete: async (id) => deleteWhere('SaleTransaction', { harvestId: id }),
+  beforeCreate: async (req, d) => { const c = await owned(req, 'CropCycle', d.cropId); d.fieldId = c.fieldId; d.cropName = d.cropName || c.cropName; d.unit = d.unit || 'quintal'; d.quantity = Number(d.quantity); d.date = d.date || new Date().toISOString().slice(0,10); return d; } });
+
+// Sales — oversell prevention + gross calculation in code.
+app.get('/api/sales', auth, wrap(async (req, res) => res.json({ items: await db.find('SaleTransaction', req.user.role === 'admin' ? {} : { ownerId: req.user.id }) })));
+app.post('/api/sales', auth, wrap(async (req, res) => {
+  const { harvestId, buyer, quantity, rate } = req.body || {};
+  if (!harvestId || !buyer || !quantity || !rate) throw bad('harvestId, buyer, quantity and rate are required');
+  const harvest = await owned(req, 'Harvest', harvestId);
+  const existing = await db.find('SaleTransaction', { harvestId });
+  const remaining = logic.remainingQty(harvest.quantity, existing);
+  if (Number(quantity) <= 0 || Number(rate) <= 0) throw bad('Quantity and rate must be positive');
+  if (Number(quantity) > remaining) throw bad(`Cannot sell ${quantity} ${harvest.unit}. Only ${remaining} ${harvest.unit} remaining from this harvest.`);
+  const sale = await db.insert('SaleTransaction', { ownerId: req.user.id, harvestId, cropId: harvest.cropId, buyer, date: req.body.date || new Date().toISOString().slice(0,10), quantity: Number(quantity), unit: harvest.unit, rate: Number(rate), gross: logic.grossValue(quantity, rate), deductions: Number(req.body.deductions || 0), transportCost: Number(req.body.transportCost || 0) });
+  await audit(req.user.id, 'create', 'SaleTransaction', sale.id, `Sale ${quantity} ${harvest.unit} @ ₹${rate}`);
+  res.status(201).json({ item: sale, remainingQuantity: logic.round2(remaining - Number(quantity)) });
+}));
+app.delete('/api/sales/:id', auth, wrap(async (req, res) => { await owned(req, 'SaleTransaction', req.params.id); await db.remove('SaleTransaction', req.params.id); res.json({ ok: true }); }));
+
+// ---------- Weather ----------
+app.get('/api/weather', auth, wrap(async (req, res) => {
+  let { lat, lon, farmId } = req.query;
+  if (farmId) { const f = await owned(req, 'Farm', farmId); lat = f.latitude; lon = f.longitude; }
+  if (lat === undefined || lon === undefined || lat === '' || lon === '') throw bad('Farm latitude/longitude required. Add GPS coordinates to your farm or pass lat & lon.');
+  try {
+    const w = await ext.fetchWeather(Number(lat), Number(lon));
+    const rec = await db.insert('WeatherRecord', { ownerId: req.user.id, farmId: farmId || null, latitude: Number(lat), longitude: Number(lon), ...w });
+    if (w.rainfall > 10) await notify(req.user.id, 'weather', 'Rain alert', `Rainfall ${w.rainfall} mm reported/forecast for your farm (Open-Meteo). Delay spraying.`, 'rain-' + new Date().toISOString().slice(0,10));
+    res.json({ weather: rec });
+  } catch (e) {
+    res.status(502).json({ error: 'Weather data is currently unavailable from Open-Meteo. Please try again later. No fake weather is shown.', detail: e.message });
+  }
+}));
+
+// ---------- AI: image analysis + chat + recommendations ----------
+app.post('/api/ai/analyze-image', auth, wrap(async (req, res) => {
+  const { cropId, observation, imageDataUrl, fileName } = req.body || {};
+  let crop = null; if (cropId) crop = await owned(req, 'CropCycle', cropId);
+  if (imageDataUrl && imageDataUrl.length > 5_500_000) throw bad('Image too large (max ~4MB)');
+  const soil = cropId ? ((await db.find('SoilReading', { cropId }))[0] || (await db.find('SoilReading', { fieldId: crop.fieldId }))[0] || null) : null;
+  const nutrient = logic.nutrientDeficiency(soil);
+  // Store thumbnail (data URL) for history; capped by size check above.
+  const image = await db.insert('CropImage', { ownerId: req.user.id, cropId: cropId || null, fieldId: crop?.fieldId || null, fileName: fileName || 'crop-photo', imageDataUrl: imageDataUrl || null, observation: observation || '', source: req.body.source === 'camera' ? 'camera' : 'upload' });
+  let result;
+  if (ext.aiMode() === 'gemini') {
+    try { result = await ext.geminiImageAnalysis({ crop, observation, imageDataUrl }); }
+    catch (e) { result = { ...logic.demoDiagnosis({ crop, observation }), limitations: `Gemini call failed (${e.message}). Showing labelled demo analysis instead. No guaranteed diagnosis.` }; }
+  } else result = logic.demoDiagnosis({ crop, observation });
+  result = { ...result, nutrientDeficiency: nutrient, soilUsed: soil ? { ph: soil.ph, moisture: soil.moisture, nitrogen: soil.nitrogen, phosphorus: soil.phosphorus, potassium: soil.potassium } : null,
+    sections: { diseasePossibility: result.possibleIssues, symptoms: result.observations, nutrientKami: nutrient.filter(n => n.level === 'low' || n.level === 'high').map(n => n.message), khadGuidance: 'Khad (urea/DAP/MOP) ki exact matra yaha nahi di gayi hai. Soil health card aur local agriculture expert se confirm karke hi khad dein. / No exact fertilizer dosage — confirm with soil health card and local expert.' } };
+  const diagnosis = await db.insert('AIDiagnosis', { ownerId: req.user.id, cropId: cropId || null, imageId: image.id, mode: result.mode, result, thumbnail: imageDataUrl || null });
+  res.status(201).json({ diagnosis });
+}));
+app.get('/api/ai/diagnoses', auth, wrap(async (req, res) => {
+  const rows = (req.user.role === 'expert' || req.user.role === 'admin') ? await db.find('AIDiagnosis') : await db.find('AIDiagnosis', { ownerId: req.user.id });
+  res.json({ items: rows });
+}));
+app.delete('/api/ai/diagnoses/:id', auth, wrap(async (req, res) => {
+  const d = await db.getById('AIDiagnosis', req.params.id); if (!d) throw bad('Analysis not found', 404);
+  if (req.user.role !== 'admin' && String(d.ownerId) !== String(req.user.id)) throw bad('This analysis belongs to another farmer. Access denied.', 403);
+  if (d.imageId) await db.remove('CropImage', d.imageId);
+  await db.remove('AIDiagnosis', d.id); res.json({ ok: true });
+}));
+app.post('/api/ai/chat', auth, wrap(async (req, res) => {
+  const { message, cropId } = req.body || {}; if (!message) throw bad('Message required');
+  let crop = null, soil = null;
+  if (cropId) { crop = await owned(req, 'CropCycle', cropId); soil = (await db.find('SoilReading', { cropId }))[0] || null; }
+  let reply;
+  if (ext.aiMode() === 'gemini') {
+    try {
+      const text = await ext.geminiText(`You are AgroSetu AI farming assistant. Answer in simple Hindi/English mix. Crop context: ${JSON.stringify(crop || {})}. Soil: ${JSON.stringify(soil || {})}. Never guarantee diagnosis/yield, never give chemical dosage, advise local expert for high-risk cases. Farmer question: ${message}`);
+      reply = { mode: 'gemini', isDemo: false, answer: text, limitations: 'AI advisory only; confirm high-risk decisions with local expert.' };
+    } catch (e) { reply = { ...logic.demoChat(message, { crop, soil }), limitations: `Gemini call failed (${e.message}). Showing labelled demo answer instead. No guaranteed advice.` }; }
+  } else reply = logic.demoChat(message, { crop, soil });
+  const userMsg = await db.insert('ChatMessage', { ownerId: req.user.id, cropId: cropId || null, from: 'you', text: String(message), mode: 'user' });
+  const aiMsg = await db.insert('ChatMessage', { ownerId: req.user.id, cropId: cropId || null, from: 'ai', text: reply.answer, mode: reply.mode });
+  res.json({ ...reply, messageIds: { user: userMsg.id, ai: aiMsg.id } });
+}));
+app.get('/api/ai/chat/history', auth, wrap(async (req, res) => res.json({ items: (await db.find('ChatMessage', { ownerId: req.user.id })).reverse() })));
+app.delete('/api/ai/chat/messages/:id', auth, wrap(async (req, res) => { await owned(req, 'ChatMessage', req.params.id); await db.remove('ChatMessage', req.params.id); res.json({ ok: true }); }));
+app.delete('/api/ai/chat/history', auth, wrap(async (req, res) => { const rows = await db.find('ChatMessage', { ownerId: req.user.id }); for (const r of rows) await db.remove('ChatMessage', r.id); res.json({ ok: true, deleted: rows.length }); }));
+app.post('/api/recommendations/generate', auth, wrap(async (req, res) => {
+  const { cropId } = req.body || {}; if (!cropId) throw bad('cropId required');
+  const crop = await owned(req, 'CropCycle', cropId);
+  const soil = (await db.find('SoilReading', { cropId }))[0] || (await db.find('SoilReading', { fieldId: crop.fieldId }))[0] || null;
+  const weather = (await db.find('WeatherRecord', { ownerId: req.user.id }))[0] || null;
+  const recs = logic.generateRecommendations({ crop, soil, weather });
+  const saved = [];
+  for (const r of recs) saved.push(await db.insert('Advisory', { ownerId: req.user.id, cropId, ...r, basedOn: { soilId: soil?.id || null, weatherId: weather?.id || null, stage: crop.stage } }));
+  await notify(req.user.id, 'advisory', 'New farming recommendations', `${saved.length} recommendation(s) generated for ${crop.cropName}.`, 'adv-' + cropId + '-' + Date.now());
+  res.status(201).json({ items: saved });
+}));
+app.get('/api/recommendations', auth, wrap(async (req, res) => res.json({ items: await db.find('Advisory', req.user.role === 'admin' ? {} : { ownerId: req.user.id }) })));
+app.delete('/api/recommendations/:id', auth, wrap(async (req, res) => { await owned(req, 'Advisory', req.params.id); await db.remove('Advisory', req.params.id); res.json({ ok: true }); }));
+app.patch('/api/recommendations/:id', auth, wrap(async (req, res) => {
+  await owned(req, 'Advisory', req.params.id);
+  if (!['pending','accepted','dismissed','completed'].includes(req.body.status)) throw bad('Status must be pending/accepted/dismissed/completed');
+  res.json({ item: await db.update('Advisory', req.params.id, { status: req.body.status }) });
+}));
+
+// ---------- Finance / history / dashboard ----------
+async function financeData(req) {
+  const mine = req.user.role === 'admin' ? {} : { ownerId: req.user.id };
+  const [harvests, sales, expenses, activities] = await Promise.all([db.find('Harvest', mine), db.find('SaleTransaction', mine), db.find('Expense', mine), db.find('FarmActivity', mine)]);
+  const gross = logic.round2(sales.reduce((s,x)=>s+Number(x.gross||0),0));
+  const deductions = logic.round2(sales.reduce((s,x)=>s+Number(x.deductions||0),0));
+  const transport = logic.round2(sales.reduce((s,x)=>s+Number(x.transportCost||0),0));
+  const expenseTotal = logic.round2(expenses.reduce((s,x)=>s+Number(x.amount||0),0) + activities.reduce((s,x)=>s+Number(x.cost||0),0));
+  const totalHarvest = logic.round2(harvests.reduce((s,x)=>s+Number(x.quantity||0),0));
+  const totalSold = logic.round2(sales.reduce((s,x)=>s+Number(x.quantity||0),0));
+  return { summary: { totalHarvestQuantity: totalHarvest, totalSoldQuantity: totalSold, remainingQuantity: logic.round2(totalHarvest-totalSold), grossRevenue: gross, totalExpenses: expenseTotal, transportExpenses: transport, deductions, estimatedNetReturn: logic.netReturn(gross, expenseTotal + transport, deductions), note: 'Estimated net return = gross − recorded expenses − transport − deductions. If some costs are not recorded, this is only an estimate.' }, harvests, sales, expenses, activities };
+}
+app.get('/api/finance/summary', auth, wrap(async (req, res) => res.json(await financeData(req))));
+// Report: same calculations as finance dashboard (single source financeData).
+app.get('/api/reports/finance', auth, wrap(async (req, res) => {
+  const data = await financeData(req);
+  if (req.query.format === 'csv') { res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="agrosetu-finance-report.csv"'); return res.send(logic.financeReportCsv(data)); }
+  const crops = await db.find('CropCycle', req.user.role === 'admin' ? {} : { ownerId: req.user.id });
+  res.json({ report: { generatedAt: new Date().toISOString(), farmer: req.user.name, ...data, crops: crops.map(c => ({ id: c.id, cropName: c.cropName, stage: c.stage, season: c.season, status: c.status })) } });
+}));
+app.get('/api/reports/crop/:cropId', auth, wrap(async (req, res) => {
+  const crop = await owned(req, 'CropCycle', req.params.cropId);
+  const [soil, activities, expenses, harvests, diagnoses] = await Promise.all([db.find('SoilReading',{cropId:crop.id}), db.find('FarmActivity',{cropId:crop.id}), db.find('Expense',{cropId:crop.id}), db.find('Harvest',{cropId:crop.id}), db.find('AIDiagnosis',{cropId:crop.id})]);
+  const sales = []; for (const h of harvests) sales.push(...await db.find('SaleTransaction', { harvestId: h.id }));
+  const gross = logic.round2(sales.reduce((s,x)=>s+Number(x.gross||0),0));
+  const costs = logic.round2(expenses.reduce((s,x)=>s+Number(x.amount||0),0) + activities.reduce((s,x)=>s+Number(x.cost||0),0) + sales.reduce((s,x)=>s+Number(x.transportCost||0)+Number(x.deductions||0),0));
+  const summary = { totalHarvestQuantity: logic.round2(harvests.reduce((s,x)=>s+Number(x.quantity||0),0)), totalSoldQuantity: logic.round2(sales.reduce((s,x)=>s+Number(x.quantity||0),0)), grossRevenue: gross, totalExpenses: costs, estimatedNetReturn: logic.round2(gross - costs) };
+  summary.remainingQuantity = logic.round2(summary.totalHarvestQuantity - summary.totalSoldQuantity);
+  if (req.query.format === 'csv') { res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', `attachment; filename="agrosetu-crop-report-${crop.cropName}.csv"`); return res.send(`AgroSetu AI Crop Report,${logic.csvEscape(crop.cropName)}\n` + logic.financeReportCsv({ summary: { ...summary, transportExpenses: 0, deductions: 0 }, harvests, sales, expenses })); }
+  res.json({ report: { generatedAt: new Date().toISOString(), crop, summary, soil, activities, expenses, harvests, sales, diagnoses: diagnoses.map(d => ({ id: d.id, mode: d.mode, createdAt: d.createdAt })), nutrientDeficiency: logic.nutrientDeficiency(soil[0] || null) } });
+}));
+app.get('/api/dashboard', auth, wrap(async (req, res) => {
+  const mine = req.user.role === 'admin' ? {} : { ownerId: req.user.id };
+  const [farms, fields, crops, advisories, notifications] = await Promise.all([db.find('Farm', mine), db.find('Field', mine), db.find('CropCycle', mine), db.find('Advisory', mine), db.find('Notification', { userId: req.user.id })]);
+  const fin = await financeData(req);
+  const harvests = await Promise.all(fin.harvests.map(h => decorateHarvest(req, h)));
+  const recentActivity = [
+    ...fin.activities.map(a => ({ date: a.date || a.createdAt, type: 'activity', text: `${a.type} — ₹${a.cost || 0}` })),
+    ...fin.sales.map(s2 => ({ date: s2.date || s2.createdAt, type: 'sale', text: `Sale ${s2.quantity} ${s2.unit} = ₹${s2.gross}` })),
+    ...notifications.map(n => ({ date: n.createdAt, type: 'notification', text: n.title })),
+  ].sort((a,b) => String(b.date).localeCompare(String(a.date))).slice(0, 8);
+  res.json({ counts: { farms: farms.length, fields: fields.length, crops: crops.length, pendingAdvisories: advisories.filter(a=>a.status==='pending').length, unreadNotifications: notifications.filter(n=>!n.read).length }, farms, crops: crops.slice(0,5), notifications: notifications.slice(0,5),
+    finance: fin.summary, chart: [ { label: 'Gross revenue', value: fin.summary.grossRevenue }, { label: 'Expenses+transport', value: logic.round2(fin.summary.totalExpenses + fin.summary.transportExpenses) }, { label: 'Deductions', value: fin.summary.deductions }, { label: 'Net return', value: fin.summary.estimatedNetReturn } ],
+    remainingHarvest: harvests.map(h => ({ id: h.id, cropName: h.cropName, remainingQuantity: h.remainingQuantity, quantity: h.quantity, unit: h.unit, lowStock: h.quantity > 0 && h.remainingQuantity / h.quantity <= 0.25 })),
+    recentActivity });
+}));
+app.get('/api/history/:cropId', auth, wrap(async (req, res) => {
+  const crop = await owned(req, 'CropCycle', req.params.cropId);
+  const [soil, activities, diagnoses, advisories, harvests] = await Promise.all([db.find('SoilReading',{cropId:crop.id}), db.find('FarmActivity',{cropId:crop.id}), db.find('AIDiagnosis',{cropId:crop.id}), db.find('Advisory',{cropId:crop.id}), db.find('Harvest',{cropId:crop.id})]);
+  const sales = []; for (const h of harvests) sales.push(...await db.find('SaleTransaction', { harvestId: h.id }));
+  const timeline = [
+    ...soil.map(x=>({ date: x.recordedAt || x.createdAt, type:'soil', text:`Soil reading pH ${x.ph ?? '-'} moisture ${x.moisture ?? '-'}%` })),
+    ...activities.map(x=>({ date: x.date, type:'activity', text:`${x.type}: ${x.notes || ''} (₹${x.cost || 0})` })),
+    ...diagnoses.map(x=>({ date: x.createdAt, type:'ai-diagnosis', text:`AI analysis (${x.mode} mode)` })),
+    ...advisories.map(x=>({ date: x.createdAt, type:'advisory', text:`${x.title} [${x.status}]` })),
+    ...harvests.map(x=>({ date: x.date, type:'harvest', text:`Harvest ${x.quantity} ${x.unit}` })),
+    ...sales.map(x=>({ date: x.date, type:'sale', text:`Sold ${x.quantity} ${x.unit} @ ₹${x.rate} = ₹${x.gross} to ${x.buyer}` })),
+  ].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  res.json({ crop, timeline });
+}));
+
+// ---------- Mandi / marketplace / schemes / notifications ----------
+app.get('/api/mandi', auth, wrap(async (req, res) => {
+  let rows = await db.find('Mandi');
+  const q = String(req.query.q || '').toLowerCase();
+  if (q) rows = rows.filter(m => JSON.stringify(m).toLowerCase().includes(q));
+  if (req.query.crop) rows = rows.filter(m => String(m.crop).toLowerCase() === String(req.query.crop).toLowerCase());
+  if (req.query.sort === 'price-asc') rows.sort((a,b) => a.price - b.price);
+  if (req.query.sort === 'price-desc') rows.sort((a,b) => b.price - a.price);
+  res.json({ items: rows, disclaimer: 'DEMO mandi data only. Live mandi price feed is not connected; do not use these prices for a real sale decision. Record your actual sale rate in Sale section.' });
+}));
+app.get('/api/marketplace', auth, wrap(async (req, res) => {
+  let rows = await db.find('MarketplaceListing');
+  const q = String(req.query.q || '').toLowerCase();
+  if (q) rows = rows.filter(l => JSON.stringify(l).toLowerCase().includes(q));
+  if (req.query.category) rows = rows.filter(l => l.category === req.query.category);
+  if (req.query.sort === 'price-asc') rows.sort((a,b) => a.price - b.price);
+  if (req.query.sort === 'price-desc') rows.sort((a,b) => b.price - a.price);
+  res.json({ items: rows.map(l => ({ ...l, isMine: String(l.ownerId) === String(req.user.id) })), note: 'No payment processing in AgroSetu AI. Verified seller badge is shown only where marked.' });
+}));
+app.delete('/api/marketplace/:id', auth, wrap(async (req, res) => { await owned(req, 'MarketplaceListing', req.params.id); await db.remove('MarketplaceListing', req.params.id); res.json({ ok: true }); }));
+app.post('/api/marketplace', auth, wrap(async (req, res) => {
+  const { title, category, price } = req.body || {}; if (!title || !category || price === undefined) throw bad('title, category and price required');
+  const item = await db.insert('MarketplaceListing', { ownerId: req.user.id, title, category, price: Number(price), unit: req.body.unit || '₹', seller: req.body.seller || req.user.name, verifiedSeller: req.user.role === 'admin' ? !!req.body.verifiedSeller : false, description: req.body.description || '', isDemo: false });
+  res.status(201).json({ item });
+}));
+app.get('/api/schemes', (req, res) => res.json({ items: schemes, disclaimer: 'Information only with official links. AgroSetu AI does not guarantee eligibility or approval and does not submit government applications.' }));
+app.get('/api/notifications', auth, wrap(async (req, res) => res.json({ items: await db.find('Notification', { userId: req.user.id }) })));
+app.patch('/api/notifications/:id/read', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Notification not found', 404); res.json({ item: await db.update('Notification', n.id, { read: true }) }); }));
+app.delete('/api/notifications/:id', auth, wrap(async (req, res) => { const n = await db.getById('Notification', req.params.id); if (!n || String(n.userId) !== String(req.user.id)) throw bad('Notification not found', 404); await db.remove('Notification', n.id); res.json({ ok: true }); }));
+app.delete('/api/notifications', auth, wrap(async (req, res) => { const rows = await db.find('Notification', { userId: req.user.id }); for (const n of rows) await db.remove('Notification', n.id); res.json({ ok: true, deleted: rows.length }); }));
+app.post('/api/notifications/reminders', auth, wrap(async (req, res) => {
+  const crops = await db.find('CropCycle', { ownerId: req.user.id });
+  let created = 0;
+  for (const c of crops.filter(x => x.status === 'active')) { await notify(req.user.id, 'reminder', `Crop monitoring: ${c.cropName}`, `Stage: ${c.stage}. Upload a fresh crop photo and record observation this week.`, 'monitor-' + c.id + '-' + new Date().toISOString().slice(0,10)); created++; }
+  res.json({ ok: true, remindersForActiveCrops: created });
+}));
+
+// ---------- Admin / expert ----------
+app.get('/api/admin/stats', auth, role('admin'), wrap(async (req, res) => {
+  const names = ['User','Farm','Field','CropCycle','SoilReading','AIDiagnosis','Harvest','SaleTransaction','MarketplaceListing','AuditLog'];
+  const counts = {}; for (const n of names) counts[n] = (await db.find(n)).length;
+  res.json({ counts, database: db.dbMode(), aiMode: ext.aiMode() });
+}));
+app.get('/api/admin/users', auth, role('admin'), wrap(async (req, res) => res.json({ items: (await db.find('User')).map(publicUser) })));
+app.get('/api/admin/audit-logs', auth, role('admin'), wrap(async (req, res) => res.json({ items: (await db.find('AuditLog')).slice(0, 100) })));
+app.patch('/api/expert/diagnoses/:id/review', auth, role('expert','admin'), wrap(async (req, res) => {
+  const d = await db.getById('AIDiagnosis', req.params.id); if (!d) throw bad('Diagnosis not found', 404);
+  res.json({ item: await db.update('AIDiagnosis', d.id, { reviewedBy: req.user.name, expertNote: req.body.note || 'Reviewed by expert' }) });
+}));
+app.use('/api', (req, res) => res.status(404).json({ error: 'API route not found' }));
+module.exports = app;

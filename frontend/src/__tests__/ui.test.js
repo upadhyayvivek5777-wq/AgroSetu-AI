@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { googleClientId } from '../googleAuth.js';
+import { INDIA_LOCATIONS, STATE_NAMES, districtsOf, searchDistricts, findDistrict, isValidDistrict } from '../indiaLocations.js';
+import { calcWazan } from '../pages/ToolsPages.jsx';
 const src = path.resolve(process.cwd(), 'src');
 function allFiles(dir){ return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=> e.isDirectory()? allFiles(path.join(dir,e.name)) : [path.join(dir,e.name)]).filter(f=>/\.(jsx|js)$/.test(f) && !f.includes('__tests__')); }
 describe('AgroSetu AI frontend audit', () => {
@@ -98,5 +100,40 @@ describe('simple user language audit', () => {
     const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
     expect(auth).toContain('Google login jald aayega');
     expect(auth).toContain('Google login coming soon');
+  });
+});
+
+describe('Wazan Hisaab + Fasal Calendar + Rajya-Jila', () => {
+  it('wazan calc: 15 bori example 1112.6 kg, 27815 rupaye', () => {
+    const r = calcWazan('75\n74.6\n71.5\n76\n72.5\n73\n74\n75\n75\n75.5\n71.5\n76\n75\n75.5\n72.5', '2500');
+    expect(r.bagCount).toBe(15); expect(r.totalKg).toBe(1112.6);
+    expect(r.quintalPart).toBe(11); expect(r.kgPart).toBe(12.6); expect(r.totalMoney).toBe(27815);
+    expect(calcWazan('abc', '2500')).toBeNull();
+  });
+  it('state-district mapping: 36 rajya, UP 75 jile, Prayagraj/Bhadohi, Karnataka alag', () => {
+    expect(STATE_NAMES).toHaveLength(36);
+    expect(Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0)).toBeGreaterThan(750);
+    expect(districtsOf('Uttar Pradesh')).toHaveLength(75);
+    expect(isValidDistrict('Uttar Pradesh', 'Prayagraj')).toBe(true);
+    expect(isValidDistrict('Uttar Pradesh', 'Bhadohi')).toBe(true);
+    expect(isValidDistrict('Karnataka', 'Bengaluru Urban')).toBe(true);
+    expect(isValidDistrict('Karnataka', 'Prayagraj')).toBe(false);
+  });
+  it('purana naam search: Allahabad se Prayagraj, Faizabad se Ayodhya', () => {
+    expect(searchDistricts('Uttar Pradesh', 'Allahabad')).toContain('Prayagraj');
+    expect(searchDistricts('Uttar Pradesh', 'Faizabad')).toContain('Ayodhya');
+    expect(findDistrict('Allahabad')).toContainEqual({ state: 'Uttar Pradesh', district: 'Prayagraj' });
+    expect(searchDistricts('Karnataka', 'Allahabad')).toEqual([]);
+  });
+  it('naye page, route, nav aur dashboard shortcut present', () => {
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    for (const r of ['/wazan', '/calendar']) expect(app).toContain(`path="${r}"`);
+    const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
+    for (const k of ['WazanHisaab', 'FasalCalendar', 'StateDistrictSelect', 'wazan-weights', 'Example bharo', 'Slip Print', '/crop-calendar', 'progressPercent', 'Allahabad bhi chalega'])
+      expect(tools).toContain(k);
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    for (const k of ['Aaj Ka Haal', 'Quick shortcuts', 'to="/wazan"', 'to="/calendar"', 'cropCalendar', 'wazanSummary']) expect(farm).toContain(k);
+    const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
+    for (const k of ['idPrefix="reg"', 'idPrefix="profile"', 'idPrefix="farm"', 'idPrefix="mandi"']) expect(all).toContain(k);
   });
 });

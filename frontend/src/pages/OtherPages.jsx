@@ -3,12 +3,13 @@ import { useParams } from 'react-router-dom';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { PageTitle, Loading, ErrorBox, Empty, Field, Select, inr, Avatar, PasswordField, ConfirmDialog } from '../components/ui.jsx';
+import { StateDistrictSelect } from './ToolsPages.jsx';
 
 export function MandiMarket() {
   const { t } = useApp(); const [mandis, setMandis] = useState(null); const [listings, setListings] = useState([]);
   const [disclaimer, setDisclaimer] = useState(''); const [q, setQ] = useState(''); const [err, setErr] = useState(''); const [mandiSort, setMandiSort] = useState(''); const [mq, setMq] = useState(''); const [mcat, setMcat] = useState(''); const [msort, setMsort] = useState('');
-  const [form, setForm] = useState({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' });
-  const load = useCallback((query = '', sort = mandiSort) => Promise.all([api.get('/mandi', { params: { q: query, sort } }), api.get('/marketplace')])
+  const [form, setForm] = useState({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' }); const [mandiState, setMandiState] = useState('Uttar Pradesh'); const [mandiDistrict, setMandiDistrict] = useState(''); const { lang } = useApp();
+  const load = useCallback((query = '', sort = mandiSort, st = mandiState, dist = mandiDistrict) => Promise.all([api.get('/mandi', { params: { q: query, sort, state: st || undefined, district: dist || undefined } }), api.get('/marketplace')])
     .then(([a, b]) => { setMandis(a.data.items); setDisclaimer(a.data.disclaimer); setListings(b.data.items); }).catch(e => setErr(errMsg(e))), []);
   useEffect(() => { load(); }, [load]);
   const addListing = async (e) => { e.preventDefault(); try { await api.post('/marketplace', { ...form, price: Number(form.price) }); setForm({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' }); load(q); } catch (e2) { setErr(errMsg(e2)); } };
@@ -22,6 +23,8 @@ export function MandiMarket() {
         <div className="flex items-end"><button className="btn" type="submit">{t('search')}</button></div>
       </form>
       <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <StateDistrictSelect idPrefix="mandi" state={mandiState} district={mandiDistrict} lang={lang}
+          onChange={({ state, district }) => { setMandiState(state); setMandiDistrict(district); load(q, mandiSort, state, district); }} />
         <Select id="mandi-sort" label="Mandi price sort" value={mandiSort} onChange={e => { setMandiSort(e.target.value); load(q, e.target.value); }}>
           <option value="">Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
         </Select>
@@ -130,8 +133,7 @@ export function Profile() {
         {F('profile-name', 'Full name', 'fullName')}
         {F('profile-mobile', 'Mobile (10 digit)', 'mobile', 'tel')}
         {F('profile-village', 'Village', 'village')}
-        {F('profile-district', 'District', 'district')}
-        {F('profile-state', 'State', 'state')}
+        <StateDistrictSelect idPrefix="profile" state={form.state || 'Uttar Pradesh'} district={form.district || ''} lang={lang} onChange={({ state, district }) => setForm(f => ({ ...f, state, district }))} />
         {F('profile-location', 'Farm location', 'farmLocation')}
         <Select id="profile-language" label="Preferred language / भाषा" value={form.language || lang} onChange={e => { setForm({ ...form, language: e.target.value }); setLang(e.target.value); }}>
           <option value="hi">Hindi / हिंदी</option><option value="en">English</option>

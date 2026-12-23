@@ -7,6 +7,8 @@ const { schemes } = require('./data');
 const logic = require('./services/logic');
 const ext = require('./services/external');
 const googleAuth = require('./services/googleAuth');
+const INDIA_LOCATIONS = require('./indiaLocations.json');
+function checkStateDistrict(state, district) { if (state && !INDIA_LOCATIONS[state]) return 'Sahi rajya chunein / Select a valid state'; if (district && state && !INDIA_LOCATIONS[state].includes(district)) return 'Ye jila is rajya me nahi hai, sahi jila chunein / District does not belong to selected state'; if (district && !state) return 'Pehle rajya chunein, fir jila / Select state first'; return null; }
 
 const app = express();
 app.use(express.json({ limit: '6mb' }));
@@ -53,11 +55,13 @@ function rateLimit(key) {
 }
 
 app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: process.env.GOOGLE_CLIENT_ID ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
 // ---------- Auth ----------
 app.post('/api/auth/register', wrap(async (req, res) => {
-  const { name, email, password, confirmPassword, role: r } = req.body || {};
+  const { name, email, password, confirmPassword, role: r, state, district, village } = req.body || {};
+  const locErr = checkStateDistrict(state, district); if (locErr) throw bad(locErr);
   if (!name || !email || !password) throw bad('Name, email and password are required / Naam, email aur password zaruri hai');
   if (String(name).trim().length < 2) throw bad('Enter your full name / Apna pura naam likhein');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) throw bad('Enter a valid email / Sahi email likhein');
@@ -66,7 +70,7 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   if (await db.findOne('User', { email: normalizeEmail(email) })) throw bad('Account already exists with this email. Please login.');
   const userRole = ['farmer', 'expert'].includes(r) ? r : 'farmer'; // admin never self-assigned
   const user = await db.insert('User', { name: String(name).trim(), email: normalizeEmail(email), passwordHash: await bcrypt.hash(password, 10), role: userRole, emailVerified: false });
-  await db.insert('FarmerProfile', { userId: user.id, fullName: String(name).trim(), language: 'hi' });
+  await db.insert('FarmerProfile', { userId: user.id, fullName: String(name).trim(), language: 'hi', state: state || 'Uttar Pradesh', district: district || 'Bhadohi', village: village || '' });
   await audit(user.id, 'register', 'User', user.id, 'New account registered');
   res.status(201).json({ token: tokenFor(user), user: publicUser(user), note: 'Account ban gaya hai. Ab login karke istemal karein. / Account created, you can login now.' });
 }));
@@ -86,7 +90,7 @@ app.delete('/api/auth/account', auth, wrap(async (req, res) => {
   if (confirm !== 'DELETE') throw bad('Type DELETE to confirm account deletion / Confirm karne ke liye DELETE likhein');
   const user = await db.getById('User', req.user.id); if (!user) throw bad('User not found', 404);
   if (user.passwordHash && !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Password is incorrect / Password galat hai', 401);
-  const ownedCollections = ['Farm','Field','CropCycle','SoilReading','WeatherRecord','CropImage','AIDiagnosis','Advisory','FarmActivity','Harvest','SaleTransaction','Expense','MarketplaceListing','ChatMessage'];
+  const ownedCollections = ['Farm','Field','CropCycle','SoilReading','WeatherRecord','CropImage','AIDiagnosis','Advisory','FarmActivity','Harvest','SaleTransaction','Expense','MarketplaceListing','ChatMessage','WeightRecord'];
   let deleted = 0;
   for (const c of ownedCollections) for (const row of await db.find(c, { ownerId: user.id })) { await db.remove(c, row.id); deleted++; }
   for (const n of await db.find('Notification', { userId: user.id })) { await db.remove('Notification', n.id); deleted++; }
@@ -142,6 +146,7 @@ app.put('/api/profile', auth, wrap(async (req, res) => {
   const allowed = ['fullName','mobile','village','district','state','language','farmLocation'];
   const patch = {}; allowed.forEach(k => { if (req.body[k] !== undefined) patch[k] = req.body[k]; });
   if (patch.mobile && !/^[6-9]\d{9}$/.test(String(patch.mobile))) throw bad('Enter a valid 10-digit Indian mobile number');
+  const locErr2 = checkStateDistrict(patch.state, patch.district); if (locErr2) throw bad(locErr2);
   let p = await db.findOne('FarmerProfile', { userId: req.user.id });
   p = p ? await db.update('FarmerProfile', p.id, patch) : await db.insert('FarmerProfile', { userId: req.user.id, ...patch });
   res.json({ profile: p });
@@ -163,7 +168,7 @@ async function cascadeFarm(farmId) {
   for (const f of await db.find('Field', { farmId })) { await cascadeField(f.id); await db.remove('Field', f.id); }
   await deleteWhere('WeatherRecord', { farmId });
 }
-function crud(path, collection, { required = [], validate, beforeCreate, decorate, onDelete } = {}) {
+function crud(path, collection, { required = [], validate, beforeCreate, decorate, onDelete, stripFields = [] } = {}) {
   app.get(path, auth, wrap(async (req, res) => {
     let rows = req.user.role === 'admin' ? await db.find(collection) : await db.find(collection, { ownerId: req.user.id });
     if (decorate) rows = await Promise.all(rows.map(r => decorate(req, r)));
@@ -180,7 +185,7 @@ function crud(path, collection, { required = [], validate, beforeCreate, decorat
   }));
   app.put(`${path}/:id`, auth, wrap(async (req, res) => {
     await owned(req, collection, req.params.id);
-    const patch = { ...req.body }; delete patch.id; delete patch.ownerId;
+    const patch = { ...req.body }; delete patch.id; delete patch.ownerId; stripFields.forEach(f => delete patch[f]);
     if (validate) { const e = validate({ ...(await db.getById(collection, req.params.id)), ...patch }); if (e) throw bad(e); }
     const doc = await db.update(collection, req.params.id, patch);
     await audit(req.user.id, 'update', collection, doc.id, `${collection} updated`);
@@ -196,7 +201,7 @@ function crud(path, collection, { required = [], validate, beforeCreate, decorat
 }
 const numCheck = (fields) => (b) => { for (const f of fields) if (b[f] !== undefined && b[f] !== '' && (!Number.isFinite(Number(b[f])) || Number(b[f]) < 0)) return `${f} must be a non-negative number`; return null; };
 
-crud('/api/farms', 'Farm', { required: ['name'], validate: numCheck(['area']), onDelete: cascadeFarm });
+crud('/api/farms', 'Farm', { required: ['name'], validate: (b) => numCheck(['area'])(b) || checkStateDistrict(b.state, b.district), onDelete: cascadeFarm });
 crud('/api/fields', 'Field', { required: ['farmId', 'name'], validate: numCheck(['area']), beforeCreate: async (req, d) => { await owned(req, 'Farm', d.farmId); return d; }, onDelete: cascadeField });
 crud('/api/crops', 'CropCycle', { required: ['fieldId', 'cropName'], beforeCreate: async (req, d) => { const f = await owned(req, 'Field', d.fieldId); d.farmId = f.farmId; d.status = d.status || 'active'; d.stage = d.stage || 'sowing'; return d; }, onDelete: cascadeCrop });
 crud('/api/soil', 'SoilReading', { required: ['fieldId'], validate: (b) => logic.validateSoil(b)[0] || null,
@@ -225,6 +230,31 @@ app.post('/api/sales', auth, wrap(async (req, res) => {
   res.status(201).json({ item: sale, remainingQuantity: logic.round2(remaining - Number(quantity)) });
 }));
 app.delete('/api/sales/:id', auth, wrap(async (req, res) => { await owned(req, 'SaleTransaction', req.params.id); await db.remove('SaleTransaction', req.params.id); res.json({ ok: true }); }));
+
+// ---------- Wazan Hisaab + Fasal Calendar ----------
+// Hisaab hamesha server par hota hai, phone se aaya total nahi maante.
+crud('/api/wazan', 'WeightRecord', {
+  required: ['weights'], stripFields: ['weights','bagCount','totalKg','totalQuintal','quintalPart','kgPart','ratePerQuintal','totalMoney'],
+  validate: (b) => logic.wazanHisaab(b.weights, b.ratePerQuintal).error || null,
+  beforeCreate: async (req, d) => {
+    const calc = logic.wazanHisaab(d.weights, d.ratePerQuintal);
+    if (d.cropId) { const c = await owned(req, 'CropCycle', d.cropId); d.cropName = d.cropName || c.cropName; }
+    return { ownerId: req.user.id, cropId: d.cropId || null, cropName: String(d.cropName || 'Fasal').slice(0, 80),
+      buyer: String(d.buyer || '').slice(0, 80), date: d.date || new Date().toISOString().slice(0, 10),
+      notes: String(d.notes || '').slice(0, 300), ...calc };
+  },
+});
+app.post('/api/wazan/calculate', auth, wrap(async (req, res) => {
+  const calc = logic.wazanHisaab((req.body || {}).weights, (req.body || {}).ratePerQuintal);
+  if (calc.error) throw bad(calc.error);
+  res.json({ result: calc });
+}));
+app.get('/api/crop-calendar', auth, wrap(async (req, res) => {
+  const crops = await db.find('CropCycle', req.user.role === 'admin' ? {} : { ownerId: req.user.id });
+  const items = crops.map(c => logic.cropCalendar(c))
+    .sort((a, b) => (a.daysToHarvest === null ? 9999 : a.daysToHarvest) - (b.daysToHarvest === null ? 9999 : b.daysToHarvest));
+  res.json({ items });
+}));
 
 // ---------- Weather ----------
 app.get('/api/weather', auth, wrap(async (req, res) => {
@@ -340,7 +370,7 @@ app.get('/api/reports/crop/:cropId', auth, wrap(async (req, res) => {
 }));
 app.get('/api/dashboard', auth, wrap(async (req, res) => {
   const mine = req.user.role === 'admin' ? {} : { ownerId: req.user.id };
-  const [farms, fields, crops, advisories, notifications] = await Promise.all([db.find('Farm', mine), db.find('Field', mine), db.find('CropCycle', mine), db.find('Advisory', mine), db.find('Notification', { userId: req.user.id })]);
+  const [farms, fields, crops, advisories, notifications, wazanRecords] = await Promise.all([db.find('Farm', mine), db.find('Field', mine), db.find('CropCycle', mine), db.find('Advisory', mine), db.find('Notification', { userId: req.user.id }), db.find('WeightRecord', mine)]);
   const fin = await financeData(req);
   const harvests = await Promise.all(fin.harvests.map(h => decorateHarvest(req, h)));
   const recentActivity = [
@@ -351,7 +381,10 @@ app.get('/api/dashboard', auth, wrap(async (req, res) => {
   res.json({ counts: { farms: farms.length, fields: fields.length, crops: crops.length, pendingAdvisories: advisories.filter(a=>a.status==='pending').length, unreadNotifications: notifications.filter(n=>!n.read).length }, farms, crops: crops.slice(0,5), notifications: notifications.slice(0,5),
     finance: fin.summary, chart: [ { label: 'Gross revenue', value: fin.summary.grossRevenue }, { label: 'Expenses+transport', value: logic.round2(fin.summary.totalExpenses + fin.summary.transportExpenses) }, { label: 'Deductions', value: fin.summary.deductions }, { label: 'Net return', value: fin.summary.estimatedNetReturn } ],
     remainingHarvest: harvests.map(h => ({ id: h.id, cropName: h.cropName, remainingQuantity: h.remainingQuantity, quantity: h.quantity, unit: h.unit, lowStock: h.quantity > 0 && h.remainingQuantity / h.quantity <= 0.25 })),
-    recentActivity });
+    recentActivity,
+    cropCalendar: crops.filter(c => c.status === 'active').map(c => logic.cropCalendar(c)).slice(0, 3),
+    wazanSummary: { records: wazanRecords.length, totalKg: logic.round2(wazanRecords.reduce((sum, r) => sum + Number(r.totalKg || 0), 0)), totalMoney: logic.round2(wazanRecords.reduce((sum, r) => sum + Number(r.totalMoney || 0), 0)), latest: wazanRecords[0] ? { cropName: wazanRecords[0].cropName, totalKg: wazanRecords[0].totalKg, totalMoney: wazanRecords[0].totalMoney, date: wazanRecords[0].date } : null },
+    todaySummary: { activeCrops: crops.filter(c => c.status === 'active').length, pendingAdvice: advisories.filter(a => a.status === 'pending').length, unreadNotifications: notifications.filter(n => !n.read).length, harvestSoon: crops.map(c => logic.cropCalendar(c)).filter(c => c.daysToHarvest !== null && c.daysToHarvest >= 0 && c.daysToHarvest <= 14).length } });
 }));
 app.get('/api/history/:cropId', auth, wrap(async (req, res) => {
   const crop = await owned(req, 'CropCycle', req.params.cropId);
@@ -374,6 +407,8 @@ app.get('/api/mandi', auth, wrap(async (req, res) => {
   const q = String(req.query.q || '').toLowerCase();
   if (q) rows = rows.filter(m => JSON.stringify(m).toLowerCase().includes(q));
   if (req.query.crop) rows = rows.filter(m => String(m.crop).toLowerCase() === String(req.query.crop).toLowerCase());
+  if (req.query.state) rows = rows.filter(m => m.state === req.query.state);
+  if (req.query.district) rows = rows.filter(m => m.district === req.query.district);
   if (req.query.sort === 'price-asc') rows.sort((a,b) => a.price - b.price);
   if (req.query.sort === 'price-desc') rows.sort((a,b) => b.price - a.price);
   res.json({ items: rows, disclaimer: 'Ye DEMO mandi bhav hai, asli bhav nahi. Asli bikri ke liye mandi se bhav confirm karein aur apna asli rate Sale me likhein.' });

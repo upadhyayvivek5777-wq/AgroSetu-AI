@@ -6,7 +6,7 @@ const S = mongoose.Schema.Types;
 const schemas = {
   User: def({ name: String, email: { type: String, unique: true, index: true }, passwordHash: String, role: { type: String, enum: ['farmer','expert','admin'], default: 'farmer' }, googleId: String, emailVerified: Boolean, resetTokenHash: String, resetExpires: Date }),
   FarmerProfile: def({ userId: { type: S.ObjectId, ref: 'User', index: true }, fullName: String, mobile: String, village: String, district: String, state: String, language: { type: String, default: 'hi' }, farmLocation: String }),
-  Farm: def({ ownerId: { type: S.ObjectId, ref: 'User', index: true }, name: String, location: String, latitude: Number, longitude: Number, area: Number, areaUnit: String }),
+  Farm: def({ ownerId: { type: S.ObjectId, ref: 'User', index: true }, name: String, location: String, village: String, district: String, state: String, latitude: Number, longitude: Number, area: Number, areaUnit: String }),
   Field: def({ ownerId: { type: S.ObjectId, ref: 'User', index: true }, farmId: { type: S.ObjectId, ref: 'Farm', index: true }, name: String, area: Number, areaUnit: String, soilType: String, boundary: String }),
   CropCycle: def({ ownerId: { type: S.ObjectId, ref: 'User', index: true }, farmId: { type: S.ObjectId, ref: 'Farm' }, fieldId: { type: S.ObjectId, ref: 'Field', index: true }, cropName: String, variety: String, seedInfo: String, season: String, sowingDate: Date, expectedHarvestDate: Date, stage: String, status: String }),
   SoilReading: def({ ownerId: { type: S.ObjectId, ref: 'User', index: true }, fieldId: { type: S.ObjectId, ref: 'Field' }, cropId: { type: S.ObjectId, ref: 'CropCycle' }, ph: Number, moisture: Number, nitrogen: Number, phosphorus: Number, potassium: Number, temperature: Number, soilType: String, source: String, recordedAt: Date }),
@@ -22,6 +22,7 @@ const schemas = {
   Mandi: def({ name: String, district: String, state: String, crop: String, price: Number, priceUnit: String, priceDate: Date, isDemo: Boolean, source: String }),
   MarketplaceListing: def({ ownerId: { type: S.ObjectId, ref: 'User', index: true }, title: String, category: String, price: Number, unit: String, seller: String, verifiedSeller: Boolean, description: String, isDemo: Boolean }),
   ChatMessage: def({ ownerId: { type: S.ObjectId, ref: 'User', index: true }, cropId: { type: S.ObjectId, ref: 'CropCycle' }, from: String, text: String, mode: String }),
+  WeightRecord: def({ ownerId: { type: S.ObjectId, ref: 'User', index: true }, cropId: { type: S.ObjectId, ref: 'CropCycle' }, cropName: String, buyer: String, date: Date, weights: [Number], bagCount: Number, totalKg: Number, totalQuintal: Number, ratePerQuintal: Number, totalMoney: Number, notes: String }),
   AuditLog: def({ actorId: { type: S.ObjectId, ref: 'User', index: true }, action: String, entity: String, entityId: String, summary: String }),
 };
 const models = {};

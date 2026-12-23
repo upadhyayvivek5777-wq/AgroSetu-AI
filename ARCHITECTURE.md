@@ -53,7 +53,7 @@ erDiagram
   User ||--o{ AuditLog : acts
   Mandi ||--o{ SaleTransaction : "reference only (demo prices)"
 ```
-18 collections: User, FarmerProfile, Farm, Field, CropCycle, SoilReading, WeatherRecord, CropImage, AIDiagnosis, Advisory, FarmActivity, Notification, Harvest, SaleTransaction, Expense, Mandi, MarketplaceListing, AuditLog.
+20 collections: User, FarmerProfile, Farm, Field, CropCycle, SoilReading, WeatherRecord, CropImage, AIDiagnosis, Advisory, FarmActivity, Notification, Harvest, SaleTransaction, Expense, Mandi, MarketplaceListing, AuditLog, ChatMessage, WeightRecord (Wazan Hisaab). Rajya-jila data: `backend/src/indiaLocations.json` (36 states/UTs, 769 districts) server validation ke liye, wahi data frontend me search ke liye.
 
 ## 6. Backend Service Architecture
 `app.js` routes → `db.js` data layer (Mongoose or memory) → `services/logic.js` pure business rules (finance, soil validation, recommendations, demo AI) → `services/external.js` (Open-Meteo, Gemini). Pure logic is unit-tested without network.
@@ -75,7 +75,7 @@ Crop context (crop, stage, soil, weather, observation, photo) → if `GEMINI_API
 bcryptjs password hashing, JWT expiry, role-based access, ownership check on every record operation, login/reset rate limiting, hashed single-use reset tokens, image size limit, API keys backend-only, audit logs for create/update/delete/auth events, safe generic auth errors, demo data labelled, no fabricated live data.
 
 ## 10. Development Roadmap (phases completed in this build)
-Phase 1 architecture ✅ · 2 DB/ER ✅ · 3 structure/config ✅ · 4 auth ✅ · 5 profile/farm ✅ · 6 field/crop ✅ · 7 soil/weather ✅ · 8 AI ✅ (demo/live switch) · 9 recommendations/monitoring ✅ · 10 activities ✅ · 11 harvest/mandi ✅ (demo mandi) · 12 marketplace ✅ · 13 govt schemes ✅ · 14 finance ✅ · 15 frontend ✅ · 16 testing ✅ (backend 19/19, frontend 4/4, build pass, live flow verified). Deployment: set env vars, `npm run build` frontend, serve backend with Atlas + Gemini + Google keys.
+Phase 1 architecture ✅ · 2 DB/ER ✅ · 3 structure/config ✅ · 4 auth ✅ · 5 profile/farm ✅ · 6 field/crop ✅ · 7 soil/weather ✅ · 8 AI ✅ (demo/live switch) · 9 recommendations/monitoring ✅ · 10 activities ✅ · 11 harvest/mandi ✅ (demo mandi) · 12 marketplace ✅ · 13 govt schemes ✅ · 14 finance ✅ · 15 frontend ✅ · 16 testing ✅ · 17 Wazan Hisaab + Fasal Calendar + Rajya-Jila (36 states/769 districts) + dashboard polish ✅ (backend 62/62, frontend 17/17, build pass, live flow verified 23 Dec 2026). Deployment: set env vars, `npm run build` frontend, serve backend with Atlas + Gemini + Google keys.
 
 
 ## Upgrade (23 Dec 2026 evening)

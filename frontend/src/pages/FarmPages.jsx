@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { PageTitle, Loading, ErrorBox, Empty, Field, Select, inr, BarChart, Avatar, ConfirmDialog } from '../components/ui.jsx';
+import { StateDistrictSelect } from './ToolsPages.jsx';
 
 export function Dashboard() {
   const { t, user } = useApp(); const [data, setData] = useState(null); const [fin, setFin] = useState(null); const [err, setErr] = useState('');
@@ -13,9 +14,27 @@ export function Dashboard() {
   return (
     <main>
       <PageTitle sub={t('tagline')}>{t('dashboard')} — {user?.name}</PageTitle>
+      <section className="card mt-1 mb-4" style={{ background: 'linear-gradient(135deg,#eef7e6,#fff8e1)' }} aria-label="Today summary">
+        <h2 className="font-bold text-leaf-900">🌅 {t('dashboard')} — Aaj Ka Haal / Today</h2>
+        <p className="text-sm mt-1">{data.todaySummary ? `${data.todaySummary.activeCrops} fasal chal rahi hai · ${data.todaySummary.pendingAdvice} salah baki hai · ${data.todaySummary.unreadNotifications} nayi suchna · ${data.todaySummary.harvestSoon} fasal ki katai 14 din ke andar hai` : ''}</p>
+        <nav className="flex gap-2 flex-wrap mt-3" aria-label="Quick shortcuts">
+          <Link className="btn" to="/wazan">⚖️ Wazan Hisaab</Link>
+          <Link className="btn btn-secondary" to="/calendar">📅 Fasal Calendar</Link>
+          <Link className="btn btn-secondary" to="/ai">📸 Photo Bimari Jaanch</Link>
+          <Link className="btn btn-secondary" to="/soil-weather">🌦️ Mausam</Link>
+          <Link className="btn btn-secondary" to="/harvest-sale">🌾 Katai-Bikri</Link>
+          <Link className="btn btn-secondary" to="/report">🖨️ Report</Link>
+        </nav>
+      </section>
       <section className="grid-cards" aria-label="Summary">
         {cards.map(([h, v, to]) => <Link key={h} to={to} className="card" style={{ textDecoration: 'none' }}><h2 className="font-bold text-leaf-900">{h}</h2><p className="text-2xl font-extrabold mt-1">{v}</p></Link>)}
       </section>
+      {data.cropCalendar?.length > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">📅 Fasal Calendar — Aage Kya</h2>
+        <ul className="grid gap-2">{data.cropCalendar.map(c => <li key={c.cropId}><strong>{c.cropName}</strong> — {c.stageHindi}{c.daysCompleted !== null && c.daysCompleted >= 0 ? `, ${c.daysCompleted} din ki fasal` : ''}{c.daysToHarvest !== null && c.daysToHarvest >= 0 ? `, katai me ${c.daysToHarvest} din` : ''}<br /><span className="text-sm text-gray-600">💡 {c.reminder}</span></li>)}</ul>
+        <Link className="btn btn-secondary mt-3" to="/calendar">Pura Calendar Dekhein</Link></section>}
+      {data.wazanSummary?.records > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">⚖️ Wazan Hisaab</h2>
+        <p>{data.wazanSummary.records} hisaab save hai · Kul {data.wazanSummary.totalKg} kg · Kul paisa {inr(data.wazanSummary.totalMoney)}</p>
+        <Link className="btn btn-secondary mt-3" to="/wazan">Naya Hisaab Karein</Link></section>}
       {data.chart && <section className="card mt-4"><h2 className="font-bold mb-2">💰 Paisa Chart / Finance Chart (real records se)</h2><BarChart data={data.chart} /></section>}
       {data.remainingHarvest?.length > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">📦 Bacha hua harvest / Remaining Stock</h2>
         <ul className="grid gap-2">{data.remainingHarvest.map(h => <li key={h.id} className="flex justify-between gap-2 flex-wrap"><span>{h.cropName}: <strong>{h.remainingQuantity} / {h.quantity} {h.unit}</strong></span>{h.lowStock && <span className="badge badge-warn">Kam bacha hai / Low stock</span>}</li>)}</ul></section>}
@@ -30,12 +49,12 @@ export function Dashboard() {
 
 export function Farms() {
   const { t } = useApp(); const [farms, setFarms] = useState(null); const [fields, setFields] = useState([]);
-  const [err, setErr] = useState(''); const [form, setForm] = useState({ name: '', location: '', latitude: '', longitude: '', area: '', areaUnit: 'acre' });
+  const [err, setErr] = useState(''); const [form, setForm] = useState({ name: '', location: '', village: '', state: 'Uttar Pradesh', district: 'Bhadohi', latitude: '', longitude: '', area: '', areaUnit: 'acre' });
   const [fieldForm, setFieldForm] = useState({ farmId: '', name: '', area: '', areaUnit: 'acre', soilType: '' });
   const load = useCallback(() => Promise.all([api.get('/farms'), api.get('/fields')]).then(([a, b]) => { setFarms(a.data.items); setFields(b.data.items); }).catch(e => setErr(errMsg(e))), []);
   useEffect(() => { load(); }, [load]);
   const addFarm = async (e) => { e.preventDefault(); setErr('');
-    try { await api.post('/farms', { ...form, area: Number(form.area) || undefined, latitude: form.latitude === '' ? undefined : Number(form.latitude), longitude: form.longitude === '' ? undefined : Number(form.longitude) }); setForm({ name: '', location: '', latitude: '', longitude: '', area: '', areaUnit: 'acre' }); load(); }
+    try { await api.post('/farms', { ...form, area: Number(form.area) || undefined, latitude: form.latitude === '' ? undefined : Number(form.latitude), longitude: form.longitude === '' ? undefined : Number(form.longitude) }); setForm({ name: '', location: '', village: '', state: 'Uttar Pradesh', district: 'Bhadohi', latitude: '', longitude: '', area: '', areaUnit: 'acre' }); load(); }
     catch (e2) { setErr(errMsg(e2)); } };
   const addField = async (e) => { e.preventDefault(); setErr('');
     try { await api.post('/fields', { ...fieldForm, area: Number(fieldForm.area) || undefined }); setFieldForm({ farmId: '', name: '', area: '', areaUnit: 'acre', soilType: '' }); load(); }
@@ -51,7 +70,8 @@ export function Farms() {
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={addFarm}>
         <h2 className="font-bold sm:col-span-2">Add Farm / खेत जोड़ें</h2>
         <Field id="farm-name" label="Farm name *" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
-        <Field id="farm-location" label="Location (village, district)" value={form.location} onChange={e => setForm({ ...form, location: e.target.value })} />
+        <Field id="farm-village" label="Village / Gaon" value={form.village} onChange={e => setForm({ ...form, village: e.target.value })} />
+        <StateDistrictSelect idPrefix="farm" state={form.state} district={form.district} lang={t('dashboard') === 'Dashboard' ? 'en' : 'hi'} onChange={({ state, district }) => setForm(f => ({ ...f, state, district }))} />
         <Field id="farm-lat" label="Latitude (weather ke liye)" type="number" step="any" value={form.latitude} onChange={e => setForm({ ...form, latitude: e.target.value })} />
         <Field id="farm-lon" label="Longitude" type="number" step="any" value={form.longitude} onChange={e => setForm({ ...form, longitude: e.target.value })} />
         <Field id="farm-area" label="Total area" type="number" min="0" step="any" value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} />
@@ -63,7 +83,7 @@ export function Farms() {
           {farms.map(f => (
             <article key={f.id} className="card">
               <h2 className="font-bold text-leaf-900">{f.name} {f.isDemo && <span className="badge badge-demo">{t('demo')}</span>}</h2>
-              <p className="text-sm text-gray-600">{f.location || '-'} · {f.area || '-'} {f.areaUnit || ''}</p>
+              <p className="text-sm text-gray-600">{[f.village, f.district, f.state].filter(Boolean).join(', ') || f.location || '-'} · {f.area || '-'} {f.areaUnit || ''}</p>
               <p className="text-sm text-gray-600">GPS: {f.latitude ?? '-'}, {f.longitude ?? '-'}</p>
               <h3 className="font-semibold mt-2">Fields</h3>
               <ul className="text-sm grid gap-1">

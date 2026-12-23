@@ -1,0 +1,171 @@
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import api, { errMsg } from '../api.js';
+import { useApp } from '../context/AppContext.jsx';
+import { PageTitle, Loading, ErrorBox, Empty, Field, Select, inr, ConfirmDialog } from '../components/ui.jsx';
+import { STATE_NAMES, districtsOf, searchDistricts } from '../indiaLocations.js';
+
+// Rajya -> Jila chunav. Jila search me purana naam bhi chalta hai
+// (Allahabad likho to Prayagraj milega).
+export function StateDistrictSelect({ idPrefix, state, district, onChange, lang }) {
+  const [q, setQ] = useState('');
+  const list = useMemo(() => searchDistricts(state, q), [state, q]);
+  const hi = lang === 'hi';
+  return (
+    <>
+      <Select id={`${idPrefix}-state`} label={hi ? 'Rajya / State *' : 'State / Rajya *'} value={state}
+        onChange={e => { setQ(''); onChange({ state: e.target.value, district: '' }); }}>
+        <option value="">{hi ? 'Rajya chunein' : 'Select state'}</option>
+        {STATE_NAMES.map(s => <option key={s} value={s}>{s}</option>)}
+      </Select>
+      <div>
+        <label className="label" htmlFor={`${idPrefix}-district-search`}>{hi ? 'Jila khojein (Allahabad bhi chalega)' : 'Search district (Allahabad also works)'}</label>
+        <input id={`${idPrefix}-district-search`} className="input" value={q} placeholder={hi ? 'Jaise: Prayagraj, Bhadohi, Bengaluru' : 'e.g. Prayagraj, Bhadohi, Bengaluru'}
+          onChange={e => setQ(e.target.value)} disabled={!state} />
+        <label className="label mt-2" htmlFor={`${idPrefix}-district`}>{hi ? 'Jila / District *' : 'District / Jila *'}</label>
+        <select id={`${idPrefix}-district`} className="input" value={district} disabled={!state}
+          onChange={e => onChange({ state, district: e.target.value })}>
+          <option value="">{state ? (hi ? `Jila chunein (${districtsOf(state).length} jile)` : `Select district (${districtsOf(state).length} districts)`) : (hi ? 'Pehle rajya chunein' : 'Select state first')}</option>
+          {list.map(d => <option key={d} value={d}>{d}</option>)}
+        </select>
+        {state && q && list.length === 0 && <p className="text-sm text-gray-600 mt-1">{hi ? 'Is naam ka jila is rajya me nahi mila. Rajya check karein.' : 'No district with this name in this state. Check the state.'}</p>}
+      </div>
+    </>
+  );
+}
+
+const EXAMPLE_WEIGHTS = [75, 74.6, 71.5, 76, 72.5, 73, 74, 75, 75, 75.5, 71.5, 76, 75, 75.5, 72.5];
+
+export function calcWazan(weightsText, rate) {
+  const weights = String(weightsText || '').split(/[\s,;]+/).filter(Boolean).map(Number);
+  if (!weights.length || weights.some(w => !Number.isFinite(w) || w <= 0)) return null;
+  const totalKg = weights.reduce((s, w) => s + Math.round(w * 1000), 0) / 1000;
+  const totalQuintal = Math.round(totalKg / 100 * 1000) / 1000;
+  const r = Number(rate);
+  return { weights, bagCount: weights.length, totalKg, totalQuintal,
+    quintalPart: Math.floor(totalKg / 100), kgPart: Math.round((totalKg % 100) * 1000) / 1000,
+    totalMoney: r > 0 ? Math.round(totalQuintal * r * 100) / 100 : null };
+}
+
+export function WazanHisaab() {
+  const { t, lang } = useApp();
+  const [form, setForm] = useState({ cropName: '', buyer: '', date: new Date().toISOString().slice(0, 10), ratePerQuintal: '2500', weights: '' });
+  const [items, setItems] = useState(null); const [err, setErr] = useState(''); const [msg, setMsg] = useState('');
+  const [confirm, setConfirm] = useState(null); const [printItem, setPrintItem] = useState(null);
+  const preview = useMemo(() => calcWazan(form.weights, form.ratePerQuintal), [form.weights, form.ratePerQuintal]);
+  const load = useCallback(() => api.get('/wazan').then(r => setItems(r.data.items)).catch(e => setErr(errMsg(e))), []);
+  useEffect(() => { load(); }, [load]);
+  const save = async (e) => {
+    e.preventDefault(); setErr(''); setMsg('');
+    if (!preview) { setErr(lang === 'hi' ? 'Sahi wazan likhein, har bori ek line me.' : 'Enter valid weights, one bag per line.'); return; }
+    try {
+      const r = await api.post('/wazan', { cropName: form.cropName || 'Fasal', buyer: form.buyer, date: form.date,
+        ratePerQuintal: Number(form.ratePerQuintal) || undefined, weights: preview.weights });
+      setMsg(lang === 'hi' ? `Hisaab save ho gaya: ${r.data.item.totalKg} kg = ${inr(r.data.item.totalMoney)}` : `Saved: ${r.data.item.totalKg} kg = ${inr(r.data.item.totalMoney)}`);
+      setForm(f => ({ ...f, weights: '' })); load();
+    } catch (e2) { setErr(errMsg(e2)); }
+  };
+  const del = async () => { try { await api.delete(`/wazan/${confirm.id}`); setConfirm(null); load(); } catch (e2) { setErr(errMsg(e2)); } };
+  const doPrint = (item) => { setPrintItem(item); setTimeout(() => window.print(), 150); };
+  return (
+    <main>
+      <PageTitle sub={lang === 'hi' ? 'Bori-bori wazan likho, total kg, quintal aur paisa turant milega. Slip print bhi hogi.' : 'Enter bag weights, get total kg, quintal and money instantly. Print the slip too.'}>
+        ⚖️ {t('wazan')}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      {msg && <p role="status" className="card" style={{ background: '#eef7e6' }}>✅ {msg}</p>}
+      <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={save}>
+        <h2 className="font-bold sm:col-span-2">{lang === 'hi' ? 'Naya Hisaab / New Calculation' : 'New Calculation / Naya Hisaab'}</h2>
+        <Field id="wazan-crop" label={lang === 'hi' ? 'Fasal ka naam (Gehu, Dhan...)' : 'Crop name (Wheat, Paddy...)'} value={form.cropName} onChange={e => setForm({ ...form, cropName: e.target.value })} />
+        <Field id="wazan-buyer" label={lang === 'hi' ? 'Kharidne wala / Mandi' : 'Buyer / Mandi'} value={form.buyer} onChange={e => setForm({ ...form, buyer: e.target.value })} />
+        <Field id="wazan-date" label={lang === 'hi' ? 'Tareekh' : 'Date'} type="date" value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} />
+        <Field id="wazan-rate" label={lang === 'hi' ? 'Rate (₹ per quintal)' : 'Rate (₹ per quintal)'} type="number" min="0" step="any" value={form.ratePerQuintal} onChange={e => setForm({ ...form, ratePerQuintal: e.target.value })} />
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="wazan-weights">{lang === 'hi' ? 'Har bori ka wazan kg me, ek line me ek bori *' : 'Weight of each bag in kg, one bag per line *'}</label>
+          <textarea id="wazan-weights" className="input" rows={6} value={form.weights} placeholder={'75.000\n74.600\n71.500'}
+            onChange={e => setForm({ ...form, weights: e.target.value })} />
+          <button type="button" className="btn btn-secondary mt-2" onClick={() => setForm(f => ({ ...f, weights: EXAMPLE_WEIGHTS.join('\n') }))}>
+            {lang === 'hi' ? 'Example bharo (15 bori)' : 'Fill example (15 bags)'}
+          </button>
+        </div>
+        {preview && (
+          <section className="sm:col-span-2 card" style={{ background: '#eef7e6' }} aria-live="polite">
+            <h3 className="font-bold">{lang === 'hi' ? 'Hisaab' : 'Calculation'}</h3>
+            <p>{lang === 'hi' ? 'Bori' : 'Bags'}: <strong>{preview.bagCount}</strong> · Total: <strong>{preview.totalKg} kg</strong> = <strong>{preview.quintalPart} quintal {preview.kgPart} kg</strong> ({preview.totalQuintal} quintal)</p>
+            {preview.totalMoney !== null && <p className="text-xl font-extrabold mt-1">{lang === 'hi' ? 'Paisa' : 'Money'}: {inr(preview.totalMoney)} <span className="text-sm font-normal">@ {inr(form.ratePerQuintal)}/quintal</span></p>}
+          </section>)}
+        <button className="btn sm:col-span-2" type="submit">{lang === 'hi' ? 'Hisaab Save Karein' : 'Save Calculation'}</button>
+      </form>
+
+      <section className="mt-4" aria-label="Saved wazan records">
+        <h2 className="font-bold text-lg mb-2">{lang === 'hi' ? 'Purane Hisaab' : 'Saved Records'}</h2>
+        {items === null ? <Loading /> : items.length === 0 ? <Empty /> : (
+          <div className="grid-cards">
+            {items.map(r => (
+              <article key={r.id} className="card">
+                <h3 className="font-bold text-leaf-900">{r.cropName} — {String(r.date).slice(0, 10)}</h3>
+                <p className="text-sm text-gray-600">{r.buyer || '-'} · {r.bagCount} {lang === 'hi' ? 'bori' : 'bags'}</p>
+                <p className="mt-1"><strong>{r.totalKg} kg</strong> = {r.quintalPart} quintal {r.kgPart} kg</p>
+                {r.totalMoney !== null && r.totalMoney !== undefined && <p className="font-extrabold">{inr(r.totalMoney)} <span className="text-sm font-normal">@ {inr(r.ratePerQuintal)}/quintal</span></p>}
+                <p className="text-xs text-gray-500 mt-1">{(r.weights || []).join(', ')}</p>
+                <div className="flex gap-2 mt-3 flex-wrap">
+                  <button type="button" className="btn btn-secondary" onClick={() => doPrint(r)}>🖨️ {lang === 'hi' ? 'Slip Print' : 'Print Slip'}</button>
+                  <button type="button" className="btn btn-danger" onClick={() => setConfirm(r)}>{t('delete')}</button>
+                </div>
+              </article>))}
+          </div>)}
+      </section>
+      {printItem && (
+        <section className="print-area card mt-4" aria-label="Wazan slip">
+          <h2 className="font-bold text-lg">🌱 AgroSetu AI — Wazan Hisaab Slip</h2>
+          <p>{printItem.cropName} · {String(printItem.date).slice(0, 10)} · {printItem.buyer || ''}</p>
+          <ol className="mt-2 text-sm">{(printItem.weights || []).map((w, i) => <li key={i}>{i + 1}. {Number(w).toFixed(3)} kg</li>)}</ol>
+          <p className="mt-2 font-bold">Total: {printItem.totalKg} kg = {printItem.quintalPart} quintal {printItem.kgPart} kg</p>
+          {printItem.totalMoney !== null && printItem.totalMoney !== undefined && <p className="font-extrabold">Paisa: {inr(printItem.totalMoney)} @ {inr(printItem.ratePerQuintal)}/quintal</p>}
+        </section>)}
+      <ConfirmDialog open={!!confirm} title={lang === 'hi' ? 'Hisaab hataye?' : 'Delete this record?'}
+        message={lang === 'hi' ? 'Ye wazan hisaab hamesha ke liye hat jayega.' : 'This weight record will be deleted permanently.'}
+        confirmLabel={t('confirmDelete')} cancelLabel={t('cancel')} onConfirm={del} onCancel={() => setConfirm(null)} />
+    </main>
+  );
+}
+
+export function FasalCalendar() {
+  const { t, lang } = useApp();
+  const [items, setItems] = useState(null); const [err, setErr] = useState('');
+  useEffect(() => { api.get('/crop-calendar').then(r => setItems(r.data.items)).catch(e => setErr(errMsg(e))); }, []);
+  return (
+    <main>
+      <PageTitle sub={lang === 'hi' ? 'Buwai se katai tak — fasal kitne din ki hui, aage kya stage hai, katai me kitne din bache.' : 'From sowing to harvest — crop age, next stage, days left for harvest.'}>
+        📅 {t('calendar')}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      {items === null ? <Loading /> : items.length === 0 ? (
+        <div className="card"><p>{lang === 'hi' ? 'Abhi koi fasal nahi hai. Pehle fasal jodein, buwai ki date ke saath.' : 'No crop yet. Add a crop with sowing date first.'}</p>
+          <Link className="btn mt-3" to="/crops">{lang === 'hi' ? 'Fasal Jodein' : 'Add Crop'}</Link></div>
+      ) : (
+        <section className="grid-cards" aria-label="Crop calendar">
+          {items.map(c => (
+            <article key={c.cropId} className="card">
+              <h2 className="font-bold text-leaf-900">🌱 {c.cropName} {c.variety && <span className="text-sm font-normal">({c.variety})</span>}</h2>
+              <p className="text-sm text-gray-600">{c.season} · {lang === 'hi' ? 'Buwai' : 'Sowing'}: {c.sowingDate ? String(c.sowingDate).slice(0, 10) : '-'} · {lang === 'hi' ? 'Katai andaz' : 'Harvest expected'}: {c.expectedHarvestDate ? String(c.expectedHarvestDate).slice(0, 10) : '-'}</p>
+              <div className="flex gap-2 flex-wrap mt-2">
+                <span className="badge">{lang === 'hi' ? c.stageHindi : c.stage}</span>
+                {c.nextStage && <span className="badge">→ {lang === 'hi' ? c.nextStageHindi : c.nextStage}</span>}
+                {c.daysCompleted !== null && c.daysCompleted >= 0 && <span className="badge badge-demo">{c.daysCompleted} {lang === 'hi' ? 'din ki fasal' : 'days old'}</span>}
+                {c.daysToHarvest !== null && c.daysToHarvest >= 0 && <span className="badge badge-warn">{lang === 'hi' ? `Katai me ${c.daysToHarvest} din` : `${c.daysToHarvest} days to harvest`}</span>}
+              </div>
+              {c.progressPercent !== null && (
+                <div className="mt-3">
+                  <div className="strength-track" role="progressbar" aria-valuenow={c.progressPercent} aria-valuemin={0} aria-valuemax={100} aria-label={`${c.cropName} progress`}>
+                    <div className="strength-bar" style={{ width: `${c.progressPercent}%`, background: '#3d7f21' }} />
+                  </div>
+                  <p className="text-xs text-gray-600 mt-1">{c.progressPercent}% {lang === 'hi' ? 'samay pura' : 'time complete'}</p>
+                </div>)}
+              <p className="text-sm mt-2">💡 {c.reminder}</p>
+              <p className="text-xs text-gray-500 mt-1">{c.note}</p>
+            </article>))}
+        </section>)}
+    </main>
+  );
+}

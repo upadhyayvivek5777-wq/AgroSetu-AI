@@ -130,3 +130,81 @@ function nutrientDeficiency(soil) {
   return out;
 }
 module.exports.nutrientDeficiency = nutrientDeficiency;
+
+// --- Wazan Hisaab: bori-bori wazan -> total kg / quintal / paisa ---
+// Weights kg me hote hain (jaise 74.600). Gram tak sahi jod ke liye
+// har wazan ko gram me badal kar jodte hain, float galti nahi hoti.
+function parseWeights(input) {
+  let list = [];
+  if (Array.isArray(input)) list = input;
+  else if (typeof input === 'string') list = input.split(/[\s,;]+/).filter(Boolean);
+  else if (input !== undefined && input !== null && input !== '') list = [input];
+  return list.map(x => Number(String(x).trim()));
+}
+function wazanHisaab(input, ratePerQuintal) {
+  const weights = parseWeights(input);
+  if (!weights.length) return { error: 'Kam se kam ek wazan likhein / Enter at least one weight' };
+  if (weights.length > 500) return { error: 'Ek baar me 500 se zyada bori nahi / Maximum 500 bags at a time' };
+  for (const w of weights) {
+    if (!Number.isFinite(w) || w <= 0) return { error: 'Har wazan 0 se bada number ho / Every weight must be a number above 0' };
+    if (w > 10000) return { error: 'Ek bori ka wazan bahut zyada likha hai, check karein / One bag weight looks too high' };
+  }
+  const rate = Number(ratePerQuintal);
+  if (ratePerQuintal !== undefined && ratePerQuintal !== null && ratePerQuintal !== '' && (!Number.isFinite(rate) || rate < 0)) {
+    return { error: 'Rate sahi number likhein / Enter a valid rate' };
+  }
+  const totalGrams = weights.reduce((s, w) => s + Math.round(w * 1000), 0);
+  const totalKg = totalGrams / 1000;
+  const totalQuintal = Math.round((totalKg / 100) * 1000) / 1000;
+  const quintalPart = Math.floor(totalKg / 100);
+  const kgPart = Math.round((totalKg - quintalPart * 100) * 1000) / 1000;
+  const hasRate = Number.isFinite(rate) && rate > 0;
+  return {
+    weights: weights.map(w => Math.round(w * 1000) / 1000),
+    bagCount: weights.length,
+    totalKg, totalQuintal, quintalPart, kgPart,
+    ratePerQuintal: hasRate ? rate : null,
+    totalMoney: hasRate ? round2(totalQuintal * rate) : null,
+  };
+}
+
+// --- Fasal Calendar: buwai date se din, stage aur katai countdown ---
+const CROP_STAGES = ['sowing', 'germination', 'vegetative', 'flowering', 'fruiting', 'maturity', 'harvest-ready'];
+const STAGE_HINDI = { sowing: 'Buwai', germination: 'Ankur', vegetative: 'Badhat', flowering: 'Phool', fruiting: 'Dana/Phal bharna', maturity: 'Pakna', 'harvest-ready': 'Katai taiyaar' };
+function dayDiff(fromDate, toDate) {
+  const a = new Date(String(fromDate).slice(0, 10) + 'T00:00:00Z');
+  const b = new Date(String(toDate).slice(0, 10) + 'T00:00:00Z');
+  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) return null;
+  return Math.round((b - a) / 86400000);
+}
+function cropCalendar(crop, today) {
+  const todayStr = (today ? String(today) : new Date().toISOString()).slice(0, 10);
+  const stage = CROP_STAGES.includes(crop.stage) ? crop.stage : 'sowing';
+  const stageIndex = CROP_STAGES.indexOf(stage);
+  const nextStage = stageIndex < CROP_STAGES.length - 1 ? CROP_STAGES[stageIndex + 1] : null;
+  const daysCompleted = crop.sowingDate ? dayDiff(crop.sowingDate, todayStr) : null;
+  const daysToHarvest = crop.expectedHarvestDate ? dayDiff(todayStr, crop.expectedHarvestDate) : null;
+  const totalDays = (crop.sowingDate && crop.expectedHarvestDate) ? dayDiff(crop.sowingDate, crop.expectedHarvestDate) : null;
+  let progressPercent = null;
+  if (totalDays && totalDays > 0 && daysCompleted !== null) progressPercent = Math.min(100, Math.max(0, Math.round(daysCompleted / totalDays * 100)));
+  let reminder;
+  if (daysCompleted === null) reminder = 'Buwai ki date dal dein, fir din gin kar yaad dilayenge. / Add sowing date to see days.';
+  else if (daysCompleted < 0) reminder = `Buwai ${Math.abs(daysCompleted)} din baad hai. Beej aur khad taiyaar rakhein.`;
+  else if (daysToHarvest !== null && daysToHarvest < 0) reminder = 'Katai ki date nikal gayi hai. Fasal check karke katai/bikri ka record dal dein.';
+  else if (daysToHarvest !== null && daysToHarvest <= 14) reminder = `Katai me sirf ${daysToHarvest} din bache hain. Mazdoor, bori aur gaadi taiyaar rakhein.`;
+  else if (stage === 'flowering') reminder = 'Phool ka samay hai. Paani ki kami na ho, keede check karein.';
+  else if (stage === 'harvest-ready') reminder = 'Fasal katai ke liye taiyaar lagti hai. Dana check karke katai karein.';
+  else reminder = `Fasal ${daysCompleted} din ki ho gayi hai. Hafta me ek baar photo jaanch aur khad-paani check karein.`;
+  return {
+    cropId: crop.id, cropName: crop.cropName, variety: crop.variety || '', season: crop.season || '',
+    status: crop.status || 'active', stage, stageHindi: STAGE_HINDI[stage],
+    nextStage, nextStageHindi: nextStage ? STAGE_HINDI[nextStage] : null,
+    sowingDate: crop.sowingDate || null, expectedHarvestDate: crop.expectedHarvestDate || null,
+    daysCompleted, daysToHarvest, totalDays, progressPercent, reminder,
+    note: 'Ye aam yaad-dihani hai, fasal ki asal halat khet me dekh kar tay karein. / General reminder only, check crop in field.',
+  };
+}
+module.exports.parseWeights = parseWeights;
+module.exports.wazanHisaab = wazanHisaab;
+module.exports.cropCalendar = cropCalendar;
+module.exports.CROP_STAGES = CROP_STAGES;

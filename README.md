@@ -136,7 +136,7 @@ Public Google Client ID code me default hai (Client ID secret nahi hoti; client 
 
 ```bash
 cd backend && npm test     # 67/67 passed (node:test)
-cd frontend && npm test    # 19/19 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner, 404 purana-backend warning)
+cd frontend && npm test    # 19/19 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix)
 cd frontend && npm run build  # Vite build passed
 ```
 

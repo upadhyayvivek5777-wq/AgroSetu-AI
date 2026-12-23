@@ -5,23 +5,30 @@ api.interceptors.request.use((cfg) => {
   if (t) cfg.headers.Authorization = 'Bearer ' + t;
   return cfg;
 });
-// Backend ka naya version. Purana backend chal raha ho to login page par
-// simple Hindi warning dikhti hai, technical 404 nahi.
-export const REQUIRED_API_VERSION = 3;
-export const OLD_BACKEND_MSG = 'Backend purana ya band hai. Dono terminal band karke naya code lo, fir pehle backend chalao, fir frontend. / Backend is old or stopped. Close both terminals, take the latest code, start backend first, then frontend.';
+// Backend version sirf jankari ke liye hai. Warning tabhi dikhegi jab
+// backend 3 baar try karne par bhi bilkul na mile. Backend chal raha ho
+// (chahe purana version ho) to galat "purana ya band" warning nahi aayegi.
+export const REQUIRED_API_VERSION = 4;
+export const OLD_BACKEND_MSG = 'Backend se sampark nahi ho raha. Backend terminal chalao, fir ye page dobara kholo. / Cannot reach the backend. Start the backend terminal, then reload this page.';
 export const errMsg = (e) => {
   const status = e?.response?.status;
   const serverMsg = e?.response?.data?.error;
-  if (status === 404) return OLD_BACKEND_MSG;
-  if (!e?.response) return 'Backend band lag raha hai. Pehle backend terminal chalao, fir dobara try karo. / Backend seems stopped. Start the backend terminal first, then try again.';
   if (serverMsg) return serverMsg;
+  if (status === 404) return 'Ye jankari nahi mili. Dobara try karo. / This information was not found. Please try again.';
+  if (!e?.response) return 'Backend se sampark nahi ho raha. Backend terminal chalao, fir dobara try karo. / Cannot reach the backend. Start the backend terminal, then try again.';
   return 'Kuch galat ho gaya, dobara try karo. / Something went wrong, please try again.';
 };
-export async function checkBackend() {
-  try {
-    const r = await api.get('/health', { timeout: 4000 });
-    if (!r.data?.ok || Number(r.data.apiVersion || 0) < REQUIRED_API_VERSION) return { ok: false, old: true };
-    return { ok: true, old: false };
-  } catch { return { ok: false, old: true }; }
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export async function checkBackend(attempts = 3) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const r = await api.get('/health', { timeout: 4000 });
+      // Backend jawab de raha hai to wo chal raha hai — version purana
+      // hone par bhi warning nahi, login/register/Google chalte rahenge.
+      if (r.data?.ok) return { ok: true, old: false, apiVersion: Number(r.data.apiVersion || 0) };
+    } catch { /* backend restart ho raha ho sakta hai, dobara try karo */ }
+    if (attempt < attempts) await wait(attempt * 800);
+  }
+  return { ok: false, old: false, unreachable: true };
 }
 export default api;

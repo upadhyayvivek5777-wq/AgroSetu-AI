@@ -55,9 +55,16 @@ export function GoogleContinue({ onError }) {
 
 
 export function BackendCheck() {
-  const [old, setOld] = useState(false);
-  useEffect(() => { let live = true; checkBackend().then(r => { if (live && !r.ok) setOld(true); }); return () => { live = false; }; }, []);
-  if (!old) return null;
+  const [unreachable, setUnreachable] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const check = () => checkBackend().then(r => { if (live) setUnreachable(!r.ok); });
+    check();
+    // Backend baad me chalu ho jaye to warning apne aap hat jayegi.
+    const timer = setInterval(check, 5000);
+    return () => { live = false; clearInterval(timer); };
+  }, []);
+  if (!unreachable) return null;
   return <p className="card mt-3" role="alert" style={{ background: '#fff8e1', border: '1px solid #f2b705' }}>⚠️ {OLD_BACKEND_MSG}</p>;
 }
 

@@ -153,12 +153,14 @@ describe('chhota register, profile baad me', () => {
   });
 });
 
-describe('404 fix, purana backend warning', () => {
-  it('errMsg 404 par technical text nahi, simple Hindi restart message', async () => {
+describe('backend warning galat nahi aayegi, retry check', () => {
+  it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 3', 'Backend purana ya band hai', 'status === 404', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 4', 'Backend se sampark nahi ho raha', 'attempts = 3', 'if (r.data?.ok) return { ok: true', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
+    expect(apiSrc).not.toContain('Backend purana ya band hai');
+    expect(apiSrc).not.toContain('< REQUIRED_API_VERSION');
     const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
     expect(auth).toContain('BackendCheck');
     expect((auth.match(/<BackendCheck \/>/g) || []).length).toBe(3);

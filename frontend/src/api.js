@@ -7,7 +7,7 @@ api.interceptors.request.use((cfg) => {
 });
 // Backend ka naya version. Purana backend chal raha ho to login page par
 // simple Hindi warning dikhti hai, technical 404 nahi.
-export const REQUIRED_API_VERSION = 2;
+export const REQUIRED_API_VERSION = 3;
 export const OLD_BACKEND_MSG = 'Backend purana ya band hai. Dono terminal band karke naya code lo, fir pehle backend chalao, fir frontend. / Backend is old or stopped. Close both terminals, take the latest code, start backend first, then frontend.';
 export const errMsg = (e) => {
   const status = e?.response?.status;

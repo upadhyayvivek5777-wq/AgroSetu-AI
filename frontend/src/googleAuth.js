@@ -1,9 +1,9 @@
 // Continue with Google (Google Identity Services).
-// The client ID is public configuration, not a secret. It is read from
-// frontend/.env as VITE_GOOGLE_CLIENT_ID. Without it, the login page shows
-// a simple "coming soon" note and email/password login keeps working.
+// The client ID is public configuration, not a secret. A default is included
+// so a fresh clone works with no .env step; VITE_GOOGLE_CLIENT_ID overrides it.
+export const DEFAULT_GOOGLE_CLIENT_ID = '591598565970-qfmrtvm319hhmf8qbcj7sc11ias8j45m.apps.googleusercontent.com';
 export function googleClientId(env = import.meta.env) {
-  return String(env?.VITE_GOOGLE_CLIENT_ID || '').trim();
+  return String(env?.VITE_GOOGLE_CLIENT_ID || '').trim() || DEFAULT_GOOGLE_CLIENT_ID;
 }
 
 let scriptPromise = null;

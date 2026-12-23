@@ -13,7 +13,7 @@ async function call(method, path, body, tok) {
 before(async () => { db.resetMemory(); await seed(); server = app.listen(0); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => server.close());
 
-test('health endpoint', async () => { const r = await call('GET', '/api/health'); assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.equal(r.json.app, 'AgroSetu AI'); assert.equal(r.json.apiVersion, 2); });
+test('health endpoint', async () => { const r = await call('GET', '/api/health'); assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.equal(r.json.app, 'AgroSetu AI'); assert.equal(r.json.apiVersion, 3); assert.equal(r.json.googleOAuth, 'configured'); });
 test('demo farmer login works, wrong password rejected', async () => {
   const ok = await call('POST', '/api/auth/login', { email: 'farmer@agrosetu.in', password: 'farmer123' });
   assert.equal(ok.status, 200); token = ok.json.token; assert.ok(token);
@@ -118,9 +118,9 @@ test('admin role protection + stats', async () => {
   const stats = await call('GET', '/api/admin/stats', null, admin.json.token);
   assert.equal(stats.status, 200); assert.ok(stats.json.counts.User >= 3);
 });
-test('google oauth not configured returns honest 501', async () => {
-  if (process.env.GOOGLE_CLIENT_ID) return;
-  const r = await call('POST', '/api/auth/google', { idToken: 'x' }); assert.equal(r.status, 501); assert.match(r.json.error, /not configured/);
+test('google oauth default configured bina .env, galat token simple 401', async () => {
+  const c = await call('GET', '/api/config'); assert.ok(c.json.googleClientId.endsWith('.apps.googleusercontent.com'));
+  const r = await call('POST', '/api/auth/google', { idToken: 'x' }); assert.equal(r.status, 401); assert.match(r.json.error, /Google login confirm nahi hua/);
 });
 test('history timeline contains soil/activity/harvest/sale', async () => {
   const r = await call('GET', `/api/history/${cropId}`, null, token);

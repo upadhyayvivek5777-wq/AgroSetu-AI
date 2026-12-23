@@ -25,12 +25,14 @@ before(async () => {
 });
 after(() => { googleAuth.setGoogleTokenVerifierForTest(null); delete process.env.GOOGLE_CLIENT_ID; server.close(); });
 
-test('google unconfigured: honest 501, simple message, no crash', async () => {
+test('google default configured bina .env: galat token simple 401, 404/501 nahi', async () => {
   delete process.env.GOOGLE_CLIENT_ID;
+  googleAuth.setGoogleTokenVerifierForTest(async () => { throw new Error('bad token'); });
   const r = await call('POST', '/api/auth/google', { credential: 'anything' });
-  assert.equal(r.status, 501);
-  assert.match(r.json.error, /Google login abhi chalu nahi hai/);
+  assert.equal(r.status, 401);
+  assert.match(r.json.error, /Google login confirm nahi hua/);
   assert.match(r.json.error, /Email aur password se login karein/);
+  const h = await call('GET', '/api/health'); assert.equal(h.json.googleOAuth, 'configured');
 });
 
 test('google configured (mock verify): new user created, login token works', async () => {

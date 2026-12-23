@@ -7,7 +7,7 @@ flowchart LR
   API --> DB[(MongoDB Atlas via Mongoose<br/>or in-memory fallback)]
   API --> W[Open-Meteo Weather API<br/>genuine, no key]
   API --> G[Gemini API backend-only<br/>optional GEMINI_API_KEY]
-  API --> GO[Google tokeninfo<br/>optional GOOGLE_CLIENT_ID]
+  API --> GO[Google tokeninfo<br/>public default Client ID, env override]
 ```
 
 ## 2. Master Workflow
@@ -66,7 +66,7 @@ Crop context (crop, stage, soil, weather, observation, photo) → if `GEMINI_API
 |---|---|---|
 | Open-Meteo weather | Live, verified | Nothing (free, no key) |
 | Gemini AI | Code ready, demo fallback | `GEMINI_API_KEY` |
-| Google OAuth | Server verification ready | `GOOGLE_CLIENT_ID` |
+| Google OAuth | Server verification ready, public default Client ID code me | optional `GOOGLE_CLIENT_ID` override |
 | MongoDB Atlas | Models ready, memory fallback | `MONGODB_URI` |
 | Mandi live prices | NOT connected, demo labelled | Authorised data provider |
 | Email/OTP, payments, IoT, satellite | Not implemented | Providers/hardware |
@@ -75,7 +75,7 @@ Crop context (crop, stage, soil, weather, observation, photo) → if `GEMINI_API
 bcryptjs password hashing, JWT expiry, role-based access, ownership check on every record operation, login/reset rate limiting, hashed single-use reset tokens, image size limit, API keys backend-only, audit logs for create/update/delete/auth events, safe generic auth errors, demo data labelled, no fabricated live data.
 
 ## 10. Development Roadmap (phases completed in this build)
-Phase 1 architecture ✅ · 2 DB/ER ✅ · 3 structure/config ✅ · 4 auth ✅ · 5 profile/farm ✅ · 6 field/crop ✅ · 7 soil/weather ✅ · 8 AI ✅ (demo/live switch) · 9 recommendations/monitoring ✅ · 10 activities ✅ · 11 harvest/mandi ✅ (demo mandi) · 12 marketplace ✅ · 13 govt schemes ✅ · 14 finance ✅ · 15 frontend ✅ · 16 testing ✅ · 17 Wazan Hisaab + Fasal Calendar + Rajya-Jila (36 states/769 districts) + dashboard polish ✅ (backend 66/66, frontend 18/18, build pass, live flow verified 23 Dec 2026). Deployment: set env vars, `npm run build` frontend, serve backend with Atlas + Gemini + Google keys.
+Phase 1 architecture ✅ · 2 DB/ER ✅ · 3 structure/config ✅ · 4 auth ✅ · 5 profile/farm ✅ · 6 field/crop ✅ · 7 soil/weather ✅ · 8 AI ✅ (demo/live switch) · 9 recommendations/monitoring ✅ · 10 activities ✅ · 11 harvest/mandi ✅ (demo mandi) · 12 marketplace ✅ · 13 govt schemes ✅ · 14 finance ✅ · 15 frontend ✅ · 16 testing ✅ · 17 Wazan Hisaab + Fasal Calendar + Rajya-Jila (36 states/769 districts) + dashboard polish ✅ (backend 67/67, frontend 19/19, build pass, live flow verified 23 Dec 2026). Deployment: set env vars, `npm run build` frontend, serve backend with Atlas + Gemini + Google keys.
 
 
 ## Upgrade (23 Dec 2026 evening)

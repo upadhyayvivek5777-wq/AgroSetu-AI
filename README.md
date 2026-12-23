@@ -17,7 +17,7 @@ Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur te
 | 📸 **Photo Bimari Jaanch** | Camera/photo se jaanch + khad ki kami (N-Urea/P/K). Demo mode saaf likha, dawa ki exact matra kabhi nahi. |
 | 🌦️ **Asli Mausam** | Open-Meteo live weather, jhootha mausam kabhi nahi — fail ho to saaf message. |
 | 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
-| 🧪 **85 Test Pass** | Backend 66/66 + Frontend 19/19 + build pass. Har feature ka test hai. |
+| 🧪 **86 Test Pass** | Backend 67/67 + Frontend 19/19 + build pass. Har feature ka test hai. |
 
 **Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard "Aaj Ka Haal" → Wazan Hisaab me Example bharo → ₹27,815 dikhega → Fasal Calendar → Photo Jaanch → Report print.
 
@@ -55,8 +55,8 @@ No MongoDB Atlas / Google / Gemini key is needed to run locally.
 
 ## Environment Variables
 
-Backend `backend/.env` (see `backend/.env.example`): `PORT`, `JWT_SECRET`, `MONGODB_URI` (optional), `GEMINI_API_KEY` + `GEMINI_MODEL=gemini-2.5-flash` (optional, backend only), `GOOGLE_CLIENT_ID` (optional), `CORS_ORIGIN`.
-Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in dev; Vite proxies `/api` to localhost:5000), `VITE_GOOGLE_CLIENT_ID` (optional, same Google Client ID as backend).
+Backend `backend/.env` (see `backend/.env.example`): `PORT`, `JWT_SECRET`, `MONGODB_URI` (optional), `GEMINI_API_KEY` + `GEMINI_MODEL=gemini-2.5-flash` (optional, backend only), `GOOGLE_CLIENT_ID` (optional override; public default Client ID code me hai, fresh clone bina .env ke Google button chalu), `CORS_ORIGIN`.
+Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in dev; Vite proxies `/api` to localhost:5000), `VITE_GOOGLE_CLIENT_ID` (optional override; public default Client ID code me hai, .env step nahi chahiye).
 
 ## Tech Stack
 
@@ -72,7 +72,7 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 | Feature | Status |
 |---|---|
 | Register / login / logout / forgot+reset password | ✅ Implemented & live-tested 23 Dec 2026: chhota register (sirf naam/email/password, baaki profile baad me) → forgot → demo reset code → reset → new password login OK, old password rejected, code single-use, unknown email same message (reset email is demo preview locally — no email provider) |
-| Continue with Google | ⚙️ Frontend Google button + backend token verification implemented & mock-tested; live Google login needs Vivek's own Google Client ID in both `.env` files (steps below). Without it the button stays disabled with a simple note, backend returns honest 501, email-password login still works |
+| Continue with Google | ✅ Public default Client ID frontend+backend code me hai (secret nahi), fresh clone bina .env ke button chalu; env var se override ho sakta hai. Backend token verification mock-tested; live Google account login Vivek PC par confirm baki, localhost:5173 authorised origin chahiye |
 | Roles farmer/expert/admin + ownership isolation | ✅ Implemented & tested |
 | Farmer profile + Hindi/English toggle | ✅ Implemented |
 | Farm + field CRUD, GPS button | ✅ Implemented & tested |
@@ -103,26 +103,9 @@ Frontend `frontend/.env` (see `frontend/.env.example`): `VITE_API_URL` (empty in
 | MongoDB Atlas | ⚙️ Mongoose models ready; needs `MONGODB_URI` (not live-tested without Atlas) |
 | Email/OTP verification, payments, sensors/IoT, satellite | ❌ Not implemented — needs providers/hardware |
 
-## Continue with Google Kaise Chalu Karein (Vivek ke liye exact steps)
+## Continue with Google — koi .env step nahi
 
-Google login ke liye tumhari apni Google Client ID chahiye. Bina iske button band rahega aur email-password login chalega. Client ID secret nahi hoti, par client secret kisi ko chat me mat bhejna — is project ko secret chahiye bhi nahi.
-
-1. Browser me kholo: https://console.cloud.google.com/apis/credentials
-2. Upar apna project chuno, ya naya project banao (naam: AgroSetu AI).
-3. **Create Credentials → OAuth client ID** dabao. Agar pehle consent screen mange, to External chuno, app naam AgroSetu AI aur apna email dal kar save kar do.
-4. Application type me **Web application** chuno.
-5. **Authorized JavaScript origins** me ye dalo: `http://localhost:5173`
-   Jab website live ho, uska address bhi yahi add karna (jaise `https://tumhari-website.com`).
-6. Create dabao. Jo **Client ID** mile, use copy karo.
-7. Wahi ek Client ID dono jagah dalo:
-   - `frontend/.env` me: `VITE_GOOGLE_CLIENT_ID=tumhari-client-id`
-   - `backend/.env` me: `GOOGLE_CLIENT_ID=tumhari-client-id`
-   (`.env` file na ho to `.env.example` ko copy karke `.env` banao.)
-8. Dono terminal band karke fir chalao: backend me `npm start`, frontend me `npm run dev`. (Backend `backend/.env` ko apne aap padhta hai — `GOOGLE_CLIENT_ID`, `GEMINI_API_KEY` sab wahi se load hote hain, Windows par bhi. `.env` badlo to backend band karke fir chalana padega.)
-9. Check: http://localhost:5000/api/health kholo — `googleOAuth: "configured"` dikhna chahiye.
-10. Fir http://localhost:5173/login kholo — ab asli **Continue with Google** button dikhega. Google account chunte hi dashboard khul jayega.
-
-Dhyan do: dono `.env` me ek hi Client ID honi chahiye. Alag-alag hogi to Google login confirm nahi hoga aur simple message aayega, email-password login fir bhi chalega.
+Public Google Client ID code me default hai (Client ID secret nahi hoti; client secret is project ko chahiye hi nahi). Fresh clone / `git pull` ke baad sirf backend + frontend restart karo, Google button dikhega. Apni alag Client ID use karni ho to `GOOGLE_CLIENT_ID` (backend) aur `VITE_GOOGLE_CLIENT_ID` (frontend) env var se override kar sakte ho. Google console me authorised JavaScript origin `http://localhost:5173` hona chahiye. Check: http://localhost:5000/api/health par `googleOAuth: "configured"` dikhega.
 
 ## Gemini API Key Kaise Dalein (Vivek ke liye exact steps)
 
@@ -147,12 +130,12 @@ Dhyan do: dono `.env` me ek hi Client ID honi chahiye. Alag-alag hogi to Google 
 - AI never guarantees disease diagnosis and never gives chemical dosage.
 - Mandi prices are demo data. Do not use them for a real sale decision.
 - Forgot-password does not send real email locally; demo reset code preview is shown only outside production, and the code auto-fills in the reset form. Live-checked 23 Dec 2026 (chhota register (sirf naam/email/password, baaki profile baad me) → forgot → reset → new login OK, old rejected, code single-use, unknown email same message).
-- Continue with Google: code ready hai (frontend asli Google button, backend token jaanch), mock-test pass hai, par live Google login tabhi chalega jab Vivek apni Google Client ID dono `.env` me dalega (steps upar). Bina Client ID ke button band hai, neeche simple note hai: "Google login jald aayega / Google login coming soon". Email-password login pura chalta hai. (23 Dec 2026: pink technical box hataya, error message simple peele box me aata hai.)
+- Continue with Google: public default Client ID code me hai, bina .env ke button chalu, backend token jaanch mock-test pass; live Google account login Vivek PC par confirm baki (localhost:5173 authorised origin). Email-password login bhi pura chalta hai.
 
 ## Tests (actually run)
 
 ```bash
-cd backend && npm test     # 66/66 passed (node:test)
+cd backend && npm test     # 67/67 passed (node:test)
 cd frontend && npm test    # 19/19 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, Allahabad→Prayagraj search, dashboard shortcuts, chhota register + profile baad me banner, 404 purana-backend warning)
 cd frontend && npm run build  # Vite build passed
 ```

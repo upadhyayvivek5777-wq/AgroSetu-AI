@@ -29,3 +29,11 @@ test('env loader: missing .env file does not crash', () => {
   const r = loadEnv(path.join(os.tmpdir(), 'agrosetu-no-such-env-file-xyz', '.env'), {});
   assert.equal(r.loaded, false);
 });
+
+test('google config: public default bina .env, env override', () => {
+  const { googleClientId, DEFAULT_GOOGLE_CLIENT_ID } = require('../src/googleConfig');
+  assert.ok(DEFAULT_GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com'));
+  assert.equal(googleClientId({}), DEFAULT_GOOGLE_CLIENT_ID);
+  assert.equal(googleClientId({ GOOGLE_CLIENT_ID: '  abc.apps.googleusercontent.com ' }), 'abc.apps.googleusercontent.com');
+  assert.equal(googleClientId({ GOOGLE_CLIENT_ID: '   ' }), DEFAULT_GOOGLE_CLIENT_ID);
+});

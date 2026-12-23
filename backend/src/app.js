@@ -7,6 +7,7 @@ const { schemes } = require('./data');
 const logic = require('./services/logic');
 const ext = require('./services/external');
 const googleAuth = require('./services/googleAuth');
+const { googleClientId } = require('./googleConfig');
 const INDIA_LOCATIONS = require('./indiaLocations.json');
 function checkStateDistrict(state, district) { if (state && !INDIA_LOCATIONS[state]) return 'Sahi rajya chunein / Select a valid state'; if (district && state && !INDIA_LOCATIONS[state].includes(district)) return 'Ye jila is rajya me nahi hai, sahi jila chunein / District does not belong to selected state'; if (district && !state) return 'Pehle rajya chunein, fir jila / Select state first'; return null; }
 
@@ -54,9 +55,9 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 2, version: '2026-12-23.2', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: process.env.GOOGLE_CLIENT_ID ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 3, version: '2026-12-23.3', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
-app.get('/api/config', (req, res) => res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null, aiMode: ext.aiMode(), database: db.dbMode() }));
+app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
 // ---------- Auth ----------
 app.post('/api/auth/register', wrap(async (req, res) => {
@@ -122,7 +123,7 @@ app.post('/api/auth/reset-password', wrap(async (req, res) => {
   res.json({ ok: true, message: 'Password badal gaya. Ab naye password se login karein. / Password changed. Please login.' });
 }));
 app.post('/api/auth/google', wrap(async (req, res) => {
-  const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+  const clientId = googleClientId();
   if (!clientId) throw bad('Google login abhi chalu nahi hai (not configured). Email aur password se login karein. / Google login coming soon.', 501);
   const idToken = (req.body || {}).idToken || (req.body || {}).credential;
   if (!idToken) throw bad('Google login pura nahi hua. Email aur password se login karein.');

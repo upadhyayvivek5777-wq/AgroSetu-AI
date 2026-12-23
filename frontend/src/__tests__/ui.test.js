@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { googleClientId } from '../googleAuth.js';
+import { googleClientId, DEFAULT_GOOGLE_CLIENT_ID } from '../googleAuth.js';
 import { INDIA_LOCATIONS, STATE_NAMES, districtsOf, searchDistricts, findDistrict, isValidDistrict } from '../indiaLocations.js';
 import { calcWazan } from '../pages/ToolsPages.jsx';
 const src = path.resolve(process.cwd(), 'src');
@@ -63,10 +63,11 @@ describe('AgroSetu AI upgrade audit', () => {
 });
 
 describe('Continue with Google + Forgot password', () => {
-  it('google client id helper: unconfigured empty, configured trimmed', () => {
-    expect(googleClientId({})).toBe('');
+  it('google client id helper: public default bina .env, env override trimmed', () => {
+    expect(DEFAULT_GOOGLE_CLIENT_ID.endsWith('.apps.googleusercontent.com')).toBe(true);
+    expect(googleClientId({})).toBe(DEFAULT_GOOGLE_CLIENT_ID);
     expect(googleClientId({ VITE_GOOGLE_CLIENT_ID: '  abc.apps.googleusercontent.com ' })).toBe('abc.apps.googleusercontent.com');
-    expect(googleClientId({ VITE_GOOGLE_CLIENT_ID: '   ' })).toBe('');
+    expect(googleClientId({ VITE_GOOGLE_CLIENT_ID: '   ' })).toBe(DEFAULT_GOOGLE_CLIENT_ID);
   });
   it('google button: real button when configured, simple disabled note when not', () => {
     const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
@@ -155,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('404 fix, purana backend warning', () => {
   it('errMsg 404 par technical text nahi, simple Hindi restart message', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 2', 'Backend purana ya band hai', 'status === 404', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 3', 'Backend purana ya band hai', 'status === 404', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');

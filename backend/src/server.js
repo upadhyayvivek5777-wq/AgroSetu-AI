@@ -2,9 +2,20 @@ require('./env').loadEnv(); // backend/.env: GOOGLE_CLIENT_ID, GEMINI_API_KEY, P
 const app = require('./app');
 const db = require('./db');
 const { seed } = require('./seed');
+const { googleClientId } = require('./googleConfig');
 const PORT = process.env.PORT || 5000;
+const VERSION = '2026-12-24.1';
+const API_VERSION = 5;
 (async () => {
   const mode = await db.connectDb();
   await seed();
-  app.listen(PORT, () => console.log(`AgroSetu AI backend running on http://localhost:${PORT} (database: ${mode}, AI: ${process.env.GEMINI_API_KEY ? 'gemini' : 'demo'})`));
+  app.listen(PORT, () => {
+    console.log('========================================');
+    console.log('✅ AgroSetu AI NEW backend chal raha hai');
+    console.log(`   Version: ${VERSION} | apiVersion: ${API_VERSION}`);
+    console.log(`   Port: ${PORT} | http://localhost:${PORT}`);
+    console.log(`   Google login: ${googleClientId() ? 'configured ✅' : 'not configured'}`);
+    console.log(`   Database: ${mode} | AI: ${process.env.GEMINI_API_KEY ? 'gemini' : 'demo'}`);
+    console.log('========================================');
+  });
 })().catch(e => { console.error('Failed to start:', e.message); process.exit(1); });

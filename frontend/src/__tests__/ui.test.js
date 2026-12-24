@@ -333,3 +333,19 @@ describe('header language box saaf dikhe', () => {
       expect(ctx).toContain(k);
   });
 });
+
+describe('khet location button saaf dikhe aur kaam kare', () => {
+  it('hover par text chhupe nahi, button par Hindi text, error Hindi me', () => {
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    for (const k of ['location-btn', '📍 Meri location lo', '✅ Location mil gayi', '⏳ Location le rahe hain',
+      'Location ki permission nahi mili', 'Browser me Allow dabayein', 'ye optional hai',
+      'navigator.geolocation.getCurrentPosition', 'timeout: 15000', "setLocState('done')", "setLocState('error')",
+      'aria-live="polite"', 'Dashboard par asli LIVE mausam'])
+      expect(farm).toContain(k);
+    const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
+    for (const k of ['.btn-secondary:hover { background:#e8f2dc; color:#1e4d10; }',
+      '.location-btn { background:#fff; color:#1e4d10;', '.location-btn:hover',
+      '.location-btn-done { background:#3d7f21; color:#fff; }', '.location-msg-err'])
+      expect(css).toContain(k);
+  });
+});

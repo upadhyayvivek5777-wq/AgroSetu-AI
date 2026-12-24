@@ -141,18 +141,25 @@ export function Farms() {
   const { t } = useApp(); const [farms, setFarms] = useState(null); const [fields, setFields] = useState([]);
   const [err, setErr] = useState(''); const [form, setForm] = useState({ name: '', location: '', village: '', state: 'Uttar Pradesh', district: 'Bhadohi', latitude: '', longitude: '', area: '', areaUnit: 'acre' });
   const [fieldForm, setFieldForm] = useState({ farmId: '', name: '', area: '', areaUnit: 'acre', soilType: '' });
+  const [locState, setLocState] = useState('idle'); const [locMsg, setLocMsg] = useState('');
   const load = useCallback(() => Promise.all([api.get('/farms'), api.get('/fields')]).then(([a, b]) => { setFarms(a.data.items); setFields(b.data.items); }).catch(e => setErr(errMsg(e))), []);
   useEffect(() => { load(); }, [load]);
   const addFarm = async (e) => { e.preventDefault(); setErr('');
-    try { await api.post('/farms', { ...form, area: Number(form.area) || undefined, latitude: form.latitude === '' ? undefined : Number(form.latitude), longitude: form.longitude === '' ? undefined : Number(form.longitude) }); setForm({ name: '', location: '', village: '', state: 'Uttar Pradesh', district: 'Bhadohi', latitude: '', longitude: '', area: '', areaUnit: 'acre' }); load(); }
+    try { await api.post('/farms', { ...form, area: Number(form.area) || undefined, latitude: form.latitude === '' ? undefined : Number(form.latitude), longitude: form.longitude === '' ? undefined : Number(form.longitude) }); setForm({ name: '', location: '', village: '', state: 'Uttar Pradesh', district: 'Bhadohi', latitude: '', longitude: '', area: '', areaUnit: 'acre' }); setLocState('idle'); setLocMsg(''); load(); }
     catch (e2) { setErr(errMsg(e2)); } };
   const addField = async (e) => { e.preventDefault(); setErr('');
     try { await api.post('/fields', { ...fieldForm, area: Number(fieldForm.area) || undefined }); setFieldForm({ farmId: '', name: '', area: '', areaUnit: 'acre', soilType: '' }); load(); }
     catch (e2) { setErr(errMsg(e2)); } };
   const del = async (kind, id) => { if (!window.confirm('Delete this record? / Ye record hataye?')) return;
     try { await api.delete(`/${kind}/${id}`); load(); } catch (e2) { setErr(errMsg(e2)); } };
-  const useGps = () => { if (!navigator.geolocation) { setErr('Is browser me location nahi mil rahi. Koi baat nahi, ye optional hai.'); return; }
-    navigator.geolocation.getCurrentPosition(p => setForm(f => ({ ...f, latitude: p.coords.latitude.toFixed(5), longitude: p.coords.longitude.toFixed(5) })), () => setErr('Location ki permission nahi mili. Koi baat nahi, ye optional hai.')); };
+  const useGps = () => {
+    if (!window.isSecureContext || !navigator.geolocation) { setLocState('error'); setLocMsg('Is browser me location nahi mil rahi. Koi baat nahi, ye optional hai, farm bina location ke bhi ban jayega.'); return; }
+    setLocState('loading'); setLocMsg('Location le rahe hain… browser Allow puche to Allow dabayein.');
+    navigator.geolocation.getCurrentPosition(
+      p => { setForm(f => ({ ...f, latitude: p.coords.latitude.toFixed(5), longitude: p.coords.longitude.toFixed(5) })); setLocState('done'); setLocMsg('✅ Location mil gayi hai. Ab neeche Add Farm dabayein, fir Dashboard par asli LIVE mausam dikhega.'); },
+      e => { setLocState('error'); setLocMsg(e && e.code === 1 ? 'Location ki permission nahi mili. Browser me Allow dabayein, fir dobara try karein. Koi baat nahi, ye optional hai.' : e && e.code === 3 ? 'Location milne me der ho gayi. Khuli jagah me ja kar dobara button dabayein. Koi baat nahi, ye optional hai.' : 'Location abhi nahi mili. Thodi der baad dobara button dabayein. Koi baat nahi, ye optional hai.'); },
+      { timeout: 15000, maximumAge: 60000 });
+  };
   return (
     <main>
       <PageTitle sub="Farm pehle, fir uske andar fields (plots) jodein.">{t('farms')}</PageTitle>
@@ -165,7 +172,8 @@ export function Farms() {
         <div className="card" style={{ background: '#f7fbf2' }}>
           <p className="font-semibold">📍 Khet ki location (optional)</p>
           <p className="text-sm text-gray-600 mt-1">{form.latitude && form.longitude ? 'Location mil gayi hai. Mausam ke liye kaam aayegi.' : 'Mausam ke liye chahiye to neeche wala button dabayein. Na dabayein to bhi farm ban jayega.'}</p>
-          <button className="btn btn-secondary mt-2" type="button" onClick={useGps}>📍 Meri location lo</button>
+          <button className={`btn btn-secondary location-btn mt-2${locState === 'done' ? ' location-btn-done' : ''}`} type="button" onClick={useGps} disabled={locState === 'loading'}>{locState === 'loading' ? '⏳ Location le rahe hain…' : locState === 'done' ? '✅ Location mil gayi' : '📍 Meri location lo'}</button>
+          {locMsg && <p className={`location-msg ${locState === 'error' ? 'location-msg-err' : 'location-msg-ok'}`} role="status" aria-live="polite">{locMsg}</p>}
         </div>
         <Field id="farm-area" label="Kul jagah / Total area" type="number" min="0" step="any" value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} />
         <Select id="farm-unit" label="Jagah ki ikai / Area unit" value={form.areaUnit} onChange={e => setForm({ ...form, areaUnit: e.target.value })}><option>acre</option><option>hectare</option><option>bigha</option></Select>

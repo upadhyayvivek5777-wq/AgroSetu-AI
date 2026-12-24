@@ -8,6 +8,14 @@ a { color: #2f641a; }
 .btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; background:#3d7f21; color:#fff; border:0; padding:.6rem 1.1rem; border-radius:.6rem; font-weight:600; cursor:pointer; text-decoration:none; min-height:44px; }
 .btn:hover { background:#2f641a; }
 .btn-secondary { background:#fff; color:#2f641a; border:2px solid #3d7f21; }
+.btn-secondary:hover { background:#e8f2dc; color:#1e4d10; }
+.location-btn { background:#fff; color:#1e4d10; font-size:1.05rem; font-weight:800; min-height:56px; padding:.8rem 1.4rem; }
+.location-btn:hover { background:#e8f2dc; color:#1e4d10; }
+.location-btn-done { background:#3d7f21; color:#fff; }
+.location-btn-done:hover { background:#2f641a; color:#fff; }
+.location-msg { margin-top:.6rem; font-weight:700; }
+.location-msg-ok { color:#1e4d10; }
+.location-msg-err { color:#b3261e; }
 .btn-danger { background:#b3261e; }
 .btn:disabled { opacity:.55; cursor:not-allowed; }
 .card { background:#fff; border:1px solid #dce8cf; border-radius:1rem; padding:1rem; box-shadow:0 1px 4px rgba(28,61,16,.07); }

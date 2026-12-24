@@ -1,4 +1,4 @@
-import { Routes, Route, NavLink, Navigate, Link, useNavigate } from 'react-router-dom';
+import { Routes, Route, NavLink, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from './context/AppContext.jsx';
 import { Landing, Login, Register, ForgotPassword } from './pages/AuthPages.jsx';
 import { Dashboard, Farms, Crops } from './pages/FarmPages.jsx';
@@ -8,13 +8,13 @@ import { MandiMarket, Schemes, Notifications, Profile, History, Admin } from './
 import { Report } from './pages/ReportPage.jsx';
 import { WazanHisaab, FasalCalendar, SprayAdvice } from './pages/ToolsPages.jsx';
 import { DemoMode } from './pages/DemoPage.jsx';
-import { Avatar } from './components/ui.jsx';
+import { Avatar, FlowNext } from './components/ui.jsx';
 import api from './api.js';
 
 function Protected({ children }) { const { user } = useApp(); return user ? children : <Navigate to="/login" replace />; }
 
 export default function App() {
-  const { user, logout, lang, setLang, t } = useApp(); const nav = useNavigate();
+  const { user, logout, lang, setLang, t } = useApp(); const nav = useNavigate(); const location = useLocation();
   const doLogout = async () => { try { await api.post('/auth/logout'); } catch {} logout(); nav('/'); };
   // Menu kisan ke asli flow se, step by step: pehle khet, fir fasal, mitti-mausam,
   // spray, photo jaanch, kaam, katai, hisaab, wazan, mandi, calendar, yojana, report, suchna.
@@ -72,6 +72,7 @@ export default function App() {
           <Route path="/admin" element={<Protected><Admin /></Protected>} />
           <Route path="*" element={<main className="card"><h1 className="text-xl font-bold">Ye page nahi mila / Page not found</h1><p className="mt-2"><Link to="/">AgroSetu AI home par jayein / Go home</Link></p></main>} />
         </Routes>
+        {user && <FlowNext pathname={location.pathname} />}
       </div>
       <footer style={{ background: '#1c3d10' }} className="text-white text-sm">
         <div className="max-w-6xl mx-auto px-3 py-3">AgroSetu AI — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par Demo saaf likha hai</div>

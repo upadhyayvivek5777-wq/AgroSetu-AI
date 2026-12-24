@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext.jsx';
+import { Link } from 'react-router-dom';
 export function PageTitle({ children, sub }) {
   return <div className="mb-4"><h1 className="text-2xl font-bold text-leaf-900">{children}</h1>{sub && <p className="text-sm text-gray-600 mt-1">{sub}</p>}</div>;
 }
@@ -69,5 +70,43 @@ export function BarChart({ data }) {
           <strong className="chart-value">{inr(d.value)}</strong>
         </div>))}
     </div>
+  );
+}
+
+// Pura flow, iske baad ye: Profile se Suchna tak, fir Dashboard.
+export const FLOW_STEPS = [
+  ['/profile', 'Profile bharo', 'Fill profile'],
+  ['/farms', '1. Khet jodo', '1. Add farm'],
+  ['/crops', '2. Fasal jodo', '2. Add crop'],
+  ['/soil-weather', '3. Mitti aur Mausam dekho', '3. Soil and Weather'],
+  ['/spray', '4. Aaj Spray Karein?', '4. Spray Today?'],
+  ['/ai', '5. AI Photo Jaanch karo', '5. AI Photo Check'],
+  ['/activities', '6. Kaam-Kaj likho', '6. Activities'],
+  ['/harvest-sale', '7. Katai aur Bikri likho', '7. Harvest and Sale'],
+  ['/finance', '8. Hisaab-Kitaab dekho', '8. Finance'],
+  ['/wazan', '9. Wazan Hisaab karo', '9. Weight Calculation'],
+  ['/mandi-market', '10. Mandi bhav dekho', '10. Mandi prices'],
+  ['/calendar', '11. Fasal Calendar dekho', '11. Crop Calendar'],
+  ['/schemes', '12. Sarkari Yojana dekho', '12. Govt Schemes'],
+  ['/report', '13. Report PDF nikalo', '13. Report PDF'],
+  ['/notifications', '14. Suchna dekho', '14. Notifications'],
+  ['/dashboard', 'Dashboard par jayein', 'Go to Dashboard'],
+];
+export function FlowNext({ pathname }) {
+  const { lang } = useApp();
+  const i = FLOW_STEPS.findIndex(([to]) => to === pathname);
+  if (i < 0 || i === FLOW_STEPS.length - 1) return null;
+  const hi = lang !== 'en';
+  const prev = i > 0 ? FLOW_STEPS[i - 1] : null;
+  const next = FLOW_STEPS[i + 1];
+  const label = (step) => hi ? step[1] : step[2];
+  return (
+    <nav aria-label={hi ? 'Agla step' : 'Next step'} className="card flow-next">
+      <p className="flow-next-title">{hi ? 'Iske baad ye karo 👇' : 'Do this next 👇'}</p>
+      <div className="flow-next-row">
+        {prev && <Link className="btn btn-secondary flow-next-btn" to={prev[0]}>← {label(prev)}</Link>}
+        <Link className="btn flow-next-btn flow-next-main" to={next[0]}>{hi ? 'Agla step' : 'Next step'}: {label(next)} →</Link>
+      </div>
+    </nav>
   );
 }

@@ -383,3 +383,15 @@ describe('profile save ke baad agla step aur mausam button wajah', () => {
       expect(ai).toContain(k);
   });
 });
+
+import { FLOW_STEPS } from '../components/ui.jsx';
+describe('pura flow iske baad ye', () => {
+  it('Profile se Report tak sahi order, duplicate nahi, har step Hindi label', () => {
+    const paths = FLOW_STEPS.map(s => s[0]);
+    expect(paths).toEqual(['/profile','/farms','/crops','/soil-weather','/spray','/ai','/activities','/harvest-sale','/finance','/wazan','/mandi-market','/calendar','/schemes','/report','/notifications','/dashboard']);
+    expect(new Set(paths).size).toBe(paths.length);
+    for (const [, hi, en] of FLOW_STEPS) { expect(hi.length).toBeGreaterThan(3); expect(en.length).toBeGreaterThan(3); }
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    expect(app).toContain('<FlowNext pathname={location.pathname} />');
+  });
+});

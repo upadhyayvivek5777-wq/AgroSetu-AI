@@ -75,7 +75,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Bahut baar try ho gaya. 15 minute baad fir try karein. / Too many attempts, try after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 16, version: '2026-12-24.19', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 17, version: '2026-12-24.20', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -406,7 +406,6 @@ app.get('/api/finance/summary', auth, wrap(async (req, res) => res.json(await fi
 app.get('/api/reports/finance', auth, wrap(async (req, res) => {
   const data = await financeData(req);
   if (req.query.format === 'pdf') { res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', 'attachment; filename="agrosetu-finance-report.pdf"'); return res.send(financeReportPdf({ ...data, farmer: req.user.name })); }
-  if (req.query.format === 'csv') { res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', 'attachment; filename="agrosetu-finance-report.csv"'); return res.send(logic.financeReportCsv({ ...data, farmer: req.user.name })); }
   const crops = await db.find('CropCycle', req.user.role === 'admin' ? {} : { ownerId: req.user.id });
   res.json({ report: { generatedAt: new Date().toISOString(), farmer: req.user.name, ...data, crops: crops.map(c => ({ id: c.id, cropName: c.cropName, stage: c.stage, season: c.season, status: c.status })) } });
 }));
@@ -418,7 +417,6 @@ app.get('/api/reports/crop/:cropId', auth, wrap(async (req, res) => {
   const costs = logic.round2(expenses.reduce((s,x)=>s+Number(x.amount||0),0) + activities.reduce((s,x)=>s+Number(x.cost||0),0) + sales.reduce((s,x)=>s+Number(x.transportCost||0)+Number(x.deductions||0),0));
   const summary = { totalHarvestQuantity: logic.round2(harvests.reduce((s,x)=>s+Number(x.quantity||0),0)), totalSoldQuantity: logic.round2(sales.reduce((s,x)=>s+Number(x.quantity||0),0)), grossRevenue: gross, totalExpenses: costs, estimatedNetReturn: logic.round2(gross - costs) };
   summary.remainingQuantity = logic.round2(summary.totalHarvestQuantity - summary.totalSoldQuantity);
-  if (req.query.format === 'csv') { res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', `attachment; filename="agrosetu-crop-report-${crop.cropName}.csv"`); return res.send(logic.financeReportCsv({ summary: { ...summary, transportExpenses: 0, deductions: 0 }, harvests, sales, expenses, farmer: req.user.name, title: `AgroSetu AI Crop Report - ${crop.cropName}` })); }
   res.json({ report: { generatedAt: new Date().toISOString(), crop, summary, soil, activities, expenses, harvests, sales, diagnoses: diagnoses.map(d => ({ id: d.id, mode: d.mode, createdAt: d.createdAt })), nutrientDeficiency: logic.nutrientDeficiency(soil[0] || null) } });
 }));
 app.get('/api/dashboard', auth, wrap(async (req, res) => {

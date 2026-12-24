@@ -171,21 +171,14 @@ test('chat history saved, single message delete, clear all, ownership', async ()
 });
 
 // ---- Report ----
-test('finance report matches finance summary + CSV download', async () => {
+test('finance report matches finance summary + sirf PDF download, CSV nahi', async () => {
   const fin = await call('GET', '/api/finance/summary', null, tokA);
   const rep = await call('GET', '/api/reports/finance', null, tokA);
   assert.deepEqual(rep.json.report.summary, fin.json.summary);
   assert.equal(rep.json.report.summary.grossRevenue, 27600);
   assert.equal(rep.json.report.summary.estimatedNetReturn, 27600 - 3500 - 1000 - 600);
   const csv = await call('GET', '/api/reports/finance?format=csv', null, tokA);
-  assert.match(csv.headers.get('content-type'), /text\/csv/);
-  assert.match(csv.json.text, /Gross revenue \(INR\),27600/);
-  assert.match(csv.json.text, /Estimated net return \(INR\),22500/);
-  assert.ok(logic.financeReportCsv({ summary: rep.json.report.summary, farmer: 'X' }).startsWith('\uFEFF'), 'Excel ke liye BOM hona chahiye'); // fetch text() BOM hata deta hai, isliye function seedha check
-  assert.match(csv.json.text, /Kisan \/ Farmer,/);
-  assert.match(csv.json.text, /Vivaran \(Hindi\),Detail \(English\),Matra \/ Rakam \(Value\)/);
-  assert.match(csv.json.text, /Kul aamdani,Gross revenue \(INR\),27600/);
-  assert.ok(csv.json.text.includes('\r\n'), 'Excel rows CRLF se alag hon');
+  assert.ok(!String(csv.headers.get('content-type')).includes('text/csv'), 'CSV download nahi hona chahiye, sirf PDF');
   const pdfRes = await fetch(base + '/api/reports/finance?format=pdf', { headers: { Authorization: 'Bearer ' + tokA } });
   assert.equal(pdfRes.status, 200);
   assert.match(pdfRes.headers.get('content-type'), /application\/pdf/);
@@ -193,7 +186,7 @@ test('finance report matches finance summary + CSV download', async () => {
   const pdf = Buffer.from(await pdfRes.arrayBuffer());
   assert.ok(pdf.subarray(0, 5).toString() === '%PDF-', 'seedhi PDF file aani chahiye');
   const pdfText = pdf.toString('latin1');
-  for (const k of ['AgroSetu AI Finance Report', 'Kisan / Farmer:', 'IST', 'Vivaran / Detail', 'Matra / Rakam', 'Katai / Harvests', 'Bikri / Sales', 'Kharcha / Expenses', 'Anumanit shudh aamdani', 'Rs. 27,600', 'MediaBox [0 0 595.28 841.89]', '/Count 1']) assert.ok(pdfText.includes(k), 'PDF me missing: ' + k);
+  for (const k of ['AgroSetu AI Finance Report', 'Kisan / Farmer:', 'IST', 'Vivaran / Detail', 'Matra / Rakam', 'Katai / Harvests', 'Bikri / Sales', 'Kharcha / Expenses', 'Anumanit shudh aamdani', 'Rs. 27,600', 'Shudh aamdani / Net', 'Aamdani aur kharcha / Money chart', 'Smart Farming', 'MediaBox [0 0 595.28 841.89]', '/Count 1']) assert.ok(pdfText.includes(k), 'PDF me missing: ' + k);
 });
 test('crop report calculations + nutrient + ownership', async () => {
   const r = await call('GET', `/api/reports/crop/${cropId}`, null, tokA);
@@ -202,7 +195,7 @@ test('crop report calculations + nutrient + ownership', async () => {
   assert.ok(r.json.report.nutrientDeficiency.some(n => n.level === 'low'));
   assert.equal((await call('GET', `/api/reports/crop/${cropId}`, null, tokB)).status, 403);
   const csv = await call('GET', `/api/reports/crop/${cropId}?format=csv`, null, tokA);
-  assert.match(csv.json.text, /Crop Report/);
+  assert.ok(!String(csv.headers.get('content-type')).includes('text/csv'), 'crop report me bhi CSV nahi, sirf PDF/print');
 });
 
 // ---- Search/filter/sort + dashboard ----

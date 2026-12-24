@@ -156,14 +156,14 @@ export function Profile() {
   useEffect(() => { api.get('/profile').then(r => setForm(r.data.profile || {})).catch(e => setErr(errMsg(e))); }, []);
   if (!form) return <main><PageTitle>{t('profile')}</PageTitle>{err ? <ErrorBox msg={err} /> : <Loading />}</main>;
   const save = async (e) => { e.preventDefault(); setErr(''); setMsg('');
-    try { const r = await api.put('/profile', form); setForm(r.data.profile); if (r.data.profile.language) setLang(r.data.profile.language); setMsg('Profile saved / प्रोफ़ाइल सेव हो गई'); }
+    try { const r = await api.put('/profile', form); setForm(r.data.profile); if (r.data.profile.language) setLang(r.data.profile.language); setMsg('saved'); }
     catch (e2) { setErr(errMsg(e2)); } };
   const F = (id, label, key, type = 'text') => <Field id={id} label={label} type={type} value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />;
   return (
     <main className="max-w-2xl mx-auto">
       <div className="flex items-center gap-3 mb-2"><Avatar name={user?.name} size={56} /><div>
         <PageTitle sub={`${user?.email} · Role: ${user?.role}`}>{t('profile')} — {user?.name}</PageTitle></div></div>
-      <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">{msg}</p>}
+      <ErrorBox msg={err} />
       {(!form.mobile || !form.village) && <section className="card mt-3" style={{ background: '#fff8e1' }} aria-label="Profile complete karein">
         <h2 className="font-bold">📝 {lang === 'hi' ? 'Profile baad me pura karein' : 'Complete your profile later'}</h2>
         <p className="text-sm mt-1">{lang === 'hi' ? 'Mobile, gaon, rajya aur jila abhi bhar sakte hain, ya baad me bhi chalega. Koi jaldi nahi hai.' : 'You can fill mobile, village, state and district now, or later. No hurry.'}</p>
@@ -180,6 +180,14 @@ export function Profile() {
         </Select>
         <div className="flex items-end"><button className="btn w-full" type="submit">{t('save')} Profile</button></div>
       </form>
+      {msg === 'saved' && <section className="card success-box mt-3" role="status" aria-label="Profile save ho gaya, agla step">
+        <h2 className="font-bold text-lg">✅ {lang === 'hi' ? 'Profile save ho gaya!' : 'Profile saved!'}</h2>
+        <p className="text-sm mt-1">{lang === 'hi' ? 'Ab agla step: pehle apna khet jodo, fir fasal aur mausam sab chalega. Koi taklif nahi, ek-ek step hai.' : 'Next step: add your farm first, then crop and weather will work. One step at a time.'}</p>
+        <div className="flex gap-2 mt-3 flex-wrap">
+          <Link className="btn" to="/farms">{lang === 'hi' ? '1. Khet jodo →' : '1. Add farm →'}</Link>
+          <Link className="btn btn-secondary" to="/dashboard">{lang === 'hi' ? 'Dashboard par jayein' : 'Go to Dashboard'}</Link>
+        </div>
+      </section>}
       <section className="card mt-4" style={{ borderColor: '#f3b8b8' }}>
         <h2 className="font-bold" style={{ color: '#b3261e' }}>⚠️ Delete Account / Account Delete Karein</h2>
         <p className="text-sm mt-1">Account delete karne se aapke saare farm, crop, hisaab aur record hamesha ke liye delete ho jayenge. Ye wapas nahi aayega.</p>

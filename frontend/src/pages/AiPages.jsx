@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
+import { Link } from 'react-router-dom';
 import { PageTitle, Loading, ErrorBox, Empty, Field, Select, ConfirmDialog } from '../components/ui.jsx';
 
 export function SoilWeather() {
@@ -9,7 +10,9 @@ export function SoilWeather() {
   const [form, setForm] = useState({ fieldId: '', cropId: '', ph: '', moisture: '', nitrogen: '', phosphorus: '', potassium: '', temperature: '', soilType: '' });
   const [farmId, setFarmId] = useState('');
   const load = useCallback(() => Promise.all([api.get('/fields'), api.get('/crops'), api.get('/farms'), api.get('/soil')])
-    .then(([a, b, c, d]) => { setFields(a.data.items); setCrops(b.data.items); setFarms(c.data.items); setSoil(d.data.items); }).catch(e => setErr(errMsg(e))), []);
+    .then(([a, b, c, d]) => { setFields(a.data.items); setCrops(b.data.items); setFarms(c.data.items); setSoil(d.data.items);
+      const first = c.data.items.find(f => f.latitude && f.longitude) || c.data.items[0];
+      if (first) setFarmId(prev => prev || first.id); }).catch(e => setErr(errMsg(e))), []);
   useEffect(() => { load(); }, [load]);
   const addSoil = async (e) => { e.preventDefault(); setErr('');
     try { await api.post('/soil', form); load(); } catch (e2) { setErr(errMsg(e2)); } };
@@ -28,6 +31,9 @@ export function SoilWeather() {
           </Select>
           <div className="flex items-end"><button className="btn w-full" type="button" disabled={!farmId} onClick={getWeather}>Asli mausam dekhein / Get live weather</button></div>
         </div>
+        {farms.length === 0 && <p className="text-sm mt-2" role="status">Pehle khet jodo, fir mausam chalega. <Link className="underline font-bold" to="/farms">1. Khet jodo →</Link></p>}
+        {farms.length > 0 && !farmId && <p className="text-sm mt-2" role="status">Upar khet chunein, fir Asli mausam wala button chalega.</p>}
+        {farmId && farms.find(f => f.id === farmId) && !(farms.find(f => f.id === farmId).latitude && farms.find(f => f.id === farmId).longitude) && <p className="text-sm mt-2" role="status">Is khet ki location nahi hai. Khet page par 📍 Meri location lo dabao, fir asli mausam aayega. <Link className="underline font-bold" to="/farms">Khet page kholo →</Link></p>}
         <ErrorBox msg={wErr} />
         {weather && <div className="mt-3">
           <p className="text-lg">🌡️ {weather.temperature}°C · 💧 Humidity {weather.humidity}% · 🌧️ Rain {weather.rainfall} mm · 💨 Wind {weather.windSpeed} km/h</p>

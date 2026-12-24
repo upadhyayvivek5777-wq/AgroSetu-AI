@@ -371,3 +371,15 @@ describe('menu kisan flow step by step order me hai', () => {
     for (const k of ['DEMO bhav — asli bhav nahi', 'LIVE bhav — Agmarknet', 'jila ka bhav', 'cropHi', 'Kam se kam']) expect(other).toContain(k);
   });
 });
+
+describe('profile save ke baad agla step aur mausam button wajah', () => {
+  it('save par bada message, khet jodo button, mausam auto farm aur hint', () => {
+    const other = fs.readFileSync(path.join(src, 'pages/OtherPages.jsx'), 'utf8');
+    for (const k of ['Profile save ho gaya!', '1. Khet jodo', 'to="/farms"', 'Dashboard par jayein', "setMsg('saved')"])
+      expect(other).toContain(k);
+    const ai = fs.readFileSync(path.join(src, 'pages/AiPages.jsx'), 'utf8');
+    for (const k of ['Pehle khet jodo, fir mausam chalega', 'Upar khet chunein', 'Is khet ki location nahi hai',
+      'c.data.items.find(f => f.latitude && f.longitude)'])
+      expect(ai).toContain(k);
+  });
+});

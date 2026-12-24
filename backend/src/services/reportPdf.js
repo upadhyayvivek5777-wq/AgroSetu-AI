@@ -214,7 +214,8 @@ function financeReportPdf({ summary = {}, harvests = [], sales = [], expenses = 
   // layout hisaab me pehle se rakha hai, isliye kuch chipkega nahi.
   rect(M, M, W, L.footerH, GREEN);
   text(M + 12, M + L.footerH / 2 - 3.5, 'AgroSetu AI - Ye hisaab app me likhe record par hai.', 9.5, true, '1 1 1');
-  text(M + W - 12, M + L.footerH / 2 - 3.5, 'Ek page A4 report', 9.5, false, '0.88 0.96 0.9', 'right');
+  const reportId = 'AS-' + new Date(generatedAt).toISOString().slice(0, 10).replace(/-/g, '');
+  text(M + W - 12, M + L.footerH / 2 - 3.5, `Report ${reportId}  |  Page 1 of 1`, 9.5, false, '0.88 0.96 0.9', 'right');
 
   const stream = ops.join('\n');
   const objects = [
@@ -231,7 +232,7 @@ function financeReportPdf({ summary = {}, harvests = [], sales = [], expenses = 
   const xref = Buffer.byteLength(pdf);
   pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   offsets.forEach((o) => { pdf += String(o).padStart(10, '0') + ' 00000 n \n'; });
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info << /Title (AgroSetu AI Finance Report) /Author (AgroSetu AI) /Creator (AgroSetu AI) >> >>\nstartxref\n${xref}\n%%EOF`;
   return Buffer.from(pdf, 'latin1');
 }
 

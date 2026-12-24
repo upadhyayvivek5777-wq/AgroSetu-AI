@@ -2,7 +2,7 @@
 
 ### Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-24.25` · **Tests:** Backend **80/80** + Frontend **34/34** pass · **Build:** pass
+**Version:** `2026-12-24.26` · **Tests:** Backend **80/80** + Frontend **35/35** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -84,7 +84,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-24.25 | apiVersion: 19
+   Version: 2026-12-24.26 | apiVersion: 19
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`
@@ -128,14 +128,23 @@ Demo data par UI me **DEMO** saaf likha aata hai.
 ## 🧪 Test — sach me chalaye gaye
 
 ```bash
-cd backend && npm test        # 78/78 pass
-cd frontend && npm test       # 31/31 pass
+cd backend && npm test        # 80/80 pass
+cd frontend && npm test       # 35/35 pass
 cd frontend && npm run build  # build pass
 ```
 
 Test me ye sab check hota hai: login/register, dusre kisan ka data block (403), katai se zyada bikri rok,
 wazan hisaab ka 1112.6 kg wala example, rajya-jila sahi jodi, spray ka faisla, language box,
 location button, delete account ki suraksha, aur har page par saaf Hindi/English label.
+
+---
+
+## ✅ Quality check (har release se pehle)
+
+1. Backend test — login, ownership (dusre ka data block), oversell rok, wazan, spray, mandi DEMO/LIVE label.
+2. Frontend test — menu flow order, Hindi/English label, language box, PDF-only report, koi duplicate element nahi.
+3. Build pass + live check — backend health, demo login, register, dashboard, mandi, ek page A4 PDF download.
+4. Sach wala label — DEMO data par DEMO, asli mausam par hi LIVE. Jhootha live kabhi nahi.
 
 ---
 
@@ -194,7 +203,7 @@ AgroSetu-AI/
 │   │   ├── seed.js          # demo data + demo login
 │   │   ├── models/          # 20 Mongoose models
 │   │   └── services/        # hisaab, mausam, AI, Google login jaanch
-│   └── tests/               # 78 backend test
+│   └── tests/               # 80 backend test
 ├── frontend/
 │   └── src/
 │       ├── App.jsx          # shell, menu, Hindi/English, routes

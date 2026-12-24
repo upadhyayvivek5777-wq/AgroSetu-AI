@@ -28,10 +28,10 @@ export default function App() {
     ...(user.role === 'admin' ? [['/admin', t('admin')]] : []),
   ] : [['/schemes', t('schemes')], ['/login', t('login')], ['/register', t('register')]];
   return (
-    <div className="min-h-screen flex flex-col">
-      <header style={{ background: '#1c3d10' }} className="text-white sticky top-0 z-10 shadow">
+    <div className="app-shell min-h-screen flex flex-col">
+      <header className="app-header text-white sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-3 py-2 flex items-center gap-3 flex-wrap">
-          <Link to="/" className="font-extrabold text-lg text-white" style={{ textDecoration: 'none' }}>🌱 AgroSetu AI</Link>
+          <Link to="/" className="app-brand" style={{ textDecoration: 'none' }}>🌱 AgroSetu AI</Link>
           <div className="ml-auto flex items-center gap-2">
             <label htmlFor="lang-toggle" className="text-sm">भाषा/Language</label>
             <select id="lang-toggle" aria-label="भाषा चुनें / Choose language" className="input lang-select" value={lang === 'en' ? 'en' : 'hi'} onChange={e => setLang(e.target.value)}>
@@ -45,7 +45,7 @@ export default function App() {
           {links.map(([to, label, step]) => <NavLink key={to} to={to} className={({ isActive }) => 'navlink' + (isActive ? ' active' : '')}>{step ? `${step}. ${label}` : label}</NavLink>)}
         </nav>
       </header>
-      <div className="max-w-6xl mx-auto w-full px-3 py-4 flex-1">
+      <div className="app-main max-w-6xl mx-auto w-full px-3 py-4 flex-1">
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
@@ -74,8 +74,8 @@ export default function App() {
         </Routes>
         {user && <FlowNext pathname={location.pathname} />}
       </div>
-      <footer style={{ background: '#1c3d10' }} className="text-white text-sm">
-        <div className="max-w-6xl mx-auto px-3 py-3">AgroSetu AI — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par Demo saaf likha hai</div>
+      <footer className="app-footer text-white text-sm">
+        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-24.26 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
       </footer>
     </div>
   );

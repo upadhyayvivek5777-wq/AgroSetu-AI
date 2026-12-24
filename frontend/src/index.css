@@ -200,3 +200,44 @@ a.card:hover { box-shadow: 0 4px 14px rgba(28,61,16,.14); }
 .flow-next-btn { flex:1 1 220px; min-height:60px; font-size:1.1rem; }
 .flow-next-main { flex:2 1 300px; }
 @media print { .flow-next { display:none !important; } }
+
+/* ===== Professional industry polish (2026-12-24.26) =====
+   Ek hi design system: rang, spacing, heading, button, card, table.
+   Kisan ke liye bade akshar/button waisa hi rakha hai. */
+:root { --brand-900:#14300b; --brand-800:#1c3d10; --brand-700:#2f641a; --brand-600:#3d7f21;
+  --brand-100:#e8f2dc; --brand-50:#f6f9f1; --ink:#1c2b16; --muted:#5b6b52; --line:#dce8cf;
+  --accent:#f2b705; --shadow-sm:0 1px 3px rgba(20,48,11,.08); --shadow-md:0 8px 24px rgba(20,48,11,.12);
+  --radius:14px; }
+html { scroll-behavior:smooth; }
+body { background:linear-gradient(180deg,#eef6e3 0,#f6f9f1 220px,#f6f9f1 100%); line-height:1.55;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+::selection { background:#ffe58a; color:var(--brand-900); }
+h1,h2,h3 { letter-spacing:-.015em; color:var(--brand-900); }
+.app-header { background:linear-gradient(90deg,var(--brand-900),var(--brand-800) 55%,var(--brand-700));
+  box-shadow:0 6px 20px rgba(20,48,11,.28); border-bottom:3px solid var(--accent); }
+.app-brand { display:inline-flex; align-items:center; gap:.45rem; font-size:1.22rem; font-weight:900;
+  color:#fff; text-decoration:none; letter-spacing:-.02em; padding:.25rem 0; }
+.app-brand:hover { color:#ffe58a; }
+.app-main { padding-top:1.35rem; padding-bottom:2rem; }
+.app-footer { background:linear-gradient(90deg,var(--brand-900),var(--brand-800)); border-top:3px solid var(--accent); }
+.navlink { border-radius:999px; padding:.48rem .8rem; font-size:.95rem; transition:background .15s ease,color .15s ease; }
+.navlink:hover { background:rgba(255,255,255,.16); }
+.navlink.active { background:var(--accent); color:var(--brand-900); box-shadow:var(--shadow-sm); }
+header nav { scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.45) transparent; padding-top:.15rem; }
+.card { border-radius:var(--radius); border-color:var(--line); box-shadow:var(--shadow-sm); padding:1.15rem; }
+a.card:hover { box-shadow:var(--shadow-md); }
+.btn { border-radius:10px; font-weight:750; letter-spacing:.01em; box-shadow:0 3px 10px rgba(47,100,26,.22);
+  transition:background .15s ease,transform .1s ease,box-shadow .15s ease; }
+.btn:hover { transform:translateY(-1px); box-shadow:0 6px 16px rgba(47,100,26,.28); }
+.btn:active { transform:translateY(0); }
+.btn-secondary { box-shadow:none; }
+.input { border-radius:10px; transition:border-color .15s ease,box-shadow .15s ease; }
+.input:focus { outline:none; border-color:var(--brand-600); box-shadow:0 0 0 3px rgba(242,183,5,.45); }
+.label { color:var(--brand-900); }
+.badge { letter-spacing:.02em; }
+.table th { color:var(--brand-900); background:var(--brand-50); }
+.table tbody tr:nth-child(even) td { background:#fbfdf8; }
+.table tbody tr:hover td { background:var(--brand-100); }
+.report-table tbody tr:hover td { background:inherit; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; scroll-behavior:auto !important; } }
+@media print { .app-header,.app-footer { display:none !important; } body { background:#fff; } }

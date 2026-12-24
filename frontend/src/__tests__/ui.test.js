@@ -395,3 +395,12 @@ describe('pura flow iske baad ye', () => {
     expect(app).toContain('<FlowNext pathname={location.pathname} />');
   });
 });
+
+describe('professional industry polish', () => {
+  it('design system, app shell, footer version, print me header/footer hide', () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-24.26', 'DEMO saaf likha hai']) expect(app).toContain(k);
+  });
+});

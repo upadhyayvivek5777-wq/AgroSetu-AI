@@ -34,11 +34,13 @@ export function Dashboard() {
     ['⚖️', 'Wazan Hisaab', 'Bori ka wazan aur paisa jodein', '/wazan'],
     ['📅', 'Fasal Calendar', 'Buwai se katai tak ka samay dekhein', '/calendar'],
     ['🏛️', 'Sarkari Yojana', 'Kisan yojana aur kagaz dekhein', '/schemes'],
+    ['💨', 'Aaj Spray Karein ya Nahi?', 'Mausam dekh kar dawa ka faisla', '/spray'],
   ] : [
     ['📸', 'Photo Check', 'Check crop disease from a photo', '/ai'],
     ['⚖️', 'Weight Account', 'Add bag weight and money', '/wazan'],
     ['📅', 'Crop Calendar', 'See sowing to harvest time', '/calendar'],
     ['🏛️', 'Govt Schemes', 'See farmer schemes and papers', '/schemes'],
+    ['💨', 'Spray Today or Not?', 'Weather-based spray decision', '/spray'],
   ];
   const summary = lang === 'hi' ? [
     ['🌾', 'Mere khet', data.counts.farms, '/farms'],

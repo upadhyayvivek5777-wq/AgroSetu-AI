@@ -6,7 +6,7 @@ import { SoilWeather, AiPage } from './pages/AiPages.jsx';
 import { Activities, HarvestSale, Finance } from './pages/FinancePages.jsx';
 import { MandiMarket, Schemes, Notifications, Profile, History, Admin } from './pages/OtherPages.jsx';
 import { Report } from './pages/ReportPage.jsx';
-import { WazanHisaab, FasalCalendar } from './pages/ToolsPages.jsx';
+import { WazanHisaab, FasalCalendar, SprayAdvice } from './pages/ToolsPages.jsx';
 import { Avatar } from './components/ui.jsx';
 import api from './api.js';
 
@@ -18,7 +18,7 @@ export default function App() {
   const links = user ? [
     ['/dashboard', t('dashboard')], ['/farms', t('farms')], ['/crops', t('crops')], ['/soil-weather', t('soilWeather')],
     ['/ai', t('ai')], ['/activities', t('activities')], ['/harvest-sale', t('harvest')], ['/finance', t('finance')],
-    ['/mandi-market', t('mandi')], ['/wazan', t('wazan')], ['/calendar', t('calendar')], ['/report', t('report')], ['/schemes', t('schemes')], ['/notifications', t('notifications')], ['/profile', t('profile')],
+    ['/mandi-market', t('mandi')], ['/wazan', t('wazan')], ['/calendar', t('calendar')], ['/spray', t('spray')], ['/report', t('report')], ['/schemes', t('schemes')], ['/notifications', t('notifications')], ['/profile', t('profile')],
     ...(user.role === 'admin' ? [['/admin', t('admin')]] : []),
   ] : [['/schemes', t('schemes')], ['/login', t('login')], ['/register', t('register')]];
   return (
@@ -58,6 +58,7 @@ export default function App() {
           <Route path="/report" element={<Protected><Report /></Protected>} />
           <Route path="/wazan" element={<Protected><WazanHisaab /></Protected>} />
           <Route path="/calendar" element={<Protected><FasalCalendar /></Protected>} />
+          <Route path="/spray" element={<Protected><SprayAdvice /></Protected>} />
           <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
           <Route path="/history/:cropId" element={<Protected><History /></Protected>} />

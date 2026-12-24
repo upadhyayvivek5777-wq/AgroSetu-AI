@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 10', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 11', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -236,6 +236,24 @@ describe('farmer-first dashboard attraction', () => {
     expect(dash).not.toContain('e.g.');
     const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
     for (const k of ['.dashboard-hero','.dashboard-weather','.dashboard-actions','.dashboard-action','min-height:104px','@media (min-width:760px)'])
+      expect(css).toContain(k);
+  });
+});
+
+describe('aaj spray karein ya nahi', () => {
+  it('spray page bada faisla, wajah, sahi samay, safety, demo teen din', () => {
+    const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
+    for (const k of ['SprayAdvice', 'Aaj Spray Karein ya Nahi?', 'spray-decision', 'spray-yes', 'spray-no',
+      "api.get('/spray-advice'", "api.post('/spray-advice/check'", 'Sahi samay', 'Suraksha',
+      'sahi-din', 'baarish', 'tez-hawa', 'Demo mausam hai', 'Kyu? Wajah samjhein'])
+      expect(tools).toContain(k);
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    expect(app).toContain('path="/spray"'); expect(app).toContain("t('spray')");
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    expect(farm).toContain('Aaj Spray Karein ya Nahi?');
+    expect(farm.split("'/spray'").length - 1).toBe(2);
+    const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
+    for (const k of ['.spray-decision', '.spray-yes', '.spray-no', '.spray-weather-grid', '.spray-demo-buttons'])
       expect(css).toContain(k);
   });
 });

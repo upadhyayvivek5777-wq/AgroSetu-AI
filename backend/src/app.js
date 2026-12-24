@@ -74,7 +74,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 10, version: '2026-12-24.6', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 11, version: '2026-12-24.7', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -293,6 +293,32 @@ app.get('/api/weather', auth, wrap(async (req, res) => {
   } catch (e) {
     res.status(502).json({ error: 'Weather data is currently unavailable from Open-Meteo. Please try again later. No fake weather is shown.', detail: e.message });
   }
+}));
+
+// ---------- Aaj Spray Karein ya Nahi? ----------
+app.get('/api/spray-advice', auth, wrap(async (req, res) => {
+  let farm = null;
+  if (req.query.farmId) farm = await owned(req, 'Farm', req.query.farmId);
+  else farm = (await db.find('Farm', { ownerId: req.user.id })).find(f => f.latitude != null && f.longitude != null) || null;
+  if (farm && farm.latitude != null && farm.longitude != null) {
+    try {
+      const w = await ext.fetchWeather(Number(farm.latitude), Number(farm.longitude));
+      return res.json({ advice: logic.sprayAdvice(w), farmName: farm.name, live: true });
+    } catch (e) {
+      const demo = { ...logic.DEMO_SPRAY_SCENARIOS['sahi-din'], source: 'Demo mausam — asli mausam abhi nahi mila, ye demo hai (demo)' };
+      return res.json({ advice: logic.sprayAdvice(demo), farmName: farm.name, live: false });
+    }
+  }
+  const demo = { ...logic.DEMO_SPRAY_SCENARIOS['sahi-din'], source: 'Demo mausam — khet ki location nahi di, ye demo hai (demo)' };
+  res.json({ advice: logic.sprayAdvice(demo), farmName: null, live: false });
+}));
+app.post('/api/spray-advice/check', auth, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.scenario && logic.DEMO_SPRAY_SCENARIOS[b.scenario]) {
+    return res.json({ advice: logic.sprayAdvice(logic.DEMO_SPRAY_SCENARIOS[b.scenario]), live: false, scenario: b.scenario });
+  }
+  const w = { temperature: b.temperature, humidity: b.humidity, windSpeed: b.windSpeed, rainfall: b.rainfall, forecastRain: b.forecastRain, isDemo: true, source: 'Aapke diye mausam par salah (demo)' };
+  res.json({ advice: logic.sprayAdvice(w, { hourIST: b.hourIST }), live: false });
 }));
 
 // ---------- AI: image analysis + chat + recommendations ----------

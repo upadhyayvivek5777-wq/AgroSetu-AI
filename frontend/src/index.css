@@ -93,3 +93,20 @@ a.card:hover { box-shadow: 0 4px 14px rgba(28,61,16,.14); }
   .dashboard-action-icon { width:56px; height:56px; font-size:1.9rem; }
   .dashboard-action strong { font-size:1.2rem; }
 }
+.spray-decision { margin-top:1rem; padding:1.4rem; border-radius:1.4rem; text-align:center; border:3px solid; }
+.spray-yes { background:#eef7e2; border-color:#7fb84d; color:#173d0d; }
+.spray-no { background:#fdecec; border-color:#e08a8a; color:#5c1616; }
+.spray-decision-icon { font-size:3rem; line-height:1; }
+.spray-decision h2 { font-size:2rem; font-weight:800; line-height:1.2; margin:.4rem 0; }
+.spray-best-time { font-size:1.15rem; }
+.spray-source { margin-top:.6rem; font-size:.98rem; }
+.spray-weather-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:.85rem; }
+.spray-weather-grid div { display:grid; gap:.15rem; padding:1rem; border-radius:1.1rem; background:#f7fbf2; border:1px solid #dce8cf; text-align:center; }
+.spray-weather-grid span { font-size:1.8rem; }
+.spray-weather-grid strong { font-size:1.5rem; }
+.spray-weather-grid small { font-weight:700; color:#5b6b52; }
+.spray-reasons { display:grid; gap:.6rem; font-size:1.05rem; line-height:1.55; padding-left:1.2rem; list-style:disc; }
+.spray-safety { background:#fffbe8; }
+.spray-demo-buttons { display:grid; gap:.7rem; grid-template-columns:1fr; }
+.spray-demo-buttons .btn { min-height:56px; font-size:1.05rem; }
+@media (min-width:760px) { .spray-weather-grid { grid-template-columns:repeat(4,1fr); } .spray-demo-buttons { grid-template-columns:repeat(3,1fr); } .spray-decision h2 { font-size:2.6rem; } }

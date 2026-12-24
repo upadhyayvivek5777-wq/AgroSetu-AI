@@ -24,7 +24,7 @@ export function actionName(url = '') {
     ['/dashboard', 'Dashboard'], ['/finance/summary', 'Paisa hisaab'], ['/profile', 'Profile'],
     ['/notifications', 'Suchna (notifications)'], ['/weather', 'Mausam'], ['/mandi', 'Mandi'],
     ['/marketplace', 'Bazaar (marketplace)'], ['/schemes', 'Sarkari yojana'], ['/wazan', 'Wazan Hisaab'],
-    ['/crop-calendar', 'Fasal Calendar'], ['/farms', 'Khet'], ['/fields', 'Plot'], ['/crops', 'Fasal'],
+    ['/crop-calendar', 'Fasal Calendar'], ['/spray-advice', 'Spray salah'], ['/farms', 'Khet'], ['/fields', 'Plot'], ['/crops', 'Fasal'],
     ['/soil', 'Mitti'], ['/activities', 'Kaam-kaaj'], ['/expenses', 'Kharch'], ['/harvests', 'Katai'],
     ['/sales', 'Bikri'], ['/recommendations', 'Salah'], ['/ai/chat', 'AI chat'], ['/ai/analyze-image', 'Photo jaanch'],
     ['/ai/diagnoses', 'Photo jaanch'], ['/reports', 'Report'], ['/history', 'Fasal history'],
@@ -58,7 +58,7 @@ api.interceptors.response.use(
 // Backend version sirf jankari ke liye hai. Warning tabhi dikhegi jab
 // backend 3 baar try karne par bhi bilkul na mile. Backend chal raha ho
 // (chahe purana version ho) to galat "purana ya band" warning nahi aayegi.
-export const REQUIRED_API_VERSION = 10;
+export const REQUIRED_API_VERSION = 11;
 export const OLD_BACKEND_MSG = 'Backend band hai. Pehle backend terminal chalao, fir page dobara kholo.';
 export const errMsg = (e) => {
   const status = e?.response?.status;

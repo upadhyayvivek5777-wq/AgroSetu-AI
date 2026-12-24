@@ -160,3 +160,85 @@ export function FasalCalendar() {
     </main>
   );
 }
+
+// --- Aaj Spray Karein ya Nahi? Mausam dekh kar bada faisla ---
+export function SprayAdvice() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [farms, setFarms] = useState([]); const [farmId, setFarmId] = useState('');
+  const [advice, setAdvice] = useState(null); const [live, setLive] = useState(false);
+  const [farmName, setFarmName] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const load = useCallback(async (id) => {
+    setBusy(true); setErr('');
+    try {
+      const r = await api.get('/spray-advice', { params: id ? { farmId: id } : {} });
+      setAdvice(r.data.advice); setLive(!!r.data.live); setFarmName(r.data.farmName || '');
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  }, []);
+  useEffect(() => {
+    api.get('/farms').then(r => setFarms(r.data.items || [])).catch(() => {});
+    load('');
+  }, [load]);
+  const demo = async (scenario) => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/spray-advice/check', { scenario }); setAdvice(r.data.advice); setLive(false); setFarmName(''); }
+    catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+  const w = advice?.weather || {};
+  return (
+    <main className="spray-page">
+      <PageTitle sub={hi ? 'Mausam dekh kar bada faisla: aaj dawa spray karein ya ruk jayein. Paisa aur fasal dono bachega.' : 'Weather-based decision: spray today or wait. Saves money and crop.'}>
+        {hi ? '💨 Aaj Spray Karein ya Nahi?' : '💨 Spray Today or Not?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Select id="spray-farm" label={hi ? 'Khet chunein' : 'Select farm'} value={farmId}
+          onChange={e => { setFarmId(e.target.value); load(e.target.value); }}>
+          <option value="">{hi ? 'Mera pehla location wala khet' : 'My first farm with location'}</option>
+          {farms.map(f => <option key={f.id} value={f.id}>{f.name}{f.district ? ` — ${f.district}` : ''}</option>)}
+        </Select>
+        <div className="flex items-end"><button className="btn w-full" type="button" disabled={busy} onClick={() => load(farmId)}>
+          {busy ? (hi ? 'Mausam dekh rahe hain…' : 'Checking weather…') : (hi ? '🔄 Aaj ka mausam fir dekhein' : '🔄 Check today’s weather again')}
+        </button></div>
+      </div>
+      {!advice ? <div className="mt-4"><Loading /></div> : (
+        <>
+          <section className={'spray-decision ' + (advice.canSpray ? 'spray-yes' : 'spray-no')} aria-label={hi ? 'Spray ka faisla' : 'Spray decision'}>
+            <p className="spray-decision-icon" aria-hidden="true">{advice.canSpray ? '✅' : '✋'}</p>
+            <h2>{hi ? advice.title : advice.titleEn}</h2>
+            <p className="spray-best-time">🕐 {hi ? 'Sahi samay: ' : 'Best time: '}<strong>{hi ? advice.bestTime : advice.bestTimeEn}</strong></p>
+            <p className="spray-source">
+              {live ? (hi ? `Asli mausam (live)${farmName ? ' — ' + farmName : ''}` : `Live weather${farmName ? ' — ' + farmName : ''}`)
+                : (hi ? 'Demo mausam hai — khet ki location doge to asli mausam par salah milegi.' : 'Demo weather — add farm location for live-weather advice.')}
+              {advice.isDemo && <span className="badge badge-demo ml-2">DEMO</span>}
+            </p>
+          </section>
+          <section className="card mt-4" aria-label={hi ? 'Aaj ka mausam' : 'Today weather'}>
+            <h2 className="font-bold mb-2">{hi ? '🌦️ Aaj ka mausam' : '🌦️ Today’s weather'}</h2>
+            <div className="spray-weather-grid">
+              <div><span>🌡️</span><strong>{w.temperature != null ? Math.round(w.temperature) + '°C' : '-'}</strong><small>{hi ? 'Tapman' : 'Temperature'}</small></div>
+              <div><span>💨</span><strong>{w.windSpeed != null ? Math.round(w.windSpeed) + ' km/h' : '-'}</strong><small>{hi ? 'Hawa' : 'Wind'}</small></div>
+              <div><span>🌧️</span><strong>{w.forecastRain ?? 0} mm</strong><small>{hi ? 'Baarish ka andaz' : 'Rain expected'}</small></div>
+              <div><span>💧</span><strong>{w.humidity != null ? Math.round(w.humidity) + '%' : '-'}</strong><small>{hi ? 'Nami' : 'Humidity'}</small></div>
+            </div>
+          </section>
+          <section className="card mt-4">
+            <h2 className="font-bold mb-2">{hi ? '🤔 Kyu? Wajah samjhein' : '🤔 Why? Understand the reason'}</h2>
+            <ul className="spray-reasons">{(hi ? advice.reasons : advice.reasonsEn).map((r, i) => <li key={i}>{r}</li>)}</ul>
+          </section>
+          <section className="card mt-4 spray-safety">
+            <h2 className="font-bold mb-2">{hi ? '🛡️ Suraksha — ye zarur karein' : '🛡️ Safety — must do'}</h2>
+            <ul className="spray-reasons">{(hi ? advice.safety : advice.safetyEn).map((r, i) => <li key={i}>{r}</li>)}</ul>
+            <p className="text-sm text-gray-600 mt-2">{advice.note}</p>
+          </section>
+        </>)}
+      <section className="card mt-4">
+        <h2 className="font-bold mb-2">{hi ? '🎬 Demo me dikhayein — teen din ka example' : '🎬 Demo examples — three kinds of days'}</h2>
+        <div className="spray-demo-buttons">
+          <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => demo('sahi-din')}>☀️ {hi ? 'Sahi din (demo)' : 'Good day (demo)'}</button>
+          <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => demo('baarish')}>🌧️ {hi ? 'Baarish wala din (demo)' : 'Rainy day (demo)'}</button>
+          <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => demo('tez-hawa')}>💨 {hi ? 'Tez hawa wala din (demo)' : 'Windy day (demo)'}</button>
+        </div>
+      </section>
+    </main>
+  );
+}

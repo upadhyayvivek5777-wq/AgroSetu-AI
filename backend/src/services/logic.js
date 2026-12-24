@@ -208,3 +208,66 @@ module.exports.parseWeights = parseWeights;
 module.exports.wazanHisaab = wazanHisaab;
 module.exports.cropCalendar = cropCalendar;
 module.exports.CROP_STAGES = CROP_STAGES;
+
+// --- Aaj Spray Karein ya Nahi? Mausam dekh kar simple salah ---
+// Hawa, baarish aur garmi dekh kar faisla. Koi exact chemical dose nahi.
+function sprayAdvice(weather, options = {}) {
+  const w = weather || {};
+  const num = (v, d) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? d : Number(v));
+  const temperature = num(w.temperature, null);
+  const humidity = num(w.humidity, null);
+  const windSpeed = num(w.windSpeed, null);
+  const rainfall = num(w.rainfall, 0);
+  const forecastRain = num(w.forecastRain ?? (w.forecast && w.forecast[0] ? w.forecast[0].rainfall : null), 0);
+  const hour = num(options.hourIST, Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date())));
+  const reasons = []; const reasonsEn = []; let stop = false; let caution = false;
+  const add = (hi, en, level) => { reasons.push(hi); reasonsEn.push(en); if (level === 'stop') stop = true; if (level === 'caution') caution = true; };
+  if (rainfall > 0.2) add(`Abhi baarish ho rahi hai (${rainfall} mm). Dawa dhul jayegi, paisa barbaad hoga.`, `It is raining now (${rainfall} mm). Spray will wash off.`, 'stop');
+  else if (forecastRain >= 2) add(`Aaj baarish ka andaz hai (${forecastRain} mm). Spray ruk jayein, baarish ke baad karein.`, `Rain is expected today (${forecastRain} mm). Wait until after the rain.`, 'stop');
+  else add('Baarish ka khatra kam hai, dawa patto par tikegi.', 'Rain risk is low, spray will stay on leaves.', 'ok');
+  if (windSpeed !== null && windSpeed > 15) add(`Hawa tez hai (${Math.round(windSpeed)} km/h). Dawa ud kar dusre khet me jayegi aur aap par bhi pad sakti hai.`, `Wind is strong (${Math.round(windSpeed)} km/h). Spray will drift away.`, 'stop');
+  else if (windSpeed !== null && windSpeed > 10) add(`Hawa thodi tez hai (${Math.round(windSpeed)} km/h). Hawa ki disha dekh kar, neeche se spray karein.`, `Wind is a little strong (${Math.round(windSpeed)} km/h). Spray low, with the wind direction.`, 'caution');
+  else if (windSpeed !== null) add(`Hawa halki hai (${Math.round(windSpeed)} km/h), spray sahi jagah padega.`, `Wind is light (${Math.round(windSpeed)} km/h), spray will land correctly.`, 'ok');
+  if (temperature !== null && temperature >= 35) add(`Garmi zyada hai (${Math.round(temperature)}°C). Dopahar me spray se patte jal sakte hain.`, `It is very hot (${Math.round(temperature)}°C). Midday spray can burn leaves.`, 'stop');
+  else if (temperature !== null && temperature >= 32) add(`Garmi hai (${Math.round(temperature)}°C). Subah jaldi ya shaam ko spray karein, dopahar me nahi.`, `It is hot (${Math.round(temperature)}°C). Spray early morning or evening, not at noon.`, 'caution');
+  else if (temperature !== null) add(`Tapman sahi hai (${Math.round(temperature)}°C).`, `Temperature is fine (${Math.round(temperature)}°C).`, 'ok');
+  if (humidity !== null && humidity < 40) add(`Hawa me nami kam hai (${Math.round(humidity)}%). Dawa jaldi sukh jayegi, subah/shaam karein.`, `Humidity is low (${Math.round(humidity)}%). Spray in morning or evening.`, 'caution');
+  else if (humidity !== null && humidity > 90) add(`Nami bahut zyada hai (${Math.round(humidity)}%), patte geele honge. Patte sukhne dein, fir spray karein.`, `Humidity is very high (${Math.round(humidity)}%). Let leaves dry first.`, 'caution');
+  const decision = stop ? 'ruk-jayein' : 'spray-karein';
+  const bestTime = hour < 9 ? 'Aaj subah 9 baje se pehle, ya shaam 4–6 baje'
+    : hour < 16 ? 'Aaj shaam 4–6 baje (dopahar ki garmi me nahi)'
+    : hour < 18 ? 'Abhi shaam ka samay sahi hai, 6 baje tak kar lein'
+    : 'Kal subah 6–9 baje, andhere me spray na karein';
+  const bestTimeEn = hour < 9 ? 'Today before 9 AM, or 4–6 PM'
+    : hour < 16 ? 'Today 4–6 PM (not in midday heat)'
+    : hour < 18 ? 'Evening time is right now, finish by 6 PM'
+    : 'Tomorrow 6–9 AM, do not spray in the dark';
+  return {
+    decision, canSpray: !stop, caution: !stop && caution,
+    title: stop ? 'Aaj ruk jayein ✋' : caution ? 'Spray kar sakte hain, savdhani se ⚠️' : 'Aaj spray kar sakte hain ✅',
+    titleEn: stop ? 'Wait today ✋' : caution ? 'You can spray, with care ⚠️' : 'You can spray today ✅',
+    reasons, reasonsEn, bestTime, bestTimeEn,
+    safety: [
+      'Mask, dastane aur lambi baju wale kapde pehnein.',
+      'Dawa ke packet par likha label dhyaan se padhein, wahi matra dein jo label par hai.',
+      'Hawa ki disha me khade na hon, baccho aur janwaron ko door rakhein.',
+      'Spray ke baad haath-muh sabun se dhoyein, khana-peena baad me karein.',
+    ],
+    safetyEn: [
+      'Wear a mask, gloves and full-sleeve clothes.',
+      'Read the label on the packet carefully and use only the quantity written there.',
+      'Do not stand in the wind direction; keep children and animals away.',
+      'Wash hands and face with soap after spraying.',
+    ],
+    weather: { temperature, humidity, windSpeed, rainfall, forecastRain },
+    isDemo: !!w.isDemo, source: w.source || 'Demo mausam',
+    note: 'Ye mausam par based aam salah hai. Dawa ki exact matra yaha nahi di gayi hai — label aur local agriculture expert se confirm karein. / General weather-based advice only, no exact chemical dose.',
+  };
+}
+const DEMO_SPRAY_SCENARIOS = {
+  'sahi-din': { temperature: 27, humidity: 62, windSpeed: 6, rainfall: 0, forecastRain: 0, isDemo: true, source: 'Demo mausam — sahi din (demo)' },
+  'baarish': { temperature: 24, humidity: 88, windSpeed: 9, rainfall: 3.2, forecastRain: 8, isDemo: true, source: 'Demo mausam — baarish wala din (demo)' },
+  'tez-hawa': { temperature: 30, humidity: 55, windSpeed: 22, rainfall: 0, forecastRain: 0, isDemo: true, source: 'Demo mausam — tez hawa wala din (demo)' },
+};
+module.exports.sprayAdvice = sprayAdvice;
+module.exports.DEMO_SPRAY_SCENARIOS = DEMO_SPRAY_SCENARIOS;

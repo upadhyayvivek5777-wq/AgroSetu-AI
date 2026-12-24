@@ -29,8 +29,8 @@ export default function App() {
           <Link to="/" className="font-extrabold text-lg text-white" style={{ textDecoration: 'none' }}>🌱 AgroSetu AI</Link>
           <div className="ml-auto flex items-center gap-2">
             <label htmlFor="lang-toggle" className="text-sm">भाषा/Language</label>
-            <select id="lang-toggle" className="input" style={{ width: 'auto', minHeight: 38, padding: '.3rem .5rem' }} value={lang} onChange={e => setLang(e.target.value)}>
-              <option value="hi">हिंदी</option><option value="en">English</option>
+            <select id="lang-toggle" aria-label="भाषा चुनें / Choose language" className="input lang-select" value={lang === 'en' ? 'en' : 'hi'} onChange={e => setLang(e.target.value)}>
+              <option value="hi">हिंदी / Hindi</option><option value="en">English</option>
             </select>
             {user && <><Avatar name={user.name} size={34} /><span className="text-sm hidden sm:inline">{user.name} ({user.role})</span>
               <button className="btn" style={{ background: '#f2b705', color: '#1c3d10', minHeight: 38 }} type="button" onClick={doLogout}>{t('logout')}</button></>}

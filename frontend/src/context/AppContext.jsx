@@ -7,7 +7,8 @@ const dict = {
 };
 export function AppProvider({ children }) {
   const [user, setUser] = useState(() => { try { return JSON.parse(localStorage.getItem('agrosetu_user')); } catch { return null; } });
-  const [lang, setLang] = useState(localStorage.getItem('agrosetu_lang') || 'hi');
+  const [lang, setLangState] = useState(() => (localStorage.getItem('agrosetu_lang') === 'en' ? 'en' : 'hi'));
+  const setLang = (v) => setLangState(v === 'en' ? 'en' : 'hi');
   useEffect(() => { localStorage.setItem('agrosetu_lang', lang); }, [lang]);
   const login = (token, u) => { localStorage.setItem('agrosetu_token', token); localStorage.setItem('agrosetu_user', JSON.stringify(u)); setUser(u); };
   const logout = () => { localStorage.removeItem('agrosetu_token'); localStorage.removeItem('agrosetu_user'); setUser(null); };

@@ -315,3 +315,21 @@ describe('profile delete screenshot fix', () => {
     for (const k of ['.password-eye','flex:0 0 48px','.password-eye:hover','.delete-hint']) expect(css).toContain(k);
   });
 });
+
+describe('header language box saaf dikhe', () => {
+  it('Hindi/English option, selected value, safed box par kala text', () => {
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    for (const k of ['id="lang-toggle"', 'className="input lang-select"', "lang === 'en' ? 'en' : 'hi'",
+      'onChange={e => setLang(e.target.value)}', '<option value="hi">हिंदी / Hindi</option>',
+      '<option value="en">English</option>', 'भाषा चुनें / Choose language'])
+      expect(app).toContain(k);
+    const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
+    for (const k of ['.input {', 'background:#fff; color:#1c2b16', '.lang-select {', 'min-width:132px',
+      'color:#1c2b16; background:#fff; font-weight:700', '.lang-select option'])
+      expect(css).toContain(k);
+    const ctx = fs.readFileSync(path.join(src, 'context/AppContext.jsx'), 'utf8');
+    for (const k of ["localStorage.getItem('agrosetu_lang') === 'en' ? 'en' : 'hi'",
+      "const setLang = (v) => setLangState(v === 'en' ? 'en' : 'hi')"])
+      expect(ctx).toContain(k);
+  });
+});

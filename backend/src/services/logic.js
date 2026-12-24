@@ -17,7 +17,7 @@ function validateSoil(b) {
   range('ph', 0, 14, 'Soil pH'); range('moisture', 0, 100, 'Soil moisture %');
   range('nitrogen', 0, 10000, 'Nitrogen'); range('phosphorus', 0, 10000, 'Phosphorus');
   range('potassium', 0, 10000, 'Potassium'); range('temperature', -10, 60, 'Soil temperature °C');
-  if (['ph','moisture','nitrogen','phosphorus','potassium','temperature'].every(k => b[k] === undefined || b[k] === '')) errors.push('Enter at least one soil value');
+  if (['ph','moisture','nitrogen','phosphorus','potassium','temperature'].every(k => b[k] === undefined || b[k] === '')) errors.push('Mitti ki kam se kam ek jankari bharein. / Enter at least one soil value.');
   return errors;
 }
 function generateRecommendations({ crop, soil, weather }) {

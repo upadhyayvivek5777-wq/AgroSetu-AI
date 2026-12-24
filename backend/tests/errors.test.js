@@ -39,7 +39,7 @@ test('login/dashboard flow ke saare main route 200, koi 404 nahi', async () => {
     assert.equal(r.status, 200, path);
   }
   const health = await call('GET', '/api/health');
-  assert.equal(health.json.apiVersion, 13);
+  assert.equal(health.json.apiVersion, 14);
   assert.equal(health.json.googleOAuth, 'configured');
 });
 test('purana record delete: 404 Hindi specific message', async () => {
@@ -76,4 +76,15 @@ test('register flow: minimal success, duplicate 409, galat password 401, Google 
   assert.equal(google.status, 401); assert.match(google.json.error, /Google login confirm nahi hua/);
   const cors = await fetch(base + '/api/health', { headers: { Origin: 'http://127.0.0.1:5173' } });
   assert.equal(cors.headers.get('access-control-allow-origin'), 'http://127.0.0.1:5173');
+});
+
+test('full audit: error message simple Hindi, technical field naam nahi', async () => {
+  const noCrop = await call('POST', '/api/recommendations/generate', {}, token);
+  assert.equal(noCrop.status, 400); assert.match(noCrop.json.error, /Pehle fasal chunein/); assert.doesNotMatch(noCrop.json.error, /cropId/);
+  const noLoc = await call('GET', '/api/weather', null, token);
+  assert.equal(noLoc.status, 400); assert.match(noLoc.json.error, /Khet ki location/); assert.doesNotMatch(noLoc.json.error, /latitude|longitude|GPS/);
+  const noSale = await call('POST', '/api/sales', {}, token);
+  assert.equal(noSale.status, 400); assert.match(noSale.json.error, /Katai, kharidne wala/); assert.doesNotMatch(noSale.json.error, /harvestId/);
+  const wrongLogin = await call('POST', '/api/auth/login', { email: 'farmer@agrosetu.in', password: 'galat123' });
+  assert.equal(wrongLogin.status, 401); assert.match(wrongLogin.json.error, /Email ya password galat hai/);
 });

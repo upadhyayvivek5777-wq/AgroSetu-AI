@@ -24,9 +24,9 @@ export function SoilWeather() {
         <h2 className="font-bold">🌦️ Weather / मौसम</h2>
         <div className="grid gap-3 sm:grid-cols-2 mt-2">
           <Select id="weather-farm" label="Farm chunein (location wala)" value={farmId} onChange={e => setFarmId(e.target.value)}>
-            <option value="">Select farm</option>{farms.map(f => <option key={f.id} value={f.id}>{f.name}{f.district ? ` (${f.district})` : ''}{f.latitude && f.longitude ? '' : ' — location nahi hai'}</option>)}
+            <option value="">Khet chunein / Select farm</option>{farms.map(f => <option key={f.id} value={f.id}>{f.name}{f.district ? ` (${f.district})` : ''}{f.latitude && f.longitude ? '' : ' — location nahi hai'}</option>)}
           </Select>
-          <div className="flex items-end"><button className="btn w-full" type="button" disabled={!farmId} onClick={getWeather}>Get live weather</button></div>
+          <div className="flex items-end"><button className="btn w-full" type="button" disabled={!farmId} onClick={getWeather}>Asli mausam dekhein / Get live weather</button></div>
         </div>
         <ErrorBox msg={wErr} />
         {weather && <div className="mt-3">
@@ -40,18 +40,18 @@ export function SoilWeather() {
       </section>
       <form className="card grid gap-3 sm:grid-cols-2 mt-4" onSubmit={addSoil}>
         <h2 className="font-bold sm:col-span-2">Add Soil Reading / मिट्टी की जानकारी</h2>
-        <Select id="soil-field" label="Field *" required value={form.fieldId} onChange={e => setForm({ ...form, fieldId: e.target.value })}>
-          <option value="">Select field</option>{fields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+        <Select id="soil-field" label="Plot / Field *" required value={form.fieldId} onChange={e => setForm({ ...form, fieldId: e.target.value })}>
+          <option value="">Plot chunein / Select field</option>{fields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
         </Select>
-        <Select id="soil-crop" label="Crop (optional)" value={form.cropId} onChange={e => setForm({ ...form, cropId: e.target.value })}>
-          <option value="">Select crop</option>{crops.map(c => <option key={c.id} value={c.id}>{c.cropName}</option>)}
+        <Select id="soil-crop" label="Fasal / Crop (optional)" value={form.cropId} onChange={e => setForm({ ...form, cropId: e.target.value })}>
+          <option value="">Fasal chunein / Select crop</option>{crops.map(c => <option key={c.id} value={c.id}>{c.cropName}</option>)}
         </Select>
         <Field id="soil-ph" label="Soil pH (0–14)" type="number" step="0.1" min="0" max="14" value={form.ph} onChange={e => setForm({ ...form, ph: e.target.value })} />
-        <Field id="soil-moisture" label="Moisture %" type="number" min="0" max="100" value={form.moisture} onChange={e => setForm({ ...form, moisture: e.target.value })} />
+        <Field id="soil-moisture" label="Nami / Moisture %" type="number" min="0" max="100" value={form.moisture} onChange={e => setForm({ ...form, moisture: e.target.value })} />
         <Field id="soil-n" label="Nitrogen N (kg/ha)" type="number" min="0" value={form.nitrogen} onChange={e => setForm({ ...form, nitrogen: e.target.value })} />
         <Field id="soil-p" label="Phosphorus P (kg/ha)" type="number" min="0" value={form.phosphorus} onChange={e => setForm({ ...form, phosphorus: e.target.value })} />
         <Field id="soil-k" label="Potassium K (kg/ha)" type="number" min="0" value={form.potassium} onChange={e => setForm({ ...form, potassium: e.target.value })} />
-        <Field id="soil-temp" label="Soil temperature °C" type="number" step="0.1" value={form.temperature} onChange={e => setForm({ ...form, temperature: e.target.value })} />
+        <Field id="soil-temp" label="Mitti ka tapman / Soil temperature °C" type="number" step="0.1" value={form.temperature} onChange={e => setForm({ ...form, temperature: e.target.value })} />
         <button className="btn sm:col-span-2" type="submit">{t('save')} Soil Reading</button>
       </form>
       {soil === null ? <div className="mt-4"><Loading /></div> : soil.length === 0 ? <div className="mt-4"><Empty /></div> : (
@@ -116,7 +116,7 @@ export function AiPage() {
       <ErrorBox msg={err} />
       <div className="card mt-3">
         <Select id="ai-crop" label="Crop select karein" value={cropId} onChange={e => setCropId(e.target.value)}>
-          <option value="">Select crop</option>{crops.map(c => <option key={c.id} value={c.id}>{c.cropName} ({c.stage})</option>)}
+          <option value="">Fasal chunein / Select crop</option>{crops.map(c => <option key={c.id} value={c.id}>{c.cropName} ({c.stage})</option>)}
         </Select>
       </div>
       <form className="card grid gap-3 mt-4" onSubmit={analyze}>
@@ -164,9 +164,9 @@ export function AiPage() {
           {recs.map(r => <li key={r.id} className="card"><strong>{r.title}</strong> <span className="badge">{r.category}</span> <span className="badge">{r.priority}</span> <span className="badge">{r.status}</span>
             <p className="text-sm mt-1">{r.explanation}</p><p className="text-xs text-gray-500">Reason: {r.reason}</p>
             <div className="flex gap-2 mt-2 flex-wrap">
-              <button className="btn btn-secondary" type="button" onClick={() => setStatus(r.id, 'accepted')}>Accept</button>
-              <button className="btn" type="button" onClick={() => setStatus(r.id, 'completed')}>Completed</button>
-              <button className="btn btn-secondary" type="button" onClick={() => setStatus(r.id, 'dismissed')}>Dismiss</button>
+              <button className="btn btn-secondary" type="button" onClick={() => setStatus(r.id, 'accepted')}>Manzoor / Accept</button>
+              <button className="btn" type="button" onClick={() => setStatus(r.id, 'completed')}>Ho gaya / Completed</button>
+              <button className="btn btn-secondary" type="button" onClick={() => setStatus(r.id, 'dismissed')}>Chhod dein / Dismiss</button>
               <button className="btn btn-danger" type="button" onClick={() => setConfirm({ title: 'Delete recommendation?', message: r.title, action: () => deleteRec(r.id) })}>{t('delete')}</button>
             </div></li>)}
         </ul>}
@@ -183,7 +183,7 @@ export function AiPage() {
         <form className="flex gap-2 mt-3" onSubmit={sendChat}>
           <div className="flex-1"><label className="label" htmlFor="chat-message">Your question / आपका सवाल</label>
             <input id="chat-message" className="input" value={message} onChange={e => setMessage(e.target.value)} placeholder="Hindi ya English me poochhein" /></div>
-          <div className="flex items-end gap-2"><button className="btn btn-secondary" type="button" onClick={voiceInput} aria-label="Voice input">🎤</button><button className="btn" type="submit">Send</button></div>
+          <div className="flex items-end gap-2"><button className="btn btn-secondary" type="button" onClick={voiceInput} aria-label="Voice input">🎤</button><button className="btn" type="submit">Bhejein / Send</button></div>
         </form>
       </section>
       {diagnoses.length > 0 && <section className="card mt-4"><h2 className="font-bold">Analysis History ({diagnoses.length})</h2>

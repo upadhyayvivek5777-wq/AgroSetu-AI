@@ -65,7 +65,7 @@ export default function App() {
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
           <Route path="/history/:cropId" element={<Protected><History /></Protected>} />
           <Route path="/admin" element={<Protected><Admin /></Protected>} />
-          <Route path="*" element={<main className="card"><h1 className="text-xl font-bold">Page not found</h1><p className="mt-2"><Link to="/">Go to AgroSetu AI home</Link></p></main>} />
+          <Route path="*" element={<main className="card"><h1 className="text-xl font-bold">Ye page nahi mila / Page not found</h1><p className="mt-2"><Link to="/">AgroSetu AI home par jayein / Go home</Link></p></main>} />
         </Routes>
       </div>
       <footer style={{ background: '#1c3d10' }} className="text-white text-sm">

@@ -148,7 +148,7 @@ export function Register() {
         {form.confirmPassword && form.password !== form.confirmPassword && <p className="text-sm" style={{ color: '#b3261e' }} role="alert">Passwords do not match / Dono password ek jaise nahi hain</p>}
         <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : t('register')}</button>
         <GoogleContinue onError={setErr} />
-        <p className="text-sm">Already have account? <Link to="/login">{t('login')}</Link></p>
+        <p className="text-sm">Pehle se account hai? / Already have account? <Link to="/login">{t('login')}</Link></p>
       </form>
     </main>
   );
@@ -169,7 +169,7 @@ export function ForgotPassword() {
     catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
   return (
     <main className="max-w-md mx-auto">
-      <PageTitle>Forgot Password</PageTitle>
+      <PageTitle>Password bhool gaye / Forgot Password</PageTitle>
       <BackendCheck />
       <p className="note-text">{lang === 'hi' ? 'Pehle email dal kar reset code mangein, fir neeche naya password set karein.' : 'First request a reset code with your email, then set a new password below.'}</p>
       <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">✅ {msg}{done && <> <Link to="/login">{t('login')}</Link></>}</p>}
@@ -179,8 +179,8 @@ export function ForgotPassword() {
       </form>
       <form className="card grid gap-3 mt-3" onSubmit={reset}>
         <Field id="reset-token" label="Reset code (upar wale message me aayega)" required value={token} onChange={e => setToken(e.target.value)} />
-        <PasswordField id="reset-password" label="New password" required minLength={6} showStrength value={password} onChange={e => setPassword(e.target.value)} />
-        <PasswordField id="reset-confirm-password" label="Confirm new password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+        <PasswordField id="reset-password" label="Naya password / New password" required minLength={6} showStrength value={password} onChange={e => setPassword(e.target.value)} />
+        <PasswordField id="reset-confirm-password" label="Naya password fir likhein / Confirm new password" required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
         <button className="btn" type="submit" disabled={busy}>{busy ? t('loading') : 'Set new password / Naya password set karein'}</button>
       </form>
       <p className="text-sm mt-3"><Link to="/login">← {t('login')}</Link></p>

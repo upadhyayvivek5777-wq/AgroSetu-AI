@@ -25,15 +25,15 @@ export function MandiMarket() {
       <div className="card grid gap-3 sm:grid-cols-2 mt-3">
         <StateDistrictSelect idPrefix="mandi" state={mandiState} district={mandiDistrict} lang={lang}
           onChange={({ state, district }) => { setMandiState(state); setMandiDistrict(district); load(q, mandiSort, state, district); }} />
-        <Select id="mandi-sort" label="Mandi price sort" value={mandiSort} onChange={e => { setMandiSort(e.target.value); load(q, e.target.value); }}>
-          <option value="">Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
+        <Select id="mandi-sort" label="Mandi daam ka kram / Mandi price sort" value={mandiSort} onChange={e => { setMandiSort(e.target.value); load(q, e.target.value); }}>
+          <option value="">Aam kram / Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
         </Select>
         <Field id="market-search" label={`${t('search')} marketplace`} value={mq} onChange={e => setMq(e.target.value)} placeholder="Cheez ka naam likhein" />
-        <Select id="market-category" label="Marketplace category" value={mcat} onChange={e => setMcat(e.target.value)}>
-          <option value="">All categories</option>{['Seeds','Equipment','Irrigation','Services','Produce'].map(x => <option key={x}>{x}</option>)}
+        <Select id="market-category" label="Bazaar prakar / Marketplace category" value={mcat} onChange={e => setMcat(e.target.value)}>
+          <option value="">Sab prakar / All categories</option>{['Seeds','Equipment','Irrigation','Services','Produce'].map(x => <option key={x}>{x}</option>)}
         </Select>
-        <Select id="market-sort" label="Marketplace sort" value={msort} onChange={e => setMsort(e.target.value)}>
-          <option value="">Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
+        <Select id="market-sort" label="Bazaar kram / Marketplace sort" value={msort} onChange={e => setMsort(e.target.value)}>
+          <option value="">Aam kram / Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
         </Select>
       </div>
       {mandis === null ? <div className="mt-4"><Loading /></div> : mandis.length === 0 ? <div className="mt-4"><Empty /></div> : (
@@ -56,12 +56,12 @@ export function MandiMarket() {
         </div>
       </section>
       <form className="card grid gap-3 sm:grid-cols-2 mt-4" onSubmit={addListing}>
-        <h2 className="font-bold sm:col-span-2">Add Marketplace Listing</h2>
-        <Field id="listing-title" label="Title *" required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
-        <Select id="listing-category" label="Category" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{['Seeds','Equipment','Irrigation','Services','Produce'].map(x => <option key={x}>{x}</option>)}</Select>
-        <Field id="listing-price" label="Price ₹ *" type="number" min="0" required value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
-        <Field id="listing-unit" label="Unit" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} />
-        <Field id="listing-desc" label="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+        <h2 className="font-bold sm:col-span-2">Bazaar me cheez jodein / Add Marketplace Listing</h2>
+        <Field id="listing-title" label="Naam / Title *" required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
+        <Select id="listing-category" label="Prakar / Category" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>{['Seeds','Equipment','Irrigation','Services','Produce'].map(x => <option key={x}>{x}</option>)}</Select>
+        <Field id="listing-price" label="Daam ₹ / Price ₹ *" type="number" min="0" required value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
+        <Field id="listing-unit" label="Ikai / Unit" value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })} />
+        <Field id="listing-desc" label="Jankari / Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
         <div className="flex items-end"><button className="btn w-full" type="submit">{t('add')} Listing</button></div>
       </form>
     </main>
@@ -127,7 +127,7 @@ export function Notifications() {
       <PageTitle>{t('notifications')}</PageTitle>
       <ErrorBox msg={err} />
       <div className="flex gap-2 flex-wrap mb-3">
-        <button className="btn" type="button" onClick={reminders}>Generate crop monitoring reminders</button>
+        <button className="btn" type="button" onClick={reminders}>Fasal yaad-dihani banayein / Generate reminders</button>
         <button className="btn btn-danger" type="button" onClick={async () => { if (!window.confirm('Delete all notifications? / Saari suchna delete karein?')) return; try { await api.delete('/notifications'); load(); } catch (e) { setErr(errMsg(e)); } }}>Clear all / Saari delete karein</button>
       </div>
       {items === null ? <Loading /> : items.length === 0 ? <Empty /> : (
@@ -137,7 +137,7 @@ export function Notifications() {
             <p className="text-sm">{n.message}</p>
             <p className="text-xs text-gray-500">{new Date(n.createdAt).toLocaleString('en-IN')}</p>
             <div className="flex gap-2 mt-2 flex-wrap">
-              {!n.read && <button className="btn btn-secondary" type="button" onClick={() => markRead(n.id)}>Mark as read</button>}
+              {!n.read && <button className="btn btn-secondary" type="button" onClick={() => markRead(n.id)}>Padha hua karein / Mark as read</button>}
               <button className="btn btn-danger" type="button" onClick={async () => { if (!window.confirm('Delete this notification?')) return; try { await api.delete(`/notifications/${n.id}`); load(); } catch (e) { setErr(errMsg(e)); } }}>{t('delete')}</button>
             </div>
           </article>)}
@@ -194,8 +194,8 @@ export function Profile() {
 export function History() {
   const { cropId } = useParams(); const [data, setData] = useState(null); const [err, setErr] = useState('');
   useEffect(() => { api.get(`/history/${cropId}`).then(r => setData(r.data)).catch(e => setErr(errMsg(e))); }, [cropId]);
-  if (err) return <main><PageTitle>Crop History</PageTitle><ErrorBox msg={err} /></main>;
-  if (!data) return <main><PageTitle>Crop History</PageTitle><Loading /></main>;
+  if (err) return <main><PageTitle>Fasal ka pichla hisaab / Crop History</PageTitle><ErrorBox msg={err} /></main>;
+  if (!data) return <main><PageTitle>Fasal ka pichla hisaab / Crop History</PageTitle><Loading /></main>;
   return (
     <main>
       <PageTitle sub={`${data.crop.cropName} · ${data.crop.season || ''} · Stage ${data.crop.stage}`}>Crop History / फसल इतिहास</PageTitle>
@@ -216,9 +216,9 @@ export function Admin() {
       <ErrorBox msg={err} />
       {stats && <section className="grid-cards" aria-label="Admin statistics">
         {Object.entries(stats.counts).map(([k, v]) => <article key={k} className="card"><h2 className="font-bold">{k}</h2><p className="text-2xl font-extrabold">{v}</p></article>)}
-        <article className="card"><h2 className="font-bold">System</h2><p className="text-sm">Database: {stats.database}<br />AI mode: {stats.aiMode}</p></article>
+        <article className="card"><h2 className="font-bold">System ki jankari</h2><p className="text-sm">Database: {stats.database}<br />AI mode: {stats.aiMode}</p></article>
       </section>}
-      {users.length > 0 && <section className="card mt-4"><h2 className="font-bold">Users</h2>
+      {users.length > 0 && <section className="card mt-4"><h2 className="font-bold">Upyogkarta / Users</h2>
         <ul className="text-sm grid gap-1 mt-2">{users.map(u => <li key={u.id}>{u.name} — {u.email} <span className="badge">{u.role}</span></li>)}</ul></section>}
       {logs.length > 0 && <section className="card mt-4"><h2 className="font-bold">Audit Logs (recent)</h2>
         <ul className="text-sm grid gap-1 mt-2">{logs.slice(0, 20).map(l => <li key={l.id}>{new Date(l.createdAt).toLocaleString('en-IN')} — {l.action} {l.entity}: {l.summary}</li>)}</ul></section>}

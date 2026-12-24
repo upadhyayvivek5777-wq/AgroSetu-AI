@@ -49,21 +49,21 @@ export function Report() {
           { label: 'Expenses+transport', value: s.totalExpenses + s.transportExpenses },
           { label: 'Deductions', value: s.deductions },
           { label: 'Net return', value: s.estimatedNetReturn }]} /></div>
-        <h3 className="font-bold mt-4">Harvests</h3>
-        {data.harvests.length ? <table className="table"><thead><tr><th>Date</th><th>Crop</th><th>Quantity</th><th>Grade</th></tr></thead>
+        <h3 className="font-bold mt-4">Katai / Harvests</h3>
+        {data.harvests.length ? <table className="table"><thead><tr><th>Tareekh / Date</th><th>Fasal / Crop</th><th>Matra / Quantity</th><th>Guna / Grade</th></tr></thead>
           <tbody>{data.harvests.map(h => <tr key={h.id}><td>{h.date}</td><td>{h.cropName}</td><td>{h.quantity} {h.unit}</td><td>{h.grade || '-'}</td></tr>)}</tbody></table> : <Empty />}
-        <h3 className="font-bold mt-4">Sales</h3>
-        {data.sales.length ? <table className="table"><thead><tr><th>Date</th><th>Buyer</th><th>Qty</th><th>Rate</th><th>Gross</th></tr></thead>
+        <h3 className="font-bold mt-4">Bikri / Sales</h3>
+        {data.sales.length ? <table className="table"><thead><tr><th>Tareekh / Date</th><th>Kharidne wala / Buyer</th><th>Matra / Qty</th><th>Rate</th><th>Kul rakam / Gross</th></tr></thead>
           <tbody>{data.sales.map(x => <tr key={x.id}><td>{x.date}</td><td>{x.buyer}</td><td>{x.quantity} {x.unit}</td><td>{inr(x.rate)}</td><td>{inr(x.gross)}</td></tr>)}</tbody></table> : <Empty />}
-        <h3 className="font-bold mt-4">Expenses</h3>
-        {data.expenses.length ? <table className="table"><thead><tr><th>Date</th><th>Category</th><th>Amount</th></tr></thead>
+        <h3 className="font-bold mt-4">Kharcha / Expenses</h3>
+        {data.expenses.length ? <table className="table"><thead><tr><th>Tareekh / Date</th><th>Prakar / Category</th><th>Rakam / Amount</th></tr></thead>
           <tbody>{data.expenses.map(x => <tr key={x.id}><td>{x.date}</td><td>{x.category}</td><td>{inr(x.amount)}</td></tr>)}</tbody></table> : <Empty />}
       </section>
       <section className="card mt-4 no-print">
         <h2 className="font-bold">Crop Report / Fasal Report</h2>
         <div className="grid gap-3 sm:grid-cols-2 mt-2">
           <Select id="report-crop" label="Crop select karein" value={cropId} onChange={e => loadCrop(e.target.value)}>
-            <option value="">Select crop</option>{crops.map(c => <option key={c.id} value={c.id}>{c.cropName} ({c.stage})</option>)}
+            <option value="">Fasal chunein / Select crop</option>{crops.map(c => <option key={c.id} value={c.id}>{c.cropName} ({c.stage})</option>)}
           </Select>
           <div className="flex items-end gap-2">
             <button className="btn btn-secondary" type="button" disabled={!cropId} onClick={() => downloadCsv(`/reports/crop/${cropId}`, 'agrosetu-crop-report.csv', setErr)}>⬇️ Crop {t('downloadCsv')}</button>

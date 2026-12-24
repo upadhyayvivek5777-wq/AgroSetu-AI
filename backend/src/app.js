@@ -55,7 +55,7 @@ async function auth(req, res, next) {
   } catch { /* database check fail ho to request aage badhne do */ }
   next();
 }
-const role = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Not allowed for your role' });
+const role = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Ye page aapke liye nahi hai. / Not allowed for your role.' });
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, emailVerified: !!u.emailVerified });
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 const tokenFor = (u) => jwt.sign({ id: u.id, email: u.email, role: u.role, name: u.name, jti: crypto.randomBytes(8).toString('hex') }, SECRET(), { expiresIn: '7d' });
@@ -64,17 +64,17 @@ async function owned(req, collection, id) {
   const doc = await db.getById(collection, id);
   if (!doc) throw bad('Ye record nahi mila. Page dobara kholo; purana record ho to naya banao. / This record was not found. Reload the page.', 404);
   const owner = doc.ownerId || doc.userId;
-  if (req.user.role !== 'admin' && String(owner) !== String(req.user.id)) throw bad('This record belongs to another farmer. Access denied.', 403);
+  if (req.user.role !== 'admin' && String(owner) !== String(req.user.id)) throw bad('Ye record dusre kisan ka hai, aap ise nahi dekh sakte. / This record belongs to another farmer.', 403);
   return doc;
 }
 const loginAttempts = new Map();
 function rateLimit(key) {
   const now = Date.now(); const arr = (loginAttempts.get(key) || []).filter(t => now - t < 15 * 60 * 1000);
   arr.push(now); loginAttempts.set(key, arr);
-  if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
+  if (arr.length > 20) throw bad('Bahut baar try ho gaya. 15 minute baad fir try karein. / Too many attempts, try after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 13, version: '2026-12-24.9', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 14, version: '2026-12-24.10', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -100,7 +100,7 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   if (!email || !password) throw bad('Email and password are required / Email aur password zaruri hai');
   rateLimit(String(email || ''));
   const user = await db.findOne('User', { email: normalizeEmail(email) });
-  if (!user || !user.passwordHash || !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Invalid email or password', 401);
+  if (!user || !user.passwordHash || !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Email ya password galat hai. Fir se check karke likhein. / Invalid email or password.', 401);
   console.log('✅ AgroSetu AI Login success | POST /api/auth/login | status: 200');
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
@@ -169,7 +169,7 @@ app.get('/api/profile', auth, wrap(async (req, res) => { const profile = await d
 app.put('/api/profile', auth, wrap(async (req, res) => {
   const allowed = ['fullName','mobile','village','district','state','language','farmLocation'];
   const patch = {}; allowed.forEach(k => { if (req.body[k] !== undefined) patch[k] = req.body[k]; });
-  if (patch.mobile && !/^[6-9]\d{9}$/.test(String(patch.mobile))) throw bad('Enter a valid 10-digit Indian mobile number');
+  if (patch.mobile && !/^[6-9]\d{9}$/.test(String(patch.mobile))) throw bad('Sahi 10 ank ka mobile number likhein. / Enter a valid 10-digit mobile number.');
   const locErr2 = checkStateDistrict(patch.state, patch.district); if (locErr2) throw bad(locErr2);
   let p = await db.findOne('FarmerProfile', { userId: req.user.id });
   p = p ? await db.update('FarmerProfile', p.id, patch) : await db.insert('FarmerProfile', { userId: req.user.id, ...patch });
@@ -199,7 +199,8 @@ function crud(path, collection, { required = [], validate, beforeCreate, decorat
     res.json({ items: rows });
   }));
   app.post(path, auth, wrap(async (req, res) => {
-    for (const f of required) if (req.body[f] === undefined || req.body[f] === '') throw bad(`${f} is required`);
+    const fieldLabel = { name: 'Naam / Name', farmId: 'Khet / Farm', fieldId: 'Plot / Field', cropName: 'Fasal ka naam / Crop name', cropId: 'Fasal / Crop', type: 'Prakar / Type', category: 'Prakar / Category', amount: 'Rakam / Amount', quantity: 'Matra / Quantity' };
+    for (const f of required) if (req.body[f] === undefined || req.body[f] === '') throw bad(`${fieldLabel[f] || 'Ye jankari'} zaruri hai, pehle ye bharein. / This field is required.`);
     if (validate) { const e = validate(req.body); if (e) throw bad(e); }
     let data = { ...req.body, ownerId: req.user.id }; delete data.id;
     if (beforeCreate) data = await beforeCreate(req, data);
@@ -223,7 +224,7 @@ function crud(path, collection, { required = [], validate, beforeCreate, decorat
     res.json({ ok: true });
   }));
 }
-const numCheck = (fields) => (b) => { for (const f of fields) if (b[f] !== undefined && b[f] !== '' && (!Number.isFinite(Number(b[f])) || Number(b[f]) < 0)) return `${f} must be a non-negative number`; return null; };
+const numCheck = (fields) => (b) => { for (const f of fields) if (b[f] !== undefined && b[f] !== '' && (!Number.isFinite(Number(b[f])) || Number(b[f]) < 0)) return 'Matra ya rakam me sahi number likhein, minus wala number nahi chalega. / Enter a valid number.'; return null; };
 
 crud('/api/farms', 'Farm', { required: ['name'], validate: (b) => numCheck(['area'])(b) || checkStateDistrict(b.state, b.district), onDelete: cascadeFarm });
 crud('/api/fields', 'Field', { required: ['farmId', 'name'], validate: numCheck(['area']), beforeCreate: async (req, d) => { await owned(req, 'Farm', d.farmId); return d; }, onDelete: cascadeField });
@@ -243,12 +244,12 @@ crud('/api/harvests', 'Harvest', { required: ['cropId', 'quantity'], validate: n
 app.get('/api/sales', auth, wrap(async (req, res) => res.json({ items: await db.find('SaleTransaction', req.user.role === 'admin' ? {} : { ownerId: req.user.id }) })));
 app.post('/api/sales', auth, wrap(async (req, res) => {
   const { harvestId, buyer, quantity, rate } = req.body || {};
-  if (!harvestId || !buyer || !quantity || !rate) throw bad('harvestId, buyer, quantity and rate are required');
+  if (!harvestId || !buyer || !quantity || !rate) throw bad('Katai, kharidne wala, matra aur rate, sab bharein. / Harvest, buyer, quantity and rate are required.');
   const harvest = await owned(req, 'Harvest', harvestId);
   const existing = await db.find('SaleTransaction', { harvestId });
   const remaining = logic.remainingQty(harvest.quantity, existing);
-  if (Number(quantity) <= 0 || Number(rate) <= 0) throw bad('Quantity and rate must be positive');
-  if (Number(quantity) > remaining) throw bad(`Cannot sell ${quantity} ${harvest.unit}. Only ${remaining} ${harvest.unit} remaining from this harvest.`);
+  if (Number(quantity) <= 0 || Number(rate) <= 0) throw bad('Matra aur rate zero se zyada likhein. / Quantity and rate must be more than zero.');
+  if (Number(quantity) > remaining) throw bad(`Itna nahi bech sakte. Is katai me sirf ${remaining} ${harvest.unit} bacha hai. / Only ${remaining} ${harvest.unit} remaining.`);
   const sale = await db.insert('SaleTransaction', { ownerId: req.user.id, harvestId, cropId: harvest.cropId, buyer, date: req.body.date || new Date().toISOString().slice(0,10), quantity: Number(quantity), unit: harvest.unit, rate: Number(rate), gross: logic.grossValue(quantity, rate), deductions: Number(req.body.deductions || 0), transportCost: Number(req.body.transportCost || 0) });
   await audit(req.user.id, 'create', 'SaleTransaction', sale.id, `Sale ${quantity} ${harvest.unit} @ ₹${rate}`);
   res.status(201).json({ item: sale, remainingQuantity: logic.round2(remaining - Number(quantity)) });
@@ -284,14 +285,14 @@ app.get('/api/crop-calendar', auth, wrap(async (req, res) => {
 app.get('/api/weather', auth, wrap(async (req, res) => {
   let { lat, lon, farmId } = req.query;
   if (farmId) { const f = await owned(req, 'Farm', farmId); lat = f.latitude; lon = f.longitude; }
-  if (lat === undefined || lon === undefined || lat === '' || lon === '') throw bad('Farm latitude/longitude required. Add GPS coordinates to your farm or pass lat & lon.');
+  if (lat === undefined || lon === undefined || lat === '' || lon === '') throw bad('Khet ki location nahi mili. Khet page par Meri location lo dabayein, fir asli mausam dikhega. / Add your farm location to see real weather.');
   try {
     const w = await ext.fetchWeather(Number(lat), Number(lon));
     const rec = await db.insert('WeatherRecord', { ownerId: req.user.id, farmId: farmId || null, latitude: Number(lat), longitude: Number(lon), ...w });
-    if (w.rainfall > 10) await notify(req.user.id, 'weather', 'Rain alert', `Rainfall ${w.rainfall} mm reported/forecast for your farm (Open-Meteo). Delay spraying.`, 'rain-' + new Date().toISOString().slice(0,10));
+    if (w.rainfall > 10) await notify(req.user.id, 'weather', 'Baarish ki suchna / Rain alert', `Aapke khet par baarish ${w.rainfall} mm ka andaz hai. Spray abhi rok dein. / Rain expected, delay spraying.`, 'rain-' + new Date().toISOString().slice(0,10));
     res.json({ weather: rec });
   } catch (e) {
-    res.status(502).json({ error: 'Weather data is currently unavailable from Open-Meteo. Please try again later. No fake weather is shown.', detail: e.message });
+    res.status(502).json({ error: 'Mausam abhi nahi mil raha. Thodi der baad fir try karein. Manmani mausam nahi dikhayenge. / Weather unavailable, try again later.', detail: e.message });
   }
 }));
 
@@ -325,7 +326,7 @@ app.post('/api/spray-advice/check', auth, wrap(async (req, res) => {
 app.post('/api/ai/analyze-image', auth, wrap(async (req, res) => {
   const { cropId, observation, imageDataUrl, fileName } = req.body || {};
   let crop = null; if (cropId) crop = await owned(req, 'CropCycle', cropId);
-  if (imageDataUrl && imageDataUrl.length > 5_500_000) throw bad('Image too large (max ~4MB)');
+  if (imageDataUrl && imageDataUrl.length > 5_500_000) throw bad('Photo bahut badi hai. Chhoti photo chunein. / Photo is too large.');
   const soil = cropId ? ((await db.find('SoilReading', { cropId }))[0] || (await db.find('SoilReading', { fieldId: crop.fieldId }))[0] || null) : null;
   const nutrient = logic.nutrientDeficiency(soil);
   // Store thumbnail (data URL) for history; capped by size check above.
@@ -346,12 +347,12 @@ app.get('/api/ai/diagnoses', auth, wrap(async (req, res) => {
 }));
 app.delete('/api/ai/diagnoses/:id', auth, wrap(async (req, res) => {
   const d = await db.getById('AIDiagnosis', req.params.id); if (!d) throw bad('Ye photo jaanch nahi mili. Page dobara kholo. / This analysis was not found.', 404);
-  if (req.user.role !== 'admin' && String(d.ownerId) !== String(req.user.id)) throw bad('This analysis belongs to another farmer. Access denied.', 403);
+  if (req.user.role !== 'admin' && String(d.ownerId) !== String(req.user.id)) throw bad('Ye jaanch dusre kisan ki hai, aap ise nahi dekh sakte. / This analysis belongs to another farmer.', 403);
   if (d.imageId) await db.remove('CropImage', d.imageId);
   await db.remove('AIDiagnosis', d.id); res.json({ ok: true });
 }));
 app.post('/api/ai/chat', auth, wrap(async (req, res) => {
-  const { message, cropId } = req.body || {}; if (!message) throw bad('Message required');
+  const { message, cropId } = req.body || {}; if (!message) throw bad('Pehle apna sawal likhein. / Please write your question.');
   let crop = null, soil = null;
   if (cropId) { crop = await owned(req, 'CropCycle', cropId); soil = (await db.find('SoilReading', { cropId }))[0] || null; }
   let reply;
@@ -369,21 +370,21 @@ app.get('/api/ai/chat/history', auth, wrap(async (req, res) => res.json({ items:
 app.delete('/api/ai/chat/messages/:id', auth, wrap(async (req, res) => { await owned(req, 'ChatMessage', req.params.id); await db.remove('ChatMessage', req.params.id); res.json({ ok: true }); }));
 app.delete('/api/ai/chat/history', auth, wrap(async (req, res) => { const rows = await db.find('ChatMessage', { ownerId: req.user.id }); for (const r of rows) await db.remove('ChatMessage', r.id); res.json({ ok: true, deleted: rows.length }); }));
 app.post('/api/recommendations/generate', auth, wrap(async (req, res) => {
-  const { cropId } = req.body || {}; if (!cropId) throw bad('cropId required');
+  const { cropId } = req.body || {}; if (!cropId) throw bad('Pehle fasal chunein. / Please select a crop first.');
   const crop = await owned(req, 'CropCycle', cropId);
   const soil = (await db.find('SoilReading', { cropId }))[0] || (await db.find('SoilReading', { fieldId: crop.fieldId }))[0] || null;
   const weather = (await db.find('WeatherRecord', { ownerId: req.user.id }))[0] || null;
   const recs = logic.generateRecommendations({ crop, soil, weather });
   const saved = [];
   for (const r of recs) saved.push(await db.insert('Advisory', { ownerId: req.user.id, cropId, ...r, basedOn: { soilId: soil?.id || null, weatherId: weather?.id || null, stage: crop.stage } }));
-  await notify(req.user.id, 'advisory', 'New farming recommendations', `${saved.length} recommendation(s) generated for ${crop.cropName}.`, 'adv-' + cropId + '-' + Date.now());
+  await notify(req.user.id, 'advisory', 'Nayi salah / New recommendations', `${crop.cropName} ke liye ${saved.length} salah bani hai.`, 'adv-' + cropId + '-' + Date.now());
   res.status(201).json({ items: saved });
 }));
 app.get('/api/recommendations', auth, wrap(async (req, res) => res.json({ items: await db.find('Advisory', req.user.role === 'admin' ? {} : { ownerId: req.user.id }) })));
 app.delete('/api/recommendations/:id', auth, wrap(async (req, res) => { await owned(req, 'Advisory', req.params.id); await db.remove('Advisory', req.params.id); res.json({ ok: true }); }));
 app.patch('/api/recommendations/:id', auth, wrap(async (req, res) => {
   await owned(req, 'Advisory', req.params.id);
-  if (!['pending','accepted','dismissed','completed'].includes(req.body.status)) throw bad('Status must be pending/accepted/dismissed/completed');
+  if (!['pending','accepted','dismissed','completed'].includes(req.body.status)) throw bad('Sahi button chunein: Manzoor, Ho gaya ya Chhod dein. / Choose a valid status.');
   res.json({ item: await db.update('Advisory', req.params.id, { status: req.body.status }) });
 }));
 
@@ -474,7 +475,7 @@ app.get('/api/marketplace', auth, wrap(async (req, res) => {
 }));
 app.delete('/api/marketplace/:id', auth, wrap(async (req, res) => { await owned(req, 'MarketplaceListing', req.params.id); await db.remove('MarketplaceListing', req.params.id); res.json({ ok: true }); }));
 app.post('/api/marketplace', auth, wrap(async (req, res) => {
-  const { title, category, price } = req.body || {}; if (!title || !category || price === undefined) throw bad('title, category and price required');
+  const { title, category, price } = req.body || {}; if (!title || !category || price === undefined) throw bad('Naam, prakar aur daam, teeno bharein. / Title, category and price are required.');
   const item = await db.insert('MarketplaceListing', { ownerId: req.user.id, title, category, price: Number(price), unit: req.body.unit || '₹', seller: req.body.seller || req.user.name, verifiedSeller: req.user.role === 'admin' ? !!req.body.verifiedSeller : false, description: req.body.description || '', isDemo: false });
   res.status(201).json({ item });
 }));

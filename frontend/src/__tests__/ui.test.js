@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 13', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 14', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -288,5 +288,15 @@ describe('demo mode guided selection flow', () => {
     const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
     for (const k of ['.dashboard-demo-button','.demo-mode','.demo-step','.demo-big','.demo-speak','.demo-controls'])
       expect(css).toContain(k);
+  });
+});
+
+describe('full audit Hindi English saaf label', () => {
+  it('404 page, select, heading sab Hindi English, technical text nahi', () => {
+    const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
+    for (const k of ['Ye page nahi mila / Page not found','Fasal chunein / Select crop','Khet chunein / Select farm','Plot chunein / Select field','Kaam jodein / Add Activity','Bazaar me cheez jodein','Fasal yaad-dihani banayein','Padha hua karein / Mark as read','Bikri ka hisaab / Sales History','Password bhool gaye / Forgot Password'])
+      expect(all).toContain(k);
+    for (const bad of ['>Select crop<','>Select farm<','>Select field<','>Page not found<','e.g.','Search district','Type district name'])
+      expect(all).not.toContain(bad);
   });
 });

@@ -159,7 +159,7 @@ export function Farms() {
       <ErrorBox msg={err} />
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={addFarm}>
         <h2 className="font-bold sm:col-span-2">Add Farm / खेत जोड़ें</h2>
-        <Field id="farm-name" label="Farm name *" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+        <Field id="farm-name" label="Khet ka naam / Farm name *" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
         <Field id="farm-village" label="Village / Gaon" value={form.village} onChange={e => setForm({ ...form, village: e.target.value })} />
         <StateDistrictSelect idPrefix="farm" state={form.state} district={form.district} lang={t('dashboard') === 'Dashboard' ? 'en' : 'hi'} onChange={({ state, district }) => setForm(f => ({ ...f, state, district }))} />
         <div className="card" style={{ background: '#f7fbf2' }}>
@@ -167,8 +167,8 @@ export function Farms() {
           <p className="text-sm text-gray-600 mt-1">{form.latitude && form.longitude ? 'Location mil gayi hai. Mausam ke liye kaam aayegi.' : 'Mausam ke liye chahiye to neeche wala button dabayein. Na dabayein to bhi farm ban jayega.'}</p>
           <button className="btn btn-secondary mt-2" type="button" onClick={useGps}>📍 Meri location lo</button>
         </div>
-        <Field id="farm-area" label="Total area" type="number" min="0" step="any" value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} />
-        <Select id="farm-unit" label="Area unit" value={form.areaUnit} onChange={e => setForm({ ...form, areaUnit: e.target.value })}><option>acre</option><option>hectare</option><option>bigha</option></Select>
+        <Field id="farm-area" label="Kul jagah / Total area" type="number" min="0" step="any" value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} />
+        <Select id="farm-unit" label="Jagah ki ikai / Area unit" value={form.areaUnit} onChange={e => setForm({ ...form, areaUnit: e.target.value })}><option>acre</option><option>hectare</option><option>bigha</option></Select>
         <div className="flex gap-2 sm:col-span-2"><button className="btn" type="submit">{t('add')} Farm</button></div>
       </form>
       {farms === null ? <div className="mt-4"><Loading /></div> : farms.length === 0 ? <div className="mt-4"><Empty /></div> : (
@@ -178,21 +178,21 @@ export function Farms() {
               <h2 className="font-bold text-leaf-900">{f.name} {f.isDemo && <span className="badge badge-demo">{t('demo')}</span>}</h2>
               <p className="text-sm text-gray-600">{[f.village, f.district, f.state].filter(Boolean).join(', ') || f.location || '-'} · {f.area || '-'} {f.areaUnit || ''}</p>
               <p className="text-sm text-gray-600">{f.latitude && f.longitude ? '📍 Location save hai, mausam mil sakta hai.' : 'Location nahi di gayi (optional hai).'}</p>
-              <h3 className="font-semibold mt-2">Fields</h3>
+              <h3 className="font-semibold mt-2">Plot / Fields</h3>
               <ul className="text-sm grid gap-1">
                 {fields.filter(x => x.farmId === f.id).map(x => <li key={x.id} className="flex justify-between gap-2"><span>{x.name} — {x.area || '-'} {x.areaUnit || ''}, {x.soilType || ''}</span><button type="button" className="btn btn-danger" style={{ minHeight: 32, padding: '.2rem .6rem' }} onClick={() => del('fields', x.id)}>{t('delete')}</button></li>)}
-                {fields.filter(x => x.farmId === f.id).length === 0 && <li className="text-gray-500">No field yet</li>}
+                {fields.filter(x => x.farmId === f.id).length === 0 && <li className="text-gray-500">Abhi koi plot nahi hai / No field yet</li>}
               </ul>
               <button type="button" className="btn btn-danger mt-3" onClick={() => del('farms', f.id)}>{t('delete')} Farm</button>
             </article>))}
         </section>)}
       <form className="card grid gap-3 sm:grid-cols-2 mt-4" onSubmit={addField}>
         <h2 className="font-bold sm:col-span-2">Add Field / प्लॉट जोड़ें</h2>
-        <Select id="field-farm" label="Farm *" required value={fieldForm.farmId} onChange={e => setFieldForm({ ...fieldForm, farmId: e.target.value })}>
-          <option value="">Select farm</option>{(farms || []).map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+        <Select id="field-farm" label="Khet / Farm *" required value={fieldForm.farmId} onChange={e => setFieldForm({ ...fieldForm, farmId: e.target.value })}>
+          <option value="">Khet chunein / Select farm</option>{(farms || []).map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
         </Select>
-        <Field id="field-name" label="Field name *" required value={fieldForm.name} onChange={e => setFieldForm({ ...fieldForm, name: e.target.value })} />
-        <Field id="field-area" label="Field area" type="number" min="0" step="any" value={fieldForm.area} onChange={e => setFieldForm({ ...fieldForm, area: e.target.value })} />
+        <Field id="field-name" label="Plot ka naam / Field name *" required value={fieldForm.name} onChange={e => setFieldForm({ ...fieldForm, name: e.target.value })} />
+        <Field id="field-area" label="Plot ki jagah / Field area" type="number" min="0" step="any" value={fieldForm.area} onChange={e => setFieldForm({ ...fieldForm, area: e.target.value })} />
         <Field id="field-soil" label="Soil type / Mitti ka prakar" value={fieldForm.soilType} onChange={e => setFieldForm({ ...fieldForm, soilType: e.target.value })} />
         <button className="btn sm:col-span-2" type="submit">{t('add')} Field</button>
       </form>
@@ -214,27 +214,27 @@ export function Crops() {
       <ErrorBox msg={err} />
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={add}>
         <h2 className="font-bold sm:col-span-2">Register Crop Cycle / फसल दर्ज करें</h2>
-        <Select id="crop-field" label="Field *" required value={form.fieldId} onChange={e => setForm({ ...form, fieldId: e.target.value })}>
-          <option value="">Select field</option>{fields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+        <Select id="crop-field" label="Plot / Field *" required value={form.fieldId} onChange={e => setForm({ ...form, fieldId: e.target.value })}>
+          <option value="">Plot chunein / Select field</option>{fields.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
         </Select>
         <Field id="crop-name" label="Crop name / Fasal ka naam *" required value={form.cropName} onChange={e => setForm({ ...form, cropName: e.target.value })} />
-        <Field id="crop-variety" label="Variety" value={form.variety} onChange={e => setForm({ ...form, variety: e.target.value })} />
-        <Field id="crop-seed" label="Seed information" value={form.seedInfo} onChange={e => setForm({ ...form, seedInfo: e.target.value })} />
-        <Select id="crop-season" label="Season" value={form.season} onChange={e => setForm({ ...form, season: e.target.value })}><option>Rabi</option><option>Kharif</option><option>Zaid</option></Select>
-        <Select id="crop-stage" label="Current stage" value={form.stage} onChange={e => setForm({ ...form, stage: e.target.value })}>
+        <Field id="crop-variety" label="Kism / Variety" value={form.variety} onChange={e => setForm({ ...form, variety: e.target.value })} />
+        <Field id="crop-seed" label="Beej ki jankari / Seed information" value={form.seedInfo} onChange={e => setForm({ ...form, seedInfo: e.target.value })} />
+        <Select id="crop-season" label="Mausam / Season" value={form.season} onChange={e => setForm({ ...form, season: e.target.value })}><option>Rabi</option><option>Kharif</option><option>Zaid</option></Select>
+        <Select id="crop-stage" label="Abhi ki halat / Current stage" value={form.stage} onChange={e => setForm({ ...form, stage: e.target.value })}>
           {['sowing','germination','vegetative','flowering','fruiting','maturity','harvest-ready'].map(s => <option key={s}>{s}</option>)}
         </Select>
-        <Field id="crop-sowing" label="Sowing date" type="date" value={form.sowingDate} onChange={e => setForm({ ...form, sowingDate: e.target.value })} />
-        <Field id="crop-harvest-date" label="Expected harvest date" type="date" value={form.expectedHarvestDate} onChange={e => setForm({ ...form, expectedHarvestDate: e.target.value })} />
+        <Field id="crop-sowing" label="Buwai ki tareekh / Sowing date" type="date" value={form.sowingDate} onChange={e => setForm({ ...form, sowingDate: e.target.value })} />
+        <Field id="crop-harvest-date" label="Katai ki andaz tareekh / Expected harvest date" type="date" value={form.expectedHarvestDate} onChange={e => setForm({ ...form, expectedHarvestDate: e.target.value })} />
         <button className="btn sm:col-span-2" type="submit">{t('add')} Crop</button>
       </form>
       <div className="card grid gap-3 sm:grid-cols-3 mt-4">
         <Field id="crop-search" label={`${t('search')} crop`} value={q} onChange={e => setQ(e.target.value)} placeholder="Fasal ka naam likhein" />
-        <Select id="crop-stage-filter" label="Stage filter" value={stageFilter} onChange={e => setStageFilter(e.target.value)}>
-          <option value="">All stages</option>{['sowing','germination','vegetative','flowering','fruiting','maturity','harvest-ready'].map(x => <option key={x}>{x}</option>)}
+        <Select id="crop-stage-filter" label="Halat se chunein / Stage filter" value={stageFilter} onChange={e => setStageFilter(e.target.value)}>
+          <option value="">Sab halat / All stages</option>{['sowing','germination','vegetative','flowering','fruiting','maturity','harvest-ready'].map(x => <option key={x}>{x}</option>)}
         </Select>
-        <Select id="crop-sort" label="Sort" value={sort} onChange={e => setSort(e.target.value)}>
-          <option value="new">Newest first</option><option value="name">Name A-Z</option><option value="sowing">Sowing date</option>
+        <Select id="crop-sort" label="Kram / Sort" value={sort} onChange={e => setSort(e.target.value)}>
+          <option value="new">Naya pehle / Newest first</option><option value="name">Naam A-Z / Name A-Z</option><option value="sowing">Buwai tareekh / Sowing date</option>
         </Select>
       </div>
       {crops === null ? <div className="mt-4"><Loading /></div> : crops.length === 0 ? <div className="mt-4"><Empty /></div> : (
@@ -246,12 +246,12 @@ export function Crops() {
               <h2 className="font-bold text-leaf-900">{c.cropName} {c.isDemo && <span className="badge badge-demo">{t('demo')}</span>}</h2>
               <p className="text-sm text-gray-600">{c.variety || ''} · {c.season || ''} · Sowing: {c.sowingDate || '-'}</p>
               <p className="text-sm">Stage: <span className="badge">{c.stage}</span> <span className="badge">{c.status}</span></p>
-              <div className="mt-2"><label className="label" htmlFor={`stage-${c.id}`}>Update stage</label>
+              <div className="mt-2"><label className="label" htmlFor={`stage-${c.id}`}>Halat badlein / Update stage</label>
                 <select id={`stage-${c.id}`} className="input" value={c.stage} onChange={e => setStage(c, e.target.value)}>
                   {['sowing','germination','vegetative','flowering','fruiting','maturity','harvest-ready'].map(s => <option key={s}>{s}</option>)}
                 </select></div>
               <div className="flex gap-2 mt-3 flex-wrap">
-                <Link className="btn btn-secondary" to={`/history/${c.id}`}>History</Link>
+                <Link className="btn btn-secondary" to={`/history/${c.id}`}>Pichla hisaab / History</Link>
                 <button type="button" className="btn btn-danger" onClick={() => del(c.id)}>{t('delete')}</button>
               </div>
             </article>))}

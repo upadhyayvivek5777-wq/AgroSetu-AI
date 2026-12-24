@@ -2,7 +2,7 @@
 
 ### Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-24.21` · **Tests:** Backend **78/78** + Frontend **32/32** pass · **Build:** pass
+**Version:** `2026-12-24.22` · **Tests:** Backend **80/80** + Frontend **32/32** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -21,7 +21,7 @@ Upar menu me har step par number likha hai, dhundhna nahi padta:
 7. **Katai aur Bikri** — kitni katai hui, kitni biki, likho.
 8. **Hisaab-Kitaab** — kharcha aur aamdani dekho.
 9. **Wazan Hisaab** — bori-bori wazan ka total kg/quintal/paisa nikalo.
-10. **Mandi aur Bazaar** — mandi ki jaankari dekho (bhav DEMO likha hai).
+10. **Mandi aur Bazaar** — rajya-jila chuno, waha ka gehu, dhan, chawal aadi ka bhav ₹/quintal me dekho. Bhav abhi DEMO hai (asli LIVE ke liye data.gov.in free API key backend/.env me DATA_GOV_IN_API_KEY me dalo, fir Agmarknet sarkari bhav aayega).
 11. **Fasal Calendar** — buwai se katai tak ke din aur stage dekho.
 12. **Sarkari Yojana** — kaun si yojana milegi, kagaz kya lagein.
 13. **Report** — bada logo aur broad heading ke saath ek page A4 PDF download ya print nikalo. CSV nahi hai, sirf PDF hai.
@@ -84,7 +84,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-24.21 | apiVersion: 18
+   Version: 2026-12-24.22 | apiVersion: 19
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`
@@ -173,7 +173,7 @@ Google login ke liye koi `.env` step nahi hai. Google console me authorised orig
 
 ## ⚠️ Sach baat — honest limits
 
-- **Mandi bhav demo hai.** Asli mandi feed juda nahi hai, isliye bhav par **DEMO** saaf likha hai. Asli bikri ka faisla is par mat lo.
+- **Mandi bhav abhi DEMO hai.** Jila dalne par us jile ka gehu/dhan/chawal aadi ka bhav dikhta hai, lekin asli Agmarknet (data.gov.in) API ke liye free API key chahiye. Key backend/.env me `DATA_GOV_IN_API_KEY` me dalte hi asli LIVE sarkari bhav aayega aur upar 🟢 LIVE likha dikhega. Bina key bhav par 🟡 DEMO saaf likha hai, asli bikri ka faisla is par mat lo.
 - **AI jaanch:** Gemini key na ho to rule-based **demo mode** chalta hai, DEMO likha aata hai. Ye asli doctor ki jaanch nahi hai, aur dawa ki exact matra kabhi nahi batata.
 - **Database:** `MONGODB_URI` na ho to data computer ki memory me rehta hai aur backend restart par reset ho jata hai.
 - **Forgot password:** asli email nahi jata; demo code screen par dikhta hai (sirf local/demo ke liye).

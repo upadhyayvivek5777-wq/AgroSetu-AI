@@ -367,5 +367,7 @@ describe('menu kisan flow step by step order me hai', () => {
     const ctx = fs.readFileSync(path.join(src, 'context/AppContext.jsx'), 'utf8');
     expect(ctx).toContain("ai:'AI Photo Jaanch'");
     expect(ctx).toContain("ai:'AI Photo Check'");
+    const other = fs.readFileSync(path.join(src, 'pages/OtherPages.jsx'), 'utf8');
+    for (const k of ['DEMO bhav — asli bhav nahi', 'LIVE bhav — Agmarknet', 'jila ka bhav', 'cropHi', 'Kam se kam']) expect(other).toContain(k);
   });
 });

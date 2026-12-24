@@ -6,6 +6,7 @@ const db = require('./db');
 const { schemes } = require('./data');
 const logic = require('./services/logic');
 const { financeReportPdf } = require('./services/reportPdf');
+const mandiPrices = require('./services/mandiPrices');
 const ext = require('./services/external');
 const googleAuth = require('./services/googleAuth');
 const { googleClientId } = require('./googleConfig');
@@ -75,7 +76,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Bahut baar try ho gaya. 15 minute baad fir try karein. / Too many attempts, try after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 18, version: '2026-12-24.21', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 19, version: '2026-12-24.22', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -454,15 +455,29 @@ app.get('/api/history/:cropId', auth, wrap(async (req, res) => {
 
 // ---------- Mandi / marketplace / schemes / notifications ----------
 app.get('/api/mandi', auth, wrap(async (req, res) => {
-  let rows = await db.find('Mandi');
+  const state = String(req.query.state || '').trim();
+  const district = String(req.query.district || '').trim();
+  let rows; let mode = 'demo';
+  if (district) {
+    // Jila dala hai: pehle asli LIVE bhav (Agmarknet, key ho to), nahi to DEMO.
+    const live = await mandiPrices.liveDistrictPrices(state, district);
+    if (live && live.length) { rows = live; mode = 'live'; }
+    else rows = mandiPrices.demoDistrictPrices(state || 'Uttar Pradesh', district);
+  } else {
+    rows = await db.find('Mandi');
+    if (state) rows = rows.filter(m => m.state === state);
+  }
   const q = String(req.query.q || '').toLowerCase();
   if (q) rows = rows.filter(m => JSON.stringify(m).toLowerCase().includes(q));
-  if (req.query.crop) rows = rows.filter(m => String(m.crop).toLowerCase() === String(req.query.crop).toLowerCase());
-  if (req.query.state) rows = rows.filter(m => m.state === req.query.state);
-  if (req.query.district) rows = rows.filter(m => m.district === req.query.district);
+  if (req.query.crop) rows = rows.filter(m => String(m.crop).toLowerCase() === String(req.query.crop).toLowerCase() || String(m.cropHi || '').toLowerCase() === String(req.query.crop).toLowerCase());
   if (req.query.sort === 'price-asc') rows.sort((a,b) => a.price - b.price);
   if (req.query.sort === 'price-desc') rows.sort((a,b) => b.price - a.price);
-  res.json({ items: rows, disclaimer: 'Ye DEMO mandi bhav hai, asli bhav nahi. Asli bikri ke liye mandi se bhav confirm karein aur apna asli rate Sale me likhein.' });
+  res.json({
+    items: rows, mode, state, district,
+    disclaimer: mode === 'live'
+      ? '🟢 LIVE bhav — Agmarknet (data.gov.in) sarkari data. Bikri se pehle mandi me bhav confirm kar lein.'
+      : '🟡 Ye DEMO mandi bhav hai, asli bhav nahi. Asli bhav ke liye data.gov.in ki free API key backend/.env me DATA_GOV_IN_API_KEY me dalni hogi. Bikri ke liye mandi se bhav confirm karein.',
+  });
 }));
 app.get('/api/marketplace', auth, wrap(async (req, res) => {
   let rows = await db.find('MarketplaceListing');

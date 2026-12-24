@@ -8,9 +8,9 @@ import { StateDistrictSelect } from './ToolsPages.jsx';
 export function MandiMarket() {
   const { t } = useApp(); const [mandis, setMandis] = useState(null); const [listings, setListings] = useState([]);
   const [disclaimer, setDisclaimer] = useState(''); const [q, setQ] = useState(''); const [err, setErr] = useState(''); const [mandiSort, setMandiSort] = useState(''); const [mq, setMq] = useState(''); const [mcat, setMcat] = useState(''); const [msort, setMsort] = useState('');
-  const [form, setForm] = useState({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' }); const [mandiState, setMandiState] = useState('Uttar Pradesh'); const [mandiDistrict, setMandiDistrict] = useState(''); const { lang } = useApp();
+  const [form, setForm] = useState({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' }); const [mandiState, setMandiState] = useState('Uttar Pradesh'); const [mandiDistrict, setMandiDistrict] = useState('Bhadohi'); const [mandiMode, setMandiMode] = useState('demo'); const { lang } = useApp();
   const load = useCallback((query = '', sort = mandiSort, st = mandiState, dist = mandiDistrict) => Promise.all([api.get('/mandi', { params: { q: query, sort, state: st || undefined, district: dist || undefined } }), api.get('/marketplace')])
-    .then(([a, b]) => { setMandis(a.data.items); setDisclaimer(a.data.disclaimer); setListings(b.data.items); }).catch(e => setErr(errMsg(e))), []);
+    .then(([a, b]) => { setMandis(a.data.items); setDisclaimer(a.data.disclaimer); setMandiMode(a.data.mode || 'demo'); setListings(b.data.items); }).catch(e => setErr(errMsg(e))), []);
   useEffect(() => { load(); }, [load]);
   const addListing = async (e) => { e.preventDefault(); try { await api.post('/marketplace', { ...form, price: Number(form.price) }); setForm({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' }); load(q); } catch (e2) { setErr(errMsg(e2)); } };
   return (
@@ -36,11 +36,16 @@ export function MandiMarket() {
           <option value="">Aam kram / Default</option><option value="price-asc">Price kam se zyada</option><option value="price-desc">Price zyada se kam</option>
         </Select>
       </div>
+      <div className="card mt-4" role="status">
+        <p className="text-lg font-bold">{mandiMode === 'live' ? '🟢 LIVE bhav — Agmarknet (sarkari)' : '🟡 DEMO bhav — asli bhav nahi'} {mandiDistrict && <>· {mandiDistrict} jila ka bhav</>}</p>
+        <p className="text-sm text-gray-600">Rajya aur jila chunein, waha ka gehu, dhan, chawal aadi ka bhav (₹/quintal) dikhega. {mandiMode !== 'live' && 'Asli LIVE bhav ke liye data.gov.in ki free API key chahiye.'}</p>
+      </div>
       {mandis === null ? <div className="mt-4"><Loading /></div> : mandis.length === 0 ? <div className="mt-4"><Empty /></div> : (
-        <section className="grid-cards mt-4" aria-label="Mandi demo prices">
-          {mandis.map(m => <article key={m.id} className="card"><h2 className="font-bold">{m.name} <span className="badge badge-demo">{t('demo')}</span></h2>
-            <p className="text-sm">{m.crop}: <strong>{inr(m.price)} {m.priceUnit}</strong></p>
-            <p className="text-xs text-gray-500">{m.district}, {m.state} · Price date {m.priceDate} · {m.source}</p></article>)}
+        <section className="grid-cards mt-4" aria-label="Mandi bhav district wise">
+          {mandis.map(m => <article key={m.id} className="card"><h2 className="text-xl font-bold">{m.cropHi ? `${m.cropHi} / ` : ''}{m.crop} {m.isDemo ? <span className="badge badge-demo">DEMO</span> : <span className="badge">🟢 LIVE</span>}</h2>
+            <p className="text-2xl font-bold text-leaf-900">{inr(m.price)} <span className="text-sm">{m.priceUnit}</span></p>
+            {(m.minPrice || m.maxPrice) ? <p className="text-sm">Kam se kam {inr(m.minPrice)} · Zyada se zyada {inr(m.maxPrice)}</p> : null}
+            <p className="text-xs text-gray-500">{m.name} · {m.district}, {m.state} · Bhav tareekh {m.priceDate} · {m.source}</p></article>)}
         </section>)}
       <section className="mt-6">
         <h2 className="text-xl font-bold text-leaf-900">Marketplace / बाज़ार</h2>

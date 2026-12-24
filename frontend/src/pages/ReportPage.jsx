@@ -49,7 +49,7 @@ export function Report() {
       <section className="print-area print-finance card report-sheet" aria-label="Finance report">
         <div className="flex items-center gap-3"><Avatar name={user?.name} />
           <div><h2 className="font-bold text-lg">🌱 AgroSetu AI Finance Report</h2>
-          <p className="text-sm text-gray-600">Kisan / Farmer: <strong>{data.farmer}</strong> · Tareekh / Date: {new Date(data.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p></div></div>
+          <p className="text-sm text-gray-600">Agriculture: <strong>{data.farmer}</strong> · Tareekh / Date: {new Date(data.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p></div></div>
         <table className="table report-table mt-3"><thead><tr><th>Vivaran / Detail</th><th className="report-amount">Matra / Rakam</th></tr></thead><tbody>
           {rows.map(([h, v], i) => <tr key={h} className={i === rows.length - 1 ? 'report-net-row' : ''}><th scope="row">{h}</th><td className="report-amount">{v}</td></tr>)}
         </tbody></table>

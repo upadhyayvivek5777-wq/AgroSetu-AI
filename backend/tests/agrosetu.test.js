@@ -13,7 +13,7 @@ async function call(method, path, body, tok) {
 before(async () => { db.resetMemory(); await seed(); server = app.listen(0); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => server.close());
 
-test('health endpoint', async () => { const r = await call('GET', '/api/health'); assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.equal(r.json.app, 'AgroSetu AI'); assert.equal(r.json.apiVersion, 17); assert.equal(r.json.googleOAuth, 'configured'); });
+test('health endpoint', async () => { const r = await call('GET', '/api/health'); assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.equal(r.json.app, 'AgroSetu AI'); assert.equal(r.json.apiVersion, 18); assert.equal(r.json.googleOAuth, 'configured'); });
 test('demo farmer login works, wrong password rejected', async () => {
   const ok = await call('POST', '/api/auth/login', { email: 'farmer@agrosetu.in', password: 'farmer123' });
   assert.equal(ok.status, 200); token = ok.json.token; assert.ok(token);

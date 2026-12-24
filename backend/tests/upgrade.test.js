@@ -186,7 +186,13 @@ test('finance report matches finance summary + sirf PDF download, CSV nahi', asy
   const pdf = Buffer.from(await pdfRes.arrayBuffer());
   assert.ok(pdf.subarray(0, 5).toString() === '%PDF-', 'seedhi PDF file aani chahiye');
   const pdfText = pdf.toString('latin1');
-  for (const k of ['AgroSetu AI Finance Report', 'Kisan / Farmer:', 'IST', 'Vivaran / Detail', 'Matra / Rakam', 'Katai / Harvests', 'Bikri / Sales', 'Kharcha / Expenses', 'Anumanit shudh aamdani', 'Rs. 27,600', 'Shudh aamdani / Net', 'Aamdani aur kharcha / Money chart', 'Smart Farming', 'MediaBox [0 0 595.28 841.89]', '/Count 1']) assert.ok(pdfText.includes(k), 'PDF me missing: ' + k);
+  for (const k of ['AgroSetu AI Finance Report', 'Agriculture:', 'Tareekh / Date:', 'IST', 'Vivaran / Detail', 'Matra / Rakam', 'Katai / Harvests', 'Bikri / Sales', 'Kharcha / Expenses', 'Anumanit shudh aamdani', 'Rs. 27,600', 'Shudh aamdani / Net', 'Aamdani aur kharcha / Money chart', 'Smart Farming', 'MediaBox [0 0 595.28 841.89]', '/Count 1']) assert.ok(pdfText.includes(k), 'PDF me missing: ' + k);
+  assert.ok(!pdfText.includes('Kisan / Farmer'), 'PDF me purana Kisan / Farmer label nahi hona chahiye');
+  // Margin check: har box A4 ke 34pt safe margin ke andar rahe, kuch kate nahi.
+  for (const m of pdfText.matchAll(/([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) re [fS]/g)) {
+    const [x, y, w, h] = m.slice(1).map(Number);
+    assert.ok(x >= 33.9 && y >= 33.9 && x + w <= 561.4 && y + h <= 808, `PDF box margin se bahar: ${m[0]}`);
+  }
 });
 test('crop report calculations + nutrient + ownership', async () => {
   const r = await call('GET', `/api/reports/crop/${cropId}`, null, tokA);

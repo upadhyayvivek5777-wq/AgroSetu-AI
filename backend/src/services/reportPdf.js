@@ -4,7 +4,7 @@
 // (PDF ke standard font me Devanagari nahi hota, Roman sab jagah saaf khulta hai).
 const PAGE_W = 595.28; // A4
 const PAGE_H = 841.89;
-const M = 36; // margin
+const M = 34; // chaaro taraf ek jaisa safe print margin (lagbhag 12 mm)
 const W = PAGE_W - M * 2;
 const GREEN = '0.07 0.42 0.21';
 const DARK = '0.05 0.32 0.16';
@@ -41,30 +41,67 @@ function financeReportPdf({ summary = {}, harvests = [], sales = [], expenses = 
     ops.push(`${DARK} RG 3 w 1 J ${f(cx - r * 0.5)} ${f(cy - r * 0.58)} m ${f(cx + r * 0.5)} ${f(cy - r * 0.58)} l S`);
   };
 
-  // ---- Layout pehle naap lo, taaki pura page bhara lage, khali jagah kam ho.
-  const miniCount = (d) => (d.length ? Math.min(d.length, 4) + (d.length > 4 ? 0.8 : 0) : 1);
-  const miniRows = miniCount(harvests) + miniCount(sales) + miniCount(expenses);
-  // Record zyada hon to bar chart hata kar tables ko jagah do, taaki
-  // ek page me kuch kate nahi. Bachi jagah rows me baant do: page bhara lage.
-  const showBars = miniRows <= 7.5;
-  const fixed = 100 + 24 + 56 + 30 + 42 + (showBars ? 100 : 0) + 111 + 38;
-  const avail = (PAGE_H - M * 2) - fixed - 6;
-  const rowH = Math.max(17, Math.min(25, avail / (8 + miniRows * 0.8)));
-  const miniH = Math.max(14, Math.min(22, rowH * 0.8));
+  // ---- Layout pehle naap lo: upar-neeche ek jaisa margin, har section ke
+  // beech saaf gapping, aur aakhri table ke baad footer se pehle bhi gap.
+  // Record zyada hon to chart hata kar tables ko jagah milti hai, taaki
+  // ek page A4 me kuch upar-neeche kate ya chipke nahi.
+  const visible = (d) => (d.length ? Math.min(d.length, 4) : 1);
+  const visibleRows = visible(harvests) + visible(sales) + visible(expenses);
+  const extraTables = [harvests, sales, expenses].filter((d) => d.length > 4).length;
+  const showBars = visibleRows <= 6;
+  const compact = visibleRows >= 10 || extraTables >= 2 ? 1 : visibleRows >= 7 ? 0.5 : 0;
+  const L = {
+    headerH: 80 - 4 * compact, gapHeader: 9 - compact,
+    infoH: 34 - 3 * compact, gapInfo: 9 - compact,
+    cardsH: 44 - 3 * compact, gapCards: 12 - 2 * compact,
+    headH: 19 - compact, summaryHeadH: 21 - compact, lastExtra: 4,
+    noteGap: 8 - compact, noteH: 24 - 2 * compact, gapAfterNote: 10 - 2 * compact,
+    chartRowH: 19 - compact, gapAfterChart: 10 - 2 * compact,
+    miniHeadH: 18 - compact, extraH: 14, miniGap: 10 - 2 * compact,
+    footerGap: 10 - 2 * compact, footerH: 30 - 2 * compact,
+  };
+  const fixed = L.headerH + L.gapHeader + L.infoH + L.gapInfo + L.cardsH + L.gapCards
+    + L.headH + L.summaryHeadH + L.lastExtra + L.noteGap + L.noteH + L.gapAfterNote
+    + (showBars ? L.headH + 4 * L.chartRowH + L.gapAfterChart : 0)
+    + 3 * (L.headH + L.miniHeadH) + 2 * L.miniGap + L.footerGap + L.footerH
+    + extraTables * L.extraH;
+  const rowBudget = (PAGE_H - M * 2) - fixed;
+  let rowH = Math.max(16, Math.min(21.5, rowBudget / (8 + visibleRows * 0.82)));
+  let miniH = Math.max(13, Math.min(18, rowH * 0.82));
+  // Rows apni sahi unchai par aa jayein to bachi jagah section gaps me
+  // barabar baant do; isse neeche bada khali hissa nahi banta.
+  let leftover = rowBudget - 8 * rowH - visibleRows * miniH;
+  if (leftover > 0) {
+    const slots = ['gapCards', 'gapAfterNote', ...(showBars ? ['gapAfterChart'] : []), 'miniGap', 'footerGap'];
+    const share = leftover / (slots.length + 1); // miniGap do jagah lagta hai
+    slots.forEach((k) => { L[k] += share; });
+    leftover = 0;
+  }
 
   let y = PAGE_H - M;
-  // Heading band: bada logo + broad bada heading
-  rect(M, y - 88, W, 88, GREEN);
-  rect(M, y - 88, W, 6, '0.55 0.78 0.35');
-  logo(M + 50, y - 44, 33);
-  text(M + 100, y - 40, 'AgroSetu AI Finance Report', 25, true, '1 1 1');
-  text(M + 102, y - 60, 'Kisan ki katai, bikri aur kharcha - ek page pura hisaab', 12, false, '0.88 0.96 0.9');
-  text(M + 102, y - 77, 'Smart Farming  |  Mausam  |  Fasal  |  Hisaab', 9.5, true, '0.75 0.9 0.78');
-  y -= 88 + 12;
+  const sectionHead = (title) => {
+    text(M, y - 14, title, 14.5, true, GREEN);
+    y -= L.headH;
+  };
+  // Heading band: bada logo + broad bada heading, band ke andar bhi gap set hai.
+  rect(M, y - L.headerH, W, L.headerH, GREEN);
+  rect(M, y - L.headerH, W, 6, '0.55 0.78 0.35');
+  logo(M + 48, y - L.headerH / 2, 30);
+  text(M + 94, y - 33, 'AgroSetu AI Finance Report', 24, true, '1 1 1');
+  text(M + 96, y - 52, 'Katai, bikri aur kharcha - ek page pura hisaab', 11.5, false, '0.88 0.96 0.9');
+  text(M + 96, y - L.headerH + 12, 'Smart Farming  |  Mausam  |  Fasal  |  Hisaab', 9.5, true, '0.75 0.9 0.78');
+  y -= L.headerH + L.gapHeader;
+
+  // Naam aur date alag-alag saaf khano me: date chipkegi ya kategi nahi.
   const when = new Date(generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST';
-  text(M, y, `Kisan / Farmer: ${cut(farmer, 40)}`, 12.5, true);
-  text(M + W, y, `Tareekh / Date: ${when}`, 11, false, '0.25 0.25 0.25', 'right');
-  y -= 11; line(M, y, M + W, y, '0.07', 1.6); y -= 13;
+  rect(M, y - L.infoH, W, L.infoH, '0.965 0.98 0.965'); box(M, y - L.infoH, W, L.infoH, '0.62');
+  rect(M, y - L.infoH, 6, L.infoH, GREEN);
+  line(M + W * 0.58, y, M + W * 0.58, y - L.infoH, '0.72');
+  text(M + 14, y - 13, 'Agriculture:', 8.5, true, '0.35 0.35 0.35');
+  text(M + 14, y - L.infoH + 7, cut(farmer, 42), 11.5, true);
+  text(M + W - 12, y - 13, 'Tareekh / Date:', 8.5, true, '0.35 0.35 0.35', 'right');
+  text(M + W - 12, y - L.infoH + 7, when, 11, true, '0.2 0.2 0.2', 'right');
+  y -= L.infoH + L.gapInfo;
 
   // Teen bade card: kul aamdani / kul kharcha / shudh aamdani
   const cards = [
@@ -75,12 +112,12 @@ function financeReportPdf({ summary = {}, harvests = [], sales = [], expenses = 
   const cardW = (W - 20) / 3;
   cards.forEach(([label, value, fill], i) => {
     const x = M + i * (cardW + 10);
-    rect(x, y - 44, cardW, 44, fill); box(x, y - 44, cardW, 44, '0.6');
-    rect(x, y - 44, 6, 44, GREEN);
-    text(x + cardW / 2 + 3, y - 17, label, 10, true, '0.3 0.3 0.3', 'center');
-    text(x + cardW / 2 + 3, y - 38, value, 16, true, DARK, 'center');
+    rect(x, y - L.cardsH, cardW, L.cardsH, fill); box(x, y - L.cardsH, cardW, L.cardsH, '0.6');
+    rect(x, y - L.cardsH, 6, L.cardsH, GREEN);
+    text(x + cardW / 2 + 3, y - 16, label, 10, true, '0.3 0.3 0.3', 'center');
+    text(x + cardW / 2 + 3, y - L.cardsH + 8, value, 15.5, true, DARK, 'center');
   });
-  y -= 44 + 12;
+  y -= L.cardsH + L.gapCards;
 
   // Summary table — puri lining ke saath
   const rows = [
@@ -93,30 +130,31 @@ function financeReportPdf({ summary = {}, harvests = [], sales = [], expenses = 
     ['Katauti / Deductions', inr(summary.deductions)],
     ['Anumanit shudh aamdani / Estimated net return', inr(summary.estimatedNetReturn)],
   ];
-  text(M, y, 'Hisaab / Summary', 15, true, GREEN); y -= 8;
-  rect(M, y - 22, W, 22, '0.88 0.94 0.89'); box(M, y - 22, W, 22, '0.55');
-  text(M + 12, y - 16, 'Vivaran / Detail', 11.5, true);
-  text(M + W - 12, y - 16, 'Matra / Rakam', 11.5, true, '0.1 0.1 0.1', 'right');
-  line(M + W * 0.68, y, M + W * 0.68, y - 22, '0.55');
-  y -= 22;
+  sectionHead('Hisaab / Summary');
+  rect(M, y - L.summaryHeadH, W, L.summaryHeadH, '0.88 0.94 0.89'); box(M, y - L.summaryHeadH, W, L.summaryHeadH, '0.55');
+  text(M + 12, y - L.summaryHeadH / 2 - 4, 'Vivaran / Detail', 11.5, true);
+  text(M + W - 12, y - L.summaryHeadH / 2 - 4, 'Matra / Rakam', 11.5, true, '0.1 0.1 0.1', 'right');
+  line(M + W * 0.68, y, M + W * 0.68, y - L.summaryHeadH, '0.55');
+  y -= L.summaryHeadH;
   rows.forEach(([label, value], i) => {
     const last = i === rows.length - 1;
-    const h = last ? rowH + 6 : rowH;
+    const h = last ? rowH + L.lastExtra : rowH;
     if (last) rect(M, y - h, W, h, '0.8 0.92 0.83');
     else if (i % 2) rect(M, y - h, W, h, '0.965 0.98 0.965');
     box(M, y - h, W, h, last ? '0.35' : '0.72');
     line(M + W * 0.68, y, M + W * 0.68, y - h, last ? '0.35' : '0.72');
-    text(M + 12, y - h / 2 - 4, label, last ? 12 : 11, last);
-    text(M + W - 12, y - h / 2 - 4, value, last ? 14 : 11.5, last, last ? DARK : '0.1 0.1 0.1', 'right');
+    text(M + 12, y - h / 2 - 3.8, label, last ? 11.5 : 10.8, last);
+    text(M + W - 12, y - h / 2 - 3.8, value, last ? 13.5 : 11.2, last, last ? DARK : '0.1 0.1 0.1', 'right');
     y -= h;
   });
-  y -= 16;
-  text(M, y, 'Note: Shudh aamdani = kul aamdani - kharcha - transport - katauti.', 10, false, '0.35 0.35 0.35'); y -= 13;
-  text(M, y, 'Koi kharcha app me likha na ho to ye sirf anuman hai.', 10, false, '0.35 0.35 0.35'); y -= 13;
+  y -= L.noteGap;
+  text(M, y - 10, 'Note: Shudh aamdani = kul aamdani - kharcha - transport - katauti.', 9.8, false, '0.35 0.35 0.35');
+  text(M, y - L.noteH + 2, 'Koi kharcha app me likha na ho to ye sirf anuman hai.', 9.8, false, '0.35 0.35 0.35');
+  y -= L.noteH + L.gapAfterNote;
 
   // Bar chart: aamdani vs kharcha ek nazar me
   if (showBars) {
-  text(M, y, 'Aamdani aur kharcha / Money chart', 14, true, GREEN); y -= 14;
+  sectionHead('Aamdani aur kharcha / Money chart');
   const bars = [
     ['Kul aamdani', Number(summary.grossRevenue || 0), GREEN],
     ['Kharcha + transport', Number(summary.totalExpenses || 0) + Number(summary.transportExpenses || 0), '0.85 0.55 0.15'],
@@ -125,28 +163,29 @@ function financeReportPdf({ summary = {}, harvests = [], sales = [], expenses = 
   ];
   const maxBar = Math.max(1, ...bars.map((b) => b[1]));
   bars.forEach(([label, value, fill]) => {
-    text(M, y - 4, label, 10.5, true);
+    const mid = y - L.chartRowH / 2;
+    text(M, mid - 3.8, label, 10.5, true);
     const bx = M + 150, bw = W - 150 - 92;
-    rect(bx, y - 12, bw, 13, '0.93 0.95 0.93'); box(bx, y - 12, bw, 13, '0.8');
-    if (value > 0) rect(bx, y - 12, Math.max(3, bw * value / maxBar), 13, fill);
-    text(M + W, y - 4, inr(value), 10.5, true, '0.15 0.15 0.15', 'right');
-    y -= 20;
+    rect(bx, mid - 6, bw, 12, '0.93 0.95 0.93'); box(bx, mid - 6, bw, 12, '0.8');
+    if (value > 0) rect(bx, mid - 6, Math.max(3, bw * value / maxBar), 12, fill);
+    text(M + W, mid - 3.8, inr(value), 10.5, true, '0.15 0.15 0.15', 'right');
+    y -= L.chartRowH;
   });
-  y -= 6;
+  y -= L.gapAfterChart;
   }
 
   // Chhoti tables: katai / bikri / kharcha. Ek page rahe isliye har table
   // me pehle 4 record; zyada hon to neeche "+N aur record app me" likha aata hai.
-  const mini = (title, heads, widths, data, fmt) => {
-    text(M, y, title, 13.5, true, GREEN); y -= 8;
-    rect(M, y - 19, W, 19, '0.88 0.94 0.89'); box(M, y - 19, W, 19, '0.55');
+  const mini = (title, heads, widths, data, fmt, gapAfter) => {
+    sectionHead(title);
+    rect(M, y - L.miniHeadH, W, L.miniHeadH, '0.88 0.94 0.89'); box(M, y - L.miniHeadH, W, L.miniHeadH, '0.55');
     let x = M;
-    heads.forEach((h, i) => { text(x + 9, y - 14, h, 10, true); if (i) line(x, y, x, y - 19, '0.55'); x += widths[i]; });
-    y -= 19;
+    heads.forEach((h, i) => { text(x + 9, y - L.miniHeadH / 2 - 3.5, h, 10, true); if (i) line(x, y, x, y - L.miniHeadH, '0.55'); x += widths[i]; });
+    y -= L.miniHeadH;
     if (!data.length) {
       box(M, y - miniH, W, miniH);
       text(M + 9, y - miniH / 2 - 3.5, 'Koi record nahi hai / No records yet', 10, false, '0.4 0.4 0.4');
-      y -= miniH + 10; return;
+      y -= miniH + gapAfter; return;
     }
     data.slice(0, 4).forEach((item, r) => {
       if (r % 2) rect(M, y - miniH, W, miniH, '0.965 0.98 0.965');
@@ -161,20 +200,21 @@ function financeReportPdf({ summary = {}, harvests = [], sales = [], expenses = 
       });
       y -= miniH;
     });
-    if (data.length > 4) { text(M + 9, y - 12, `+ ${data.length - 4} aur record app me dekhein / more records in the app`, 9, false, '0.4 0.4 0.4'); y -= 15; }
-    y -= 10;
+    if (data.length > 4) { text(M + 9, y - 10, `+ ${data.length - 4} aur record app me dekhein / more records in the app`, 9, false, '0.4 0.4 0.4'); y -= L.extraH; }
+    y -= gapAfter;
   };
   mini('Katai / Harvests', ['Tareekh / Date', 'Fasal / Crop', 'Matra / Quantity', 'Guna / Grade'], [125, 190, 125, W - 440], harvests,
-    (h) => [h.date, h.cropName, `${num(h.quantity)} ${clean(h.unit)}`, h.grade || '-']);
+    (h) => [h.date, h.cropName, `${num(h.quantity)} ${clean(h.unit)}`, h.grade || '-'], L.miniGap);
   mini('Bikri / Sales', ['Tareekh / Date', 'Kharidne wala / Buyer', 'Matra / Qty', 'Kul rakam / Gross'], [115, 205, 105, W - 425], sales,
-    (s) => [s.date, s.buyer, `${num(s.quantity)} ${clean(s.unit)}`, inr(s.gross)]);
+    (s) => [s.date, s.buyer, `${num(s.quantity)} ${clean(s.unit)}`, inr(s.gross)], L.miniGap);
   mini('Kharcha / Expenses', ['Tareekh / Date', 'Prakar / Category', 'Rakam / Amount'], [145, 255, W - 400], expenses,
-    (e) => [e.date, e.category, inr(e.amount)]);
+    (e) => [e.date, e.category, inr(e.amount)], L.footerGap);
 
-  // Footer band — page ke bilkul neeche, taaki page bhara lage
-  rect(M, M, W, 30, GREEN);
-  text(M + 12, M + 11, 'AgroSetu AI - Ye hisaab app me likhe record par hai.', 9.5, true, '1 1 1');
-  text(M + W - 12, M + 11, 'Ek page A4 report', 9.5, false, '0.88 0.96 0.9', 'right');
+  // Footer band neeche wale margin par hi khatm hota hai; upar table se gap
+  // layout hisaab me pehle se rakha hai, isliye kuch chipkega nahi.
+  rect(M, M, W, L.footerH, GREEN);
+  text(M + 12, M + L.footerH / 2 - 3.5, 'AgroSetu AI - Ye hisaab app me likhe record par hai.', 9.5, true, '1 1 1');
+  text(M + W - 12, M + L.footerH / 2 - 3.5, 'Ek page A4 report', 9.5, false, '0.88 0.96 0.9', 'right');
 
   const stream = ops.join('\n');
   const objects = [

@@ -41,7 +41,7 @@ describe('AgroSetu AI upgrade audit', () => {
   it('report route + print CSS + CSV download present', () => {
     expect(read('App.jsx')).toContain('path="/report"');
     const rep = read('pages/ReportPage.jsx');
-    for (const k of ['window.print', 'print-area', 'downloadCsv', '/reports/finance', '/reports/crop/', 'printOnly', 'report-table', 'report-footer', 'Kisan / Farmer']) expect(rep).toContain(k);
+    for (const k of ['window.print', 'print-area', 'downloadCsv', '/reports/finance', '/reports/crop/', 'printOnly', 'report-table', 'report-footer', 'Kisan / Farmer', 'Download PDF (A4)', 'downloadPdf', "'pdf'", 'agrosetu-finance-report.pdf']) expect(rep).toContain(k);
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['@media print', '@page', 'size:A4 portrait', 'printing-finance', 'print-color-adjust:exact', 'minmax(0,1fr)']) expect(css).toContain(k);
   });

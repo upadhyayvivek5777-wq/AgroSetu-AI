@@ -3,14 +3,17 @@ import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { PageTitle, Loading, ErrorBox, Empty, Select, inr, BarChart, Avatar } from '../components/ui.jsx';
 
-async function downloadCsv(path, filename, setErr) {
+async function downloadFile(path, filename, format, setErr) {
   try {
-    const r = await api.get(path, { params: { format: 'csv' }, responseType: 'blob' });
+    const r = await api.get(path, { params: { format }, responseType: 'blob' });
     const url = URL.createObjectURL(r.data);
     const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
     URL.revokeObjectURL(url);
   } catch (e) { setErr(errMsg(e)); }
 }
+
+const downloadCsv = (path, filename, setErr) => downloadFile(path, filename, 'csv', setErr);
+const downloadPdf = (setErr) => downloadFile('/reports/finance', 'agrosetu-finance-report.pdf', 'pdf', setErr);
 
 function printOnly(area) {
   document.body.classList.add(`printing-${area}`);
@@ -38,10 +41,11 @@ export function Report() {
     ['Katauti / Deductions', inr(s.deductions)], ['Anumanit shudh aamdani / Estimated net return', inr(s.estimatedNetReturn)]];
   return (
     <main>
-      <div className="no-print"><PageTitle sub="Finance aur crop report — ek page A4 print ya Excel CSV download karein. Hisaab finance dashboard jaisa hi hai.">{t('report')} — AgroSetu AI</PageTitle></div>
+      <div className="no-print"><PageTitle sub="Finance report ek page A4 PDF me download karein. Print aur Excel CSV bhi hai. Hisaab finance dashboard jaisa hi hai.">{t('report')} — AgroSetu AI</PageTitle></div>
       <ErrorBox msg={err} />
       <div className="flex gap-2 flex-wrap mb-4 no-print">
-        <button className="btn" type="button" onClick={() => printOnly('finance')}>🖨️ {t('printReport')} (A4)</button>
+        <button className="btn" type="button" onClick={() => downloadPdf(setErr)}>⬇️ Download PDF (A4)</button>
+        <button className="btn btn-secondary" type="button" onClick={() => printOnly('finance')}>🖨️ {t('printReport')} (A4)</button>
         <button className="btn btn-secondary" type="button" onClick={() => downloadCsv('/reports/finance', 'agrosetu-finance-report.csv', setErr)}>⬇️ {t('downloadCsv')}</button>
       </div>
       <section className="print-area print-finance card report-sheet" aria-label="Finance report">

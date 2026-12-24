@@ -186,6 +186,14 @@ test('finance report matches finance summary + CSV download', async () => {
   assert.match(csv.json.text, /Vivaran \(Hindi\),Detail \(English\),Matra \/ Rakam \(Value\)/);
   assert.match(csv.json.text, /Kul aamdani,Gross revenue \(INR\),27600/);
   assert.ok(csv.json.text.includes('\r\n'), 'Excel rows CRLF se alag hon');
+  const pdfRes = await fetch(base + '/api/reports/finance?format=pdf', { headers: { Authorization: 'Bearer ' + tokA } });
+  assert.equal(pdfRes.status, 200);
+  assert.match(pdfRes.headers.get('content-type'), /application\/pdf/);
+  assert.match(pdfRes.headers.get('content-disposition'), /agrosetu-finance-report\.pdf/);
+  const pdf = Buffer.from(await pdfRes.arrayBuffer());
+  assert.ok(pdf.subarray(0, 5).toString() === '%PDF-', 'seedhi PDF file aani chahiye');
+  const pdfText = pdf.toString('latin1');
+  for (const k of ['AgroSetu AI Finance Report', 'Kisan / Farmer:', 'IST', 'Vivaran / Detail', 'Matra / Rakam', 'Katai / Harvests', 'Bikri / Sales', 'Kharcha / Expenses', 'Anumanit shudh aamdani', 'Rs. 27,600', 'MediaBox [0 0 595.28 841.89]', '/Count 1']) assert.ok(pdfText.includes(k), 'PDF me missing: ' + k);
 });
 test('crop report calculations + nutrient + ownership', async () => {
   const r = await call('GET', `/api/reports/crop/${cropId}`, null, tokA);

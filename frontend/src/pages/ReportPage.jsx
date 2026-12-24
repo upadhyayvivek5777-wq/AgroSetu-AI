@@ -12,7 +12,6 @@ async function downloadFile(path, filename, format, setErr) {
   } catch (e) { setErr(errMsg(e)); }
 }
 
-const downloadCsv = (path, filename, setErr) => downloadFile(path, filename, 'csv', setErr);
 const downloadPdf = (setErr) => downloadFile('/reports/finance', 'agrosetu-finance-report.pdf', 'pdf', setErr);
 
 function printOnly(area) {
@@ -41,12 +40,11 @@ export function Report() {
     ['Katauti / Deductions', inr(s.deductions)], ['Anumanit shudh aamdani / Estimated net return', inr(s.estimatedNetReturn)]];
   return (
     <main>
-      <div className="no-print"><PageTitle sub="Finance report ek page A4 PDF me download karein. Print aur Excel CSV bhi hai. Hisaab finance dashboard jaisa hi hai.">{t('report')} — AgroSetu AI</PageTitle></div>
+      <div className="no-print"><PageTitle sub="Finance report ek page A4 PDF me download karein ya print karein. Hisaab finance dashboard jaisa hi hai.">{t('report')} — AgroSetu AI</PageTitle></div>
       <ErrorBox msg={err} />
       <div className="flex gap-2 flex-wrap mb-4 no-print">
         <button className="btn" type="button" onClick={() => downloadPdf(setErr)}>⬇️ Download PDF (A4)</button>
         <button className="btn btn-secondary" type="button" onClick={() => printOnly('finance')}>🖨️ {t('printReport')} (A4)</button>
-        <button className="btn btn-secondary" type="button" onClick={() => downloadCsv('/reports/finance', 'agrosetu-finance-report.csv', setErr)}>⬇️ {t('downloadCsv')}</button>
       </div>
       <section className="print-area print-finance card report-sheet" aria-label="Finance report">
         <div className="flex items-center gap-3"><Avatar name={user?.name} />
@@ -79,7 +77,6 @@ export function Report() {
             <option value="">Fasal chunein / Select crop</option>{crops.map(c => <option key={c.id} value={c.id}>{c.cropName} ({c.stage})</option>)}
           </Select>
           <div className="flex items-end gap-2">
-            <button className="btn btn-secondary" type="button" disabled={!cropId} onClick={() => downloadCsv(`/reports/crop/${cropId}`, 'agrosetu-crop-report.csv', setErr)}>⬇️ Crop {t('downloadCsv')}</button>
             <button className="btn" type="button" disabled={!cropReport} onClick={() => printOnly('crop')}>🖨️ {t('printReport')} (A4)</button>
           </div>
         </div>

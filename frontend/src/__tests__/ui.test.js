@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 12', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 13', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -268,6 +268,25 @@ describe('temperature proper bada saaf LIVE DEMO sach', () => {
       expect(tools).toContain(k);
     const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
     for (const k of ['.weather-live-badge','.dashboard-weather-grid','.spray-temperature','font-size:3.6rem'])
+      expect(css).toContain(k);
+  });
+});
+
+describe('demo mode guided selection flow', () => {
+  it('dashboard Demo Chalao, 5 step, bolne wali line, Next Back summary, asli data safe', () => {
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    for (const k of ['dashboard-demo-button', 'Demo Chalao', '2 minute me pura project step-by-step dekho', 'Asli data nahi badlega', "to=\"/demo\""])
+      expect(farm).toContain(k);
+    const demo = fs.readFileSync(path.join(src, 'pages/DemoPage.jsx'), 'utf8');
+    for (const k of ['DEMO_STEPS','Dashboard aur Mausam','Photo Jaanch','Aaj Spray Karein ya Nahi?','Wazan Hisaab','Sarkari Yojana',
+      '1112.6 kg','₹27,815','Bolne wali line','Agla step','Peeche','Demo pura ho gaya','asli data save, badla ya delete nahi hoga','demo-progress','demo-controls'])
+      expect(demo).toContain(k);
+    expect(demo).not.toContain('api.post');
+    expect(demo).not.toContain('api.delete');
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    expect(app).toContain('path="/demo"'); expect(app).toContain('Demo Chalao');
+    const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
+    for (const k of ['.dashboard-demo-button','.demo-mode','.demo-step','.demo-big','.demo-speak','.demo-controls'])
       expect(css).toContain(k);
   });
 });

@@ -96,6 +96,15 @@ export function Dashboard() {
         <Link className="btn dashboard-weather-link" to="/soil-weather">{lang === 'hi' ? 'Pura mausam dekhein' : 'See full weather'}</Link>
       </section>
 
+      <Link className="dashboard-demo-button" to="/demo">
+        <span className="dashboard-demo-play" aria-hidden="true">▶️</span>
+        <span>
+          <strong>{lang === 'hi' ? 'Demo Chalao' : 'Run Demo'}</strong>
+          <small>{lang === 'hi' ? '2 minute me pura project step-by-step dekho. Asli data nahi badlega.' : 'See the full project step by step in 2 minutes. Real data stays safe.'}</small>
+        </span>
+        <span className="dashboard-action-arrow" aria-hidden="true">›</span>
+      </Link>
+
       <nav className="dashboard-actions" aria-label={lang === 'hi' ? 'Bade kaam wale button' : 'Main farm actions'}>
         {actions.map(([icon, title, text, to]) => (
           <Link key={to} className="dashboard-action" to={to}>

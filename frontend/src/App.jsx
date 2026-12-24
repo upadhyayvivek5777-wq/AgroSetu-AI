@@ -7,6 +7,7 @@ import { Activities, HarvestSale, Finance } from './pages/FinancePages.jsx';
 import { MandiMarket, Schemes, Notifications, Profile, History, Admin } from './pages/OtherPages.jsx';
 import { Report } from './pages/ReportPage.jsx';
 import { WazanHisaab, FasalCalendar, SprayAdvice } from './pages/ToolsPages.jsx';
+import { DemoMode } from './pages/DemoPage.jsx';
 import { Avatar } from './components/ui.jsx';
 import api from './api.js';
 
@@ -16,7 +17,7 @@ export default function App() {
   const { user, logout, lang, setLang, t } = useApp(); const nav = useNavigate();
   const doLogout = async () => { try { await api.post('/auth/logout'); } catch {} logout(); nav('/'); };
   const links = user ? [
-    ['/dashboard', t('dashboard')], ['/farms', t('farms')], ['/crops', t('crops')], ['/soil-weather', t('soilWeather')],
+    ['/dashboard', t('dashboard')], ['/demo', lang === 'hi' ? '▶️ Demo Chalao' : '▶️ Run Demo'], ['/farms', t('farms')], ['/crops', t('crops')], ['/soil-weather', t('soilWeather')],
     ['/ai', t('ai')], ['/activities', t('activities')], ['/harvest-sale', t('harvest')], ['/finance', t('finance')],
     ['/mandi-market', t('mandi')], ['/wazan', t('wazan')], ['/calendar', t('calendar')], ['/spray', t('spray')], ['/report', t('report')], ['/schemes', t('schemes')], ['/notifications', t('notifications')], ['/profile', t('profile')],
     ...(user.role === 'admin' ? [['/admin', t('admin')]] : []),
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/schemes" element={<Schemes />} />
           <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
+          <Route path="/demo" element={<Protected><DemoMode /></Protected>} />
           <Route path="/farms" element={<Protected><Farms /></Protected>} />
           <Route path="/crops" element={<Protected><Crops /></Protected>} />
           <Route path="/soil-weather" element={<Protected><SoilWeather /></Protected>} />

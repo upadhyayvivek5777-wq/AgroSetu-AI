@@ -72,15 +72,26 @@ export function Dashboard() {
       <section className="dashboard-weather" aria-label={lang === 'hi' ? 'Aaj ka mausam' : 'Today weather'}>
         <div className="dashboard-weather-icon" aria-hidden="true">🌦️</div>
         <div className="dashboard-weather-main">
-          <h2>{lang === 'hi' ? 'Aaj ka mausam' : 'Today’s weather'}</h2>
+          <h2>{lang === 'hi' ? 'Aaj ka mausam' : 'Today’s weather'} {weatherState === 'ready' && weather && <span className="weather-live-badge">🟢 LIVE</span>}</h2>
           {weatherState === 'ready' && weather ? <>
-            <p className="dashboard-temperature">{Math.round(weather.temperature)}°C</p>
-            <p>{weather.farmName} · {lang === 'hi' ? 'Nami' : 'Humidity'} {Math.round(weather.humidity)}% · {lang === 'hi' ? 'Baarish' : 'Rain'} {weather.rainfall ?? 0} mm · {lang === 'hi' ? 'Hawa' : 'Wind'} {Math.round(weather.windSpeed ?? 0)} km/h</p>
+            <p className="dashboard-temperature">🌡️ {Math.round(weather.temperature)}°C</p>
+            <p className="dashboard-weather-range">
+              {weather.minTemp != null && weather.maxTemp != null
+                ? (lang === 'hi' ? `Aaj kam se kam ${Math.round(weather.minTemp)}°C · zyada se zyada ${Math.round(weather.maxTemp)}°C` : `Today min ${Math.round(weather.minTemp)}°C · max ${Math.round(weather.maxTemp)}°C`)
+                : (lang === 'hi' ? 'Aaj ka min/max tapman abhi nahi mila' : 'Today min/max temperature not available')}
+              {weather.apparentTemperature != null && (lang === 'hi' ? ` · Mehsoos hoga ${Math.round(weather.apparentTemperature)}°C` : ` · Feels like ${Math.round(weather.apparentTemperature)}°C`)}
+            </p>
+            <div className="dashboard-weather-grid">
+              <div><strong>{Math.round(weather.humidity)}%</strong><small>💧 {lang === 'hi' ? 'Nami' : 'Humidity'}</small></div>
+              <div><strong>{weather.rainChance != null ? Math.round(weather.rainChance) + '%' : '-'}</strong><small>🌧️ {lang === 'hi' ? 'Baarish ka chance' : 'Rain chance'}</small></div>
+              <div><strong>{Math.round(weather.windSpeed ?? 0)} km/h</strong><small>💨 {lang === 'hi' ? 'Hawa ki speed' : 'Wind speed'}</small></div>
+            </div>
+            <p className="dashboard-weather-source">📍 {weather.farmName} · {lang === 'hi' ? 'Asli LIVE mausam (Open-Meteo)' : 'Live weather (Open-Meteo)'}</p>
           </> : weatherState === 'loading'
             ? <p>{lang === 'hi' ? 'Mausam la rahe hain…' : 'Loading weather…'}</p>
             : weatherState === 'unavailable'
-              ? <p>{lang === 'hi' ? 'Mausam abhi nahi mil raha. Thodi der baad fir dekhein, jhootha mausam nahi dikhayenge.' : 'Weather is not available right now. Please check again later.'}</p>
-              : <p>{lang === 'hi' ? 'Khet ki location doge to yaha sahi mausam dikhega.' : 'Add your farm location to see correct weather here.'}</p>}
+              ? <p>{lang === 'hi' ? 'Asli mausam abhi nahi mil raha. Thodi der baad fir dekhein, manmani tapman nahi dikhayenge.' : 'Live weather is not available right now. We will not show a made-up temperature.'}</p>
+              : <p>{lang === 'hi' ? 'Khet ki location dalo, tabhi yaha asli tapman dikhega. Manmani tapman nahi dikhayenge.' : 'Add your farm location to see the real temperature here. No made-up temperature.'} <Link to="/farms">{lang === 'hi' ? 'Location dalne jayein ›' : 'Add location ›'}</Link></p>}
         </div>
         <Link className="btn dashboard-weather-link" to="/soil-weather">{lang === 'hi' ? 'Pura mausam dekhein' : 'See full weather'}</Link>
       </section>

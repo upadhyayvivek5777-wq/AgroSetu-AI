@@ -167,11 +167,13 @@ export function SprayAdvice() {
   const [farms, setFarms] = useState([]); const [farmId, setFarmId] = useState('');
   const [advice, setAdvice] = useState(null); const [live, setLive] = useState(false);
   const [farmName, setFarmName] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [needsLocation, setNeedsLocation] = useState(false); const [weatherUnavailable, setWeatherUnavailable] = useState(false); const [weatherMsg, setWeatherMsg] = useState('');
   const load = useCallback(async (id) => {
     setBusy(true); setErr('');
     try {
       const r = await api.get('/spray-advice', { params: id ? { farmId: id } : {} });
-      setAdvice(r.data.advice); setLive(!!r.data.live); setFarmName(r.data.farmName || '');
+      setAdvice(r.data.advice || null); setLive(!!r.data.live); setFarmName(r.data.farmName || '');
+      setNeedsLocation(!!r.data.needsLocation); setWeatherUnavailable(!!r.data.weatherUnavailable); setWeatherMsg(r.data.message || '');
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }, []);
   useEffect(() => {
@@ -180,7 +182,7 @@ export function SprayAdvice() {
   }, [load]);
   const demo = async (scenario) => {
     setBusy(true); setErr('');
-    try { const r = await api.post('/spray-advice/check', { scenario }); setAdvice(r.data.advice); setLive(false); setFarmName(''); }
+    try { const r = await api.post('/spray-advice/check', { scenario }); setAdvice(r.data.advice); setLive(false); setFarmName(''); setNeedsLocation(false); setWeatherUnavailable(false); setWeatherMsg(''); }
     catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
   const w = advice?.weather || {};
@@ -200,25 +202,43 @@ export function SprayAdvice() {
           {busy ? (hi ? 'Mausam dekh rahe hain…' : 'Checking weather…') : (hi ? '🔄 Aaj ka mausam fir dekhein' : '🔄 Check today’s weather again')}
         </button></div>
       </div>
-      {!advice ? <div className="mt-4"><Loading /></div> : (
+      {!advice && busy ? <div className="mt-4"><Loading /></div> : !advice ? (
+        <section className="card mt-4 spray-location-card" aria-label={hi ? 'Location chahiye' : 'Location needed'}>
+          <p className="spray-location-icon" aria-hidden="true">📍</p>
+          <h2>{needsLocation ? (hi ? 'Khet ki location dalo, asli tapman dikhega' : 'Add farm location to see real temperature') : (hi ? 'Asli mausam abhi nahi mil raha' : 'Live weather is not available right now')}</h2>
+          <p>{weatherMsg || (hi ? 'Manmani tapman nahi dikhayenge.' : 'No made-up temperature will be shown.')}</p>
+          <Link className="btn" to="/farms">{hi ? 'Khet ki location dalne jayein ›' : 'Add farm location ›'}</Link>
+          <p className="text-sm text-gray-600 mt-2">{hi ? 'Example dekhna ho to neeche DEMO button dabayein, demo par DEMO saaf likha hoga.' : 'For an example, tap a DEMO button below; demo is clearly labelled.'}</p>
+        </section>
+      ) : (
         <>
           <section className={'spray-decision ' + (advice.canSpray ? 'spray-yes' : 'spray-no')} aria-label={hi ? 'Spray ka faisla' : 'Spray decision'}>
             <p className="spray-decision-icon" aria-hidden="true">{advice.canSpray ? '✅' : '✋'}</p>
             <h2>{hi ? advice.title : advice.titleEn}</h2>
             <p className="spray-best-time">🕐 {hi ? 'Sahi samay: ' : 'Best time: '}<strong>{hi ? advice.bestTime : advice.bestTimeEn}</strong></p>
             <p className="spray-source">
-              {live ? (hi ? `Asli mausam (live)${farmName ? ' — ' + farmName : ''}` : `Live weather${farmName ? ' — ' + farmName : ''}`)
-                : (hi ? 'Demo mausam hai — khet ki location doge to asli mausam par salah milegi.' : 'Demo weather — add farm location for live-weather advice.')}
-              {advice.isDemo && <span className="badge badge-demo ml-2">DEMO</span>}
+              {live && !advice.isDemo
+                ? <><span className="weather-live-badge">🟢 LIVE</span> {hi ? `Asli LIVE mausam${farmName ? ' — ' + farmName : ''}` : `Live weather${farmName ? ' — ' + farmName : ''}`}</>
+                : <><span className="badge badge-demo">DEMO</span> {hi ? 'Demo mausam hai — ye asli tapman nahi hai. Khet ki location doge to asli LIVE mausam milega.' : 'Demo weather — this is not the real temperature. Add farm location for live weather.'}</>}
             </p>
           </section>
           <section className="card mt-4" aria-label={hi ? 'Aaj ka mausam' : 'Today weather'}>
             <h2 className="font-bold mb-2">{hi ? '🌦️ Aaj ka mausam' : '🌦️ Today’s weather'}</h2>
+            <div className="spray-temperature-main">
+              <p className="spray-temperature">{w.temperature != null ? Math.round(w.temperature) + '°C' : '-'}</p>
+              <p>{hi ? 'Abhi ka tapman' : 'Temperature now'} {live && !advice.isDemo ? <span className="weather-live-badge">🟢 LIVE</span> : <span className="badge badge-demo">DEMO</span>}</p>
+              <p className="spray-temperature-range">
+                {w.minTemp != null && w.maxTemp != null
+                  ? (hi ? `Aaj kam se kam ${Math.round(w.minTemp)}°C · zyada se zyada ${Math.round(w.maxTemp)}°C` : `Today min ${Math.round(w.minTemp)}°C · max ${Math.round(w.maxTemp)}°C`)
+                  : (hi ? 'Aaj ka min/max tapman nahi mila' : 'Today min/max temperature not available')}
+                {w.apparentTemperature != null && (hi ? ` · Mehsoos hoga ${Math.round(w.apparentTemperature)}°C` : ` · Feels like ${Math.round(w.apparentTemperature)}°C`)}
+              </p>
+            </div>
             <div className="spray-weather-grid">
-              <div><span>🌡️</span><strong>{w.temperature != null ? Math.round(w.temperature) + '°C' : '-'}</strong><small>{hi ? 'Tapman' : 'Temperature'}</small></div>
-              <div><span>💨</span><strong>{w.windSpeed != null ? Math.round(w.windSpeed) + ' km/h' : '-'}</strong><small>{hi ? 'Hawa' : 'Wind'}</small></div>
-              <div><span>🌧️</span><strong>{w.forecastRain ?? 0} mm</strong><small>{hi ? 'Baarish ka andaz' : 'Rain expected'}</small></div>
               <div><span>💧</span><strong>{w.humidity != null ? Math.round(w.humidity) + '%' : '-'}</strong><small>{hi ? 'Nami' : 'Humidity'}</small></div>
+              <div><span>🌧️</span><strong>{w.rainChance != null ? Math.round(w.rainChance) + '%' : '-'}</strong><small>{hi ? 'Baarish ka chance' : 'Rain chance'}</small></div>
+              <div><span>🌧️</span><strong>{w.forecastRain ?? 0} mm</strong><small>{hi ? 'Baarish ka andaz' : 'Rain expected'}</small></div>
+              <div><span>💨</span><strong>{w.windSpeed != null ? Math.round(w.windSpeed) + ' km/h' : '-'}</strong><small>{hi ? 'Hawa ki speed' : 'Wind speed'}</small></div>
             </div>
           </section>
           <section className="card mt-4">

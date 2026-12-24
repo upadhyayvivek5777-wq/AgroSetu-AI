@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 11', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 12', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -254,6 +254,20 @@ describe('aaj spray karein ya nahi', () => {
     expect(farm.split("'/spray'").length - 1).toBe(2);
     const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
     for (const k of ['.spray-decision', '.spray-yes', '.spray-no', '.spray-weather-grid', '.spray-demo-buttons'])
+      expect(css).toContain(k);
+  });
+});
+
+describe('temperature proper bada saaf LIVE DEMO sach', () => {
+  it('dashboard aur spray par bada tapman, min/max, nami, baarish chance, hawa, LIVE/DEMO badge', () => {
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    for (const k of ['dashboard-temperature','weather-live-badge','🟢 LIVE','Aaj kam se kam','zyada se zyada','Mehsoos hoga','Baarish ka chance','Hawa ki speed','Khet ki location dalo, tabhi yaha asli tapman dikhega','manmani tapman nahi dikhayenge','dashboard-weather-grid'])
+      expect(farm).toContain(k);
+    const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
+    for (const k of ['spray-temperature','Abhi ka tapman','Aaj kam se kam','Baarish ka chance','Hawa ki speed','needsLocation','Khet ki location dalo, asli tapman dikhega','ye asli tapman nahi hai','DEMO button dabayein'])
+      expect(tools).toContain(k);
+    const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
+    for (const k of ['.weather-live-badge','.dashboard-weather-grid','.spray-temperature','font-size:3.6rem'])
       expect(css).toContain(k);
   });
 });

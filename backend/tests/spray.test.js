@@ -38,6 +38,27 @@ test('spray API: login ke bina band, demo scenario aur bina location demo labell
   const manual = await call('POST', '/api/spray-advice/check', { temperature: 27, humidity: 60, windSpeed: 5, rainfall: 0, forecastRain: 0, hourIST: 17 }, token);
   assert.equal(manual.json.advice.canSpray, true); assert.match(manual.json.advice.bestTime, /shaam/);
   const main = await call('GET', '/api/spray-advice', null, token);
-  assert.equal(main.status, 200); assert.ok(main.json.advice.title);
-  assert.ok(main.json.live === true || main.json.advice.isDemo === true);
+  assert.equal(main.status, 200);
+  // Asli mausam mile to LIVE advice, na mile to manmani/demo tapman apne aap nahi.
+  if (main.json.live) { assert.ok(main.json.advice.title); assert.equal(main.json.advice.isDemo, false); }
+  else { assert.equal(main.json.advice, null); assert.equal(main.json.weatherUnavailable, true); assert.match(main.json.message, /manmani tapman nahi/); }
+});
+
+test('temperature proper: min/max, baarish chance, LIVE/DEMO sach, bina location demo apne aap nahi', async () => {
+  const demo = await call('POST', '/api/spray-advice/check', { scenario: 'sahi-din' }, token);
+  assert.equal(demo.json.advice.weather.temperature, 27);
+  assert.equal(demo.json.advice.weather.minTemp, 18);
+  assert.equal(demo.json.advice.weather.maxTemp, 29);
+  assert.equal(demo.json.advice.weather.rainChance, 10);
+  assert.equal(demo.json.advice.isDemo, true);
+  assert.match(demo.json.advice.source, /DEMO/);
+  // Naya user, koi khet/location nahi: manmani tapman nahi, location dalne ko bolo
+  const reg = await call('POST', '/api/auth/register', { name: 'No Location Farmer', email: 'noloc-' + Date.now() + '@test.in', password: 'test1234' });
+  assert.ok(reg.json.token);
+  const main = await call('GET', '/api/spray-advice', null, reg.json.token);
+  assert.equal(main.status, 200);
+  assert.equal(main.json.advice, null);
+  assert.equal(main.json.needsLocation, true);
+  assert.match(main.json.message, /location dalo/);
+  assert.match(main.json.message, /Manmani tapman nahi/);
 });

@@ -74,7 +74,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Too many attempts. Try again after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 11, version: '2026-12-24.7', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 12, version: '2026-12-24.8', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -305,19 +305,19 @@ app.get('/api/spray-advice', auth, wrap(async (req, res) => {
       const w = await ext.fetchWeather(Number(farm.latitude), Number(farm.longitude));
       return res.json({ advice: logic.sprayAdvice(w), farmName: farm.name, live: true });
     } catch (e) {
-      const demo = { ...logic.DEMO_SPRAY_SCENARIOS['sahi-din'], source: 'Demo mausam — asli mausam abhi nahi mila, ye demo hai (demo)' };
-      return res.json({ advice: logic.sprayAdvice(demo), farmName: farm.name, live: false });
+      // Asli mausam na mile to manmani/demo tapman apne aap nahi dikhayenge.
+      return res.json({ advice: null, farmName: farm.name, live: false, weatherUnavailable: true, message: 'Asli mausam abhi nahi mil raha. Thodi der baad fir dekhein, manmani tapman nahi dikhayenge. Neeche demo button se example dekh sakte hain.' });
     }
   }
-  const demo = { ...logic.DEMO_SPRAY_SCENARIOS['sahi-din'], source: 'Demo mausam — khet ki location nahi di, ye demo hai (demo)' };
-  res.json({ advice: logic.sprayAdvice(demo), farmName: null, live: false });
+  // Location na ho to saaf bolo; demo sirf alag button dabane par.
+  res.json({ advice: null, farmName: farm ? farm.name : null, live: false, needsLocation: true, message: 'Khet ki location dalo, tabhi asli tapman aur mausam dikhega. Manmani tapman nahi dikhayenge.' });
 }));
 app.post('/api/spray-advice/check', auth, wrap(async (req, res) => {
   const b = req.body || {};
   if (b.scenario && logic.DEMO_SPRAY_SCENARIOS[b.scenario]) {
     return res.json({ advice: logic.sprayAdvice(logic.DEMO_SPRAY_SCENARIOS[b.scenario]), live: false, scenario: b.scenario });
   }
-  const w = { temperature: b.temperature, humidity: b.humidity, windSpeed: b.windSpeed, rainfall: b.rainfall, forecastRain: b.forecastRain, isDemo: true, source: 'Aapke diye mausam par salah (demo)' };
+  const w = { temperature: b.temperature, apparentTemperature: b.apparentTemperature, minTemp: b.minTemp, maxTemp: b.maxTemp, rainChance: b.rainChance, humidity: b.humidity, windSpeed: b.windSpeed, rainfall: b.rainfall, forecastRain: b.forecastRain, isDemo: true, source: 'DEMO — aapke diye mausam par salah (demo)' };
   res.json({ advice: logic.sprayAdvice(w, { hourIST: b.hourIST }), live: false });
 }));
 

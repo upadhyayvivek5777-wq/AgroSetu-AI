@@ -259,15 +259,15 @@ function sprayAdvice(weather, options = {}) {
       'Do not stand in the wind direction; keep children and animals away.',
       'Wash hands and face with soap after spraying.',
     ],
-    weather: { temperature, humidity, windSpeed, rainfall, forecastRain },
+    weather: { temperature, apparentTemperature: num(w.apparentTemperature, null), minTemp: num(w.minTemp ?? (w.forecast && w.forecast[0] ? w.forecast[0].minTemp : null), null), maxTemp: num(w.maxTemp ?? (w.forecast && w.forecast[0] ? w.forecast[0].maxTemp : null), null), rainChance: num(w.rainChance ?? (w.forecast && w.forecast[0] ? w.forecast[0].rainChance : null), null), humidity, windSpeed, rainfall, forecastRain },
     isDemo: !!w.isDemo, source: w.source || 'Demo mausam',
     note: 'Ye mausam par based aam salah hai. Dawa ki exact matra yaha nahi di gayi hai — label aur local agriculture expert se confirm karein. / General weather-based advice only, no exact chemical dose.',
   };
 }
 const DEMO_SPRAY_SCENARIOS = {
-  'sahi-din': { temperature: 27, humidity: 62, windSpeed: 6, rainfall: 0, forecastRain: 0, isDemo: true, source: 'Demo mausam — sahi din (demo)' },
-  'baarish': { temperature: 24, humidity: 88, windSpeed: 9, rainfall: 3.2, forecastRain: 8, isDemo: true, source: 'Demo mausam — baarish wala din (demo)' },
-  'tez-hawa': { temperature: 30, humidity: 55, windSpeed: 22, rainfall: 0, forecastRain: 0, isDemo: true, source: 'Demo mausam — tez hawa wala din (demo)' },
+  'sahi-din': { temperature: 27, apparentTemperature: 28, minTemp: 18, maxTemp: 29, rainChance: 10, humidity: 62, windSpeed: 6, rainfall: 0, forecastRain: 0, isDemo: true, source: 'DEMO mausam — sahi din (demo)' },
+  'baarish': { temperature: 24, apparentTemperature: 25, minTemp: 21, maxTemp: 26, rainChance: 90, humidity: 88, windSpeed: 9, rainfall: 3.2, forecastRain: 8, isDemo: true, source: 'DEMO mausam — baarish wala din (demo)' },
+  'tez-hawa': { temperature: 30, apparentTemperature: 31, minTemp: 20, maxTemp: 32, rainChance: 20, humidity: 55, windSpeed: 22, rainfall: 0, forecastRain: 0, isDemo: true, source: 'DEMO mausam — tez hawa wala din (demo)' },
 };
 module.exports.sprayAdvice = sprayAdvice;
 module.exports.DEMO_SPRAY_SCENARIOS = DEMO_SPRAY_SCENARIOS;

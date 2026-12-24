@@ -13,7 +13,7 @@ async function call(method, path, body, tok) {
 before(async () => { db.resetMemory(); await seed(); server = app.listen(0); base = `http://127.0.0.1:${server.address().port}`; });
 after(() => server.close());
 
-test('health endpoint', async () => { const r = await call('GET', '/api/health'); assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.equal(r.json.app, 'AgroSetu AI'); assert.equal(r.json.apiVersion, 11); assert.equal(r.json.googleOAuth, 'configured'); });
+test('health endpoint', async () => { const r = await call('GET', '/api/health'); assert.equal(r.status, 200); assert.equal(r.json.ok, true); assert.equal(r.json.app, 'AgroSetu AI'); assert.equal(r.json.apiVersion, 12); assert.equal(r.json.googleOAuth, 'configured'); });
 test('demo farmer login works, wrong password rejected', async () => {
   const ok = await call('POST', '/api/auth/login', { email: 'farmer@agrosetu.in', password: 'farmer123' });
   assert.equal(ok.status, 200); token = ok.json.token; assert.ok(token);
@@ -65,8 +65,11 @@ test('AI demo chat answers with farm context', async () => {
 });
 test('weather failure handling (unit, mocked fetch)', async () => {
   await assert.rejects(() => ext.fetchWeather(25, 82, async () => ({ ok: false, status: 503 })), /503/);
-  const ok = await ext.fetchWeather(25, 82, async () => ({ ok: true, json: async () => ({ current: { temperature_2m: 24, relative_humidity_2m: 60, precipitation: 0, wind_speed_10m: 8 }, daily: { time: ['2026-12-24'], temperature_2m_max: [26], temperature_2m_min: [12], precipitation_sum: [0] } }) }));
-  assert.equal(ok.temperature, 24); assert.match(ok.source, /Open-Meteo/);
+  const ok = await ext.fetchWeather(25, 82, async () => ({ ok: true, json: async () => ({ current: { temperature_2m: 24, apparent_temperature: 25, relative_humidity_2m: 60, precipitation: 0, wind_speed_10m: 8 }, daily: { time: ['2026-12-24'], temperature_2m_max: [26], temperature_2m_min: [12], precipitation_sum: [0], precipitation_probability_max: [20] } }) }));
+  assert.equal(ok.temperature, 24); assert.equal(ok.apparentTemperature, 25);
+  assert.equal(ok.minTemp, 12); assert.equal(ok.maxTemp, 26); assert.equal(ok.rainChance, 20);
+  assert.equal(ok.isDemo, false); assert.equal(ok.live, true); assert.match(ok.source, /LIVE/);
+  await assert.rejects(() => ext.fetchWeather(25, 82, async () => ({ ok: true, json: async () => ({ current: {} }) })), /temperature/);
 });
 test('harvest partial sale, oversell prevention, gross calculation', async () => {
   const h = await call('POST', '/api/harvests', { cropId, quantity: 20, unit: 'quintal', date: '2027-04-08' }, token);

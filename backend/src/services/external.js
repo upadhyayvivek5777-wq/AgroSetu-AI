@@ -1,16 +1,23 @@
 // External integrations. Weather = Open-Meteo (genuine free API, no key).
 // Gemini = backend-only, only when GEMINI_API_KEY is set.
 async function fetchWeather(lat, lon, fetchImpl = fetch) {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata&forecast_days=5`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=5`;
   const res = await fetchImpl(url);
   if (!res.ok) throw new Error(`Weather provider returned ${res.status}`);
   const j = await res.json();
-  if (!j.current) throw new Error('Weather provider response missing current data');
+  // Manmani tapman kabhi nahi: asli number na mile to error, page par saaf message.
+  if (!j.current || !Number.isFinite(Number(j.current.temperature_2m))) throw new Error('Weather provider response missing current temperature');
+  const forecast = (j.daily?.time || []).map((d, i) => ({ date: d, maxTemp: j.daily.temperature_2m_max?.[i] ?? null, minTemp: j.daily.temperature_2m_min?.[i] ?? null, rainfall: j.daily.precipitation_sum?.[i] ?? null, rainChance: j.daily.precipitation_probability_max?.[i] ?? null }));
+  const today = forecast[0] || {};
   return {
-    temperature: j.current.temperature_2m, humidity: j.current.relative_humidity_2m,
+    temperature: Number(j.current.temperature_2m),
+    apparentTemperature: Number.isFinite(Number(j.current.apparent_temperature)) ? Number(j.current.apparent_temperature) : null,
+    humidity: j.current.relative_humidity_2m,
     rainfall: j.current.precipitation, windSpeed: j.current.wind_speed_10m,
-    forecast: (j.daily?.time || []).map((d, i) => ({ date: d, maxTemp: j.daily.temperature_2m_max[i], minTemp: j.daily.temperature_2m_min[i], rainfall: j.daily.precipitation_sum[i] })),
-    source: 'Open-Meteo (live API)', fetchedAt: new Date().toISOString(),
+    minTemp: today.minTemp ?? null, maxTemp: today.maxTemp ?? null,
+    rainChance: today.rainChance ?? null, forecastRain: today.rainfall ?? null,
+    forecast, isDemo: false, live: true,
+    source: 'Open-Meteo LIVE mausam', fetchedAt: new Date().toISOString(),
   };
 }
 const aiMode = () => (process.env.GEMINI_API_KEY ? 'gemini' : 'demo');

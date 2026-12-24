@@ -110,3 +110,19 @@ a.card:hover { box-shadow: 0 4px 14px rgba(28,61,16,.14); }
 .spray-demo-buttons { display:grid; gap:.7rem; grid-template-columns:1fr; }
 .spray-demo-buttons .btn { min-height:56px; font-size:1.05rem; }
 @media (min-width:760px) { .spray-weather-grid { grid-template-columns:repeat(4,1fr); } .spray-demo-buttons { grid-template-columns:repeat(3,1fr); } .spray-decision h2 { font-size:2.6rem; } }
+/* Temperature proper: bada tapman, min/max, LIVE/DEMO sach saaf */
+.weather-live-badge { display:inline-block; padding:.18rem .6rem; border-radius:999px; background:#e4f6df; color:#1d5c12; border:1px solid #8fce7d; font-size:.85rem; font-weight:900; vertical-align:middle; }
+.dashboard-temperature { font-size:3.2rem !important; }
+.dashboard-weather-range { font-weight:800; color:#173d0d !important; }
+.dashboard-weather-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.6rem; margin-top:.7rem; }
+.dashboard-weather-grid div { display:grid; gap:.1rem; padding:.7rem .4rem; border-radius:.9rem; background:rgba(255,255,255,.72); border:1px solid #d7e8f2; text-align:center; }
+.dashboard-weather-grid strong { font-size:1.25rem; color:#173d0d; }
+.dashboard-weather-grid small { font-weight:700; color:#5b6b52; }
+.dashboard-weather-source { font-size:.92rem !important; font-weight:700; }
+.spray-temperature-main { text-align:center; padding:1rem; margin-bottom:.85rem; border-radius:1.1rem; background:linear-gradient(135deg,#eaf5ff,#fff8df); border:1px solid #cfe3f5; }
+.spray-temperature { margin:0; font-size:3.6rem; font-weight:900; line-height:1.05; color:#173d0d; }
+.spray-temperature-range { font-weight:800; color:#40513a; }
+.spray-location-card { text-align:center; padding:1.4rem; }
+.spray-location-icon { font-size:2.6rem; margin:0; }
+.spray-location-card h2 { font-size:1.5rem; font-weight:900; color:#173d0d; }
+@media (max-width:420px) { .dashboard-weather-grid { grid-template-columns:1fr 1fr 1fr; } .dashboard-temperature { font-size:2.7rem !important; } .spray-temperature { font-size:3rem; } }

@@ -13,12 +13,12 @@ Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur te
 |---|---|
 | ⚖️ **Wazan Hisaab** | Bori-bori wazan likho, total kg/quintal/paisa turant. Asli example: 15 bori = 1112.6 kg = 11 quintal 12.6 kg = ₹27,815 @ ₹2,500/quintal. Slip print bhi hoti hai. |
 | 📅 **Fasal Calendar** | Buwai date se fasal ke din, stage, katai countdown aur yaad-dihani apne aap. |
-| 💨 **Aaj Spray Karein ya Nahi?** | Mausam (hawa, baarish, garmi) dekh kar bada faisla: spray karein ya ruk jayein, wajah, sahi samay subah/shaam aur safety. Khet ki location ho to Open-Meteo asli mausam, na ho to saaf-labelled demo. Dawa ki exact matra kabhi nahi, label padhne ki salah. |
+| 💨 **Aaj Spray Karein ya Nahi?** | Mausam (hawa, baarish, garmi) dekh kar bada faisla: spray karein ya ruk jayein, wajah, sahi samay subah/shaam aur safety. Khet ki location ho to Open-Meteo asli LIVE mausam bada tapman ke saath, na ho to location dalne ko bolta hai aur demo sirf alag button se DEMO badge ke saath. Dawa ki exact matra kabhi nahi, label padhne ki salah. |
 | 🗺️ **Rajya-Jila** | 36 rajya/UT, 769 jile. Uttar Pradesh chuno to 75 jile, Karnataka chuno to uske jile. Rajya chuno, fir jila dropdown se chuno. Alag search box nahi hai. |
 | 📸 **Photo Bimari Jaanch** | Camera/photo se jaanch + khad ki kami (N-Urea/P/K). Demo mode saaf likha, dawa ki exact matra kabhi nahi. |
-| 🌦️ **Asli Mausam** | Open-Meteo live weather, jhootha mausam kabhi nahi — fail ho to saaf message. |
+| 🌡️ **Temperature Proper** | Dashboard aur Spray page par bada tapman °C me, aaj ka min/max, mehsoos hone wala tapman, nami, baarish ka chance aur hawa ki speed. Asli Open-Meteo mausam par **🟢 LIVE** badge, demo par **DEMO** badge saaf. Location na ho ya mausam na mile to manmani tapman bilkul nahi — location dalne ko bolta hai, demo sirf alag button se. |
 | 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
-| 🧪 **101 Test Pass** | Backend 76/76 + Frontend 25/25 + build pass. Har feature ka test hai. |
+| 🧪 **103 Test Pass** | Backend 77/77 + Frontend 26/26 + build pass. Har feature ka test hai. |
 
 **Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard "Aaj Ka Haal" → Wazan Hisaab me Example bharo → ₹27,815 dikhega → Fasal Calendar → Aaj Spray Karein ya Nahi? (teen demo din dikhayein) → Photo Jaanch → Report print.
 
@@ -136,8 +136,8 @@ Public Google Client ID code me default hai (Client ID secret nahi hoti; client 
 ## Tests (actually run)
 
 ```bash
-cd backend && npm test     # 76/76 passed (node:test)
-cd frontend && npm test    # 25/25 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya, register flow proxy/CORS fix, search district hata diya sirf dropdown, location optional button, farmer-first dashboard bade button + mausam card, aaj spray karein ya nahi bada faisla + demo teen din)
+cd backend && npm test     # 77/77 passed (node:test)
+cd frontend && npm test    # 26/26 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya, register flow proxy/CORS fix, search district hata diya sirf dropdown, location optional button, farmer-first dashboard bade button + mausam card, aaj spray karein ya nahi bada faisla + demo teen din, temperature proper bada tapman min/max LIVE/DEMO badge)
 cd frontend && npm run build  # Vite build passed
 ```
 

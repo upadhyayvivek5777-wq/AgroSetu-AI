@@ -51,11 +51,29 @@ a.card:hover { box-shadow: 0 4px 14px rgba(28,61,16,.14); }
 .weather-day { background:linear-gradient(160deg,#eef7e2,#fff); border:1px solid #dce8cf; border-radius:.9rem; padding:.8rem; }
 .chat-bubble { border-radius:1rem; padding:.7rem .9rem; }
 .thumb { width:64px; height:64px; object-fit:cover; border-radius:.7rem; border:1px solid #dce8cf; }
+/* Report sheet: screen par bhi Excel jaisi saaf table, rakam right me */
+.report-table th, .report-table td { border:1px solid #b9cfa4; padding:.45rem .6rem; }
+.report-table thead th { background:#e8f2dc; color:#173d0d; }
+.report-table .report-amount { text-align:right; font-weight:700; white-space:nowrap; }
+.report-net-row th, .report-net-row td { background:#eef7e2; font-size:1.05rem; }
+.report-footer { margin-top:.8rem; padding-top:.5rem; border-top:1.5px solid #b9cfa4; font-size:.82rem; color:#40513a; text-align:center; }
+.chart-row { grid-template-columns:9.5rem minmax(0,1fr) 6rem; }
+.chart-track { min-width:0; }
+.chart-value { white-space:nowrap; }
+@page { size:A4 portrait; margin:12mm; }
 @media print {
   header, footer, nav, .no-print { display:none !important; }
-  body { background:#fff; }
-  .print-area { box-shadow:none !important; border:0 !important; }
+  body { background:#fff; font-size:11pt; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body.printing-finance .print-crop, body.printing-crop .print-finance { display:none !important; }
+  main { width:100% !important; max-width:none !important; margin:0 !important; padding:0 !important; }
+  .print-area { box-shadow:none !important; border:1.5px solid #2f641a !important; border-radius:0 !important; padding:14px 16px !important; margin:0 !important; width:100%; }
   .print-area .card { box-shadow:none; break-inside:avoid; }
+  .report-sheet h2 { font-size:18pt; }
+  .report-sheet h3 { font-size:12.5pt; margin-top:12px !important; break-after:avoid; }
+  .report-table { font-size:10.5pt; break-inside:avoid; }
+  .report-table th, .report-table td { padding:4px 7px; }
+  .chart-row { grid-template-columns:8.5rem minmax(0,1fr) 5.5rem; font-size:10pt; }
+  .chart-bar, .chart-track, .report-table thead th, .report-net-row th, .report-net-row td, .avatar { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 
 /* Simple user messages: clear, not scary */

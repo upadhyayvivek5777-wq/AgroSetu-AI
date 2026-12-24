@@ -181,6 +181,11 @@ test('finance report matches finance summary + CSV download', async () => {
   assert.match(csv.headers.get('content-type'), /text\/csv/);
   assert.match(csv.json.text, /Gross revenue \(INR\),27600/);
   assert.match(csv.json.text, /Estimated net return \(INR\),22500/);
+  assert.ok(logic.financeReportCsv({ summary: rep.json.report.summary, farmer: 'X' }).startsWith('\uFEFF'), 'Excel ke liye BOM hona chahiye'); // fetch text() BOM hata deta hai, isliye function seedha check
+  assert.match(csv.json.text, /Kisan \/ Farmer,/);
+  assert.match(csv.json.text, /Vivaran \(Hindi\),Detail \(English\),Matra \/ Rakam \(Value\)/);
+  assert.match(csv.json.text, /Kul aamdani,Gross revenue \(INR\),27600/);
+  assert.ok(csv.json.text.includes('\r\n'), 'Excel rows CRLF se alag hon');
 });
 test('crop report calculations + nutrient + ownership', async () => {
   const r = await call('GET', `/api/reports/crop/${cropId}`, null, tokA);

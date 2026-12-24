@@ -12,6 +12,14 @@ async function downloadCsv(path, filename, setErr) {
   } catch (e) { setErr(errMsg(e)); }
 }
 
+function printOnly(area) {
+  document.body.classList.add(`printing-${area}`);
+  const done = () => { document.body.classList.remove(`printing-${area}`); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+  setTimeout(done, 1000);
+}
+
 export function Report() {
   const { t, user } = useApp();
   const [data, setData] = useState(null); const [crops, setCrops] = useState([]);
@@ -25,23 +33,23 @@ export function Report() {
   if (err && !data) return <main><PageTitle>{t('report')}</PageTitle><ErrorBox msg={err} /></main>;
   if (!data) return <main><PageTitle>{t('report')}</PageTitle><Loading /></main>;
   const s = data.summary;
-  const rows = [['Total harvest', s.totalHarvestQuantity], ['Total sold', s.totalSoldQuantity], ['Remaining', s.remainingQuantity],
-    ['Gross revenue', inr(s.grossRevenue)], ['Expenses', inr(s.totalExpenses)], ['Transport', inr(s.transportExpenses)],
-    ['Deductions', inr(s.deductions)], ['Estimated net return', inr(s.estimatedNetReturn)]];
+  const rows = [['Kul katai / Total harvest', s.totalHarvestQuantity], ['Kul bikri / Total sold', s.totalSoldQuantity], ['Bacha hua / Remaining', s.remainingQuantity],
+    ['Kul aamdani / Gross revenue', inr(s.grossRevenue)], ['Kharcha / Expenses', inr(s.totalExpenses)], ['Transport kharcha / Transport', inr(s.transportExpenses)],
+    ['Katauti / Deductions', inr(s.deductions)], ['Anumanit shudh aamdani / Estimated net return', inr(s.estimatedNetReturn)]];
   return (
     <main>
-      <PageTitle sub="Finance aur crop report — print ya CSV download karein. Hisaab finance dashboard jaisa hi hai.">{t('report')} — AgroSetu AI</PageTitle>
+      <div className="no-print"><PageTitle sub="Finance aur crop report — ek page A4 print ya Excel CSV download karein. Hisaab finance dashboard jaisa hi hai.">{t('report')} — AgroSetu AI</PageTitle></div>
       <ErrorBox msg={err} />
       <div className="flex gap-2 flex-wrap mb-4 no-print">
-        <button className="btn" type="button" onClick={() => window.print()}>🖨️ {t('printReport')}</button>
+        <button className="btn" type="button" onClick={() => printOnly('finance')}>🖨️ {t('printReport')} (A4)</button>
         <button className="btn btn-secondary" type="button" onClick={() => downloadCsv('/reports/finance', 'agrosetu-finance-report.csv', setErr)}>⬇️ {t('downloadCsv')}</button>
       </div>
-      <section className="print-area card" aria-label="Finance report">
+      <section className="print-area print-finance card report-sheet" aria-label="Finance report">
         <div className="flex items-center gap-3"><Avatar name={user?.name} />
           <div><h2 className="font-bold text-lg">🌱 AgroSetu AI Finance Report</h2>
-          <p className="text-sm text-gray-600">{data.farmer} · {new Date(data.generatedAt).toLocaleString('en-IN')}</p></div></div>
-        <table className="table mt-3"><tbody>
-          {rows.map(([h, v]) => <tr key={h}><th scope="row">{h}</th><td>{v}</td></tr>)}
+          <p className="text-sm text-gray-600">Kisan / Farmer: <strong>{data.farmer}</strong> · Tareekh / Date: {new Date(data.generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</p></div></div>
+        <table className="table report-table mt-3"><thead><tr><th>Vivaran / Detail</th><th className="report-amount">Matra / Rakam</th></tr></thead><tbody>
+          {rows.map(([h, v], i) => <tr key={h} className={i === rows.length - 1 ? 'report-net-row' : ''}><th scope="row">{h}</th><td className="report-amount">{v}</td></tr>)}
         </tbody></table>
         <p className="text-xs text-gray-500 mt-2">{s.note}</p>
         <div className="mt-4"><BarChart data={[
@@ -50,14 +58,15 @@ export function Report() {
           { label: 'Deductions', value: s.deductions },
           { label: 'Net return', value: s.estimatedNetReturn }]} /></div>
         <h3 className="font-bold mt-4">Katai / Harvests</h3>
-        {data.harvests.length ? <table className="table"><thead><tr><th>Tareekh / Date</th><th>Fasal / Crop</th><th>Matra / Quantity</th><th>Guna / Grade</th></tr></thead>
+        {data.harvests.length ? <table className="table report-table"><thead><tr><th>Tareekh / Date</th><th>Fasal / Crop</th><th>Matra / Quantity</th><th>Guna / Grade</th></tr></thead>
           <tbody>{data.harvests.map(h => <tr key={h.id}><td>{h.date}</td><td>{h.cropName}</td><td>{h.quantity} {h.unit}</td><td>{h.grade || '-'}</td></tr>)}</tbody></table> : <Empty />}
         <h3 className="font-bold mt-4">Bikri / Sales</h3>
-        {data.sales.length ? <table className="table"><thead><tr><th>Tareekh / Date</th><th>Kharidne wala / Buyer</th><th>Matra / Qty</th><th>Rate</th><th>Kul rakam / Gross</th></tr></thead>
+        {data.sales.length ? <table className="table report-table"><thead><tr><th>Tareekh / Date</th><th>Kharidne wala / Buyer</th><th>Matra / Qty</th><th>Rate</th><th>Kul rakam / Gross</th></tr></thead>
           <tbody>{data.sales.map(x => <tr key={x.id}><td>{x.date}</td><td>{x.buyer}</td><td>{x.quantity} {x.unit}</td><td>{inr(x.rate)}</td><td>{inr(x.gross)}</td></tr>)}</tbody></table> : <Empty />}
         <h3 className="font-bold mt-4">Kharcha / Expenses</h3>
-        {data.expenses.length ? <table className="table"><thead><tr><th>Tareekh / Date</th><th>Prakar / Category</th><th>Rakam / Amount</th></tr></thead>
+        {data.expenses.length ? <table className="table report-table"><thead><tr><th>Tareekh / Date</th><th>Prakar / Category</th><th>Rakam / Amount</th></tr></thead>
           <tbody>{data.expenses.map(x => <tr key={x.id}><td>{x.date}</td><td>{x.category}</td><td>{inr(x.amount)}</td></tr>)}</tbody></table> : <Empty />}
+        <p className="report-footer">AgroSetu AI · Ye hisaab app me likhe record par hai. Koi kharcha likha na ho to shudh aamdani sirf anuman hai.</p>
       </section>
       <section className="card mt-4 no-print">
         <h2 className="font-bold">Crop Report / Fasal Report</h2>
@@ -67,21 +76,21 @@ export function Report() {
           </Select>
           <div className="flex items-end gap-2">
             <button className="btn btn-secondary" type="button" disabled={!cropId} onClick={() => downloadCsv(`/reports/crop/${cropId}`, 'agrosetu-crop-report.csv', setErr)}>⬇️ Crop {t('downloadCsv')}</button>
-            <button className="btn" type="button" disabled={!cropReport} onClick={() => window.print()}>🖨️ {t('printReport')}</button>
+            <button className="btn" type="button" disabled={!cropReport} onClick={() => printOnly('crop')}>🖨️ {t('printReport')} (A4)</button>
           </div>
         </div>
       </section>
       {cropReport && (
-        <section className="print-area card mt-4" aria-label="Crop report">
+        <section className="print-area print-crop card report-sheet mt-4" aria-label="Crop report">
           <h2 className="font-bold text-lg">🌾 {cropReport.crop.cropName} — Crop Report</h2>
           <p className="text-sm text-gray-600">{cropReport.crop.season} · Stage {cropReport.crop.stage} · {new Date(cropReport.generatedAt).toLocaleString('en-IN')}</p>
-          <table className="table mt-3"><tbody>
-            <tr><th scope="row">Harvest</th><td>{cropReport.summary.totalHarvestQuantity}</td></tr>
-            <tr><th scope="row">Sold</th><td>{cropReport.summary.totalSoldQuantity}</td></tr>
-            <tr><th scope="row">Remaining</th><td>{cropReport.summary.remainingQuantity}</td></tr>
-            <tr><th scope="row">Gross revenue</th><td>{inr(cropReport.summary.grossRevenue)}</td></tr>
-            <tr><th scope="row">Costs</th><td>{inr(cropReport.summary.totalExpenses)}</td></tr>
-            <tr><th scope="row">Estimated net return</th><td>{inr(cropReport.summary.estimatedNetReturn)}</td></tr>
+          <table className="table report-table mt-3"><thead><tr><th>Vivaran / Detail</th><th className="report-amount">Matra / Rakam</th></tr></thead><tbody>
+            <tr><th scope="row">Katai / Harvest</th><td>{cropReport.summary.totalHarvestQuantity}</td></tr>
+            <tr><th scope="row">Bikri / Sold</th><td>{cropReport.summary.totalSoldQuantity}</td></tr>
+            <tr><th scope="row">Bacha hua / Remaining</th><td>{cropReport.summary.remainingQuantity}</td></tr>
+            <tr><th scope="row">Kul aamdani / Gross revenue</th><td>{inr(cropReport.summary.grossRevenue)}</td></tr>
+            <tr><th scope="row">Kharcha / Costs</th><td>{inr(cropReport.summary.totalExpenses)}</td></tr>
+            <tr><th scope="row">Anumanit shudh aamdani / Estimated net return</th><td>{inr(cropReport.summary.estimatedNetReturn)}</td></tr>
           </tbody></table>
           <h3 className="font-bold mt-3">🧪 {t('nutrientKami')}</h3>
           <ul className="text-sm grid gap-1 mt-1">{cropReport.nutrientDeficiency.map((n, i) => <li key={i}><strong>{n.nutrient}:</strong> {n.level} — {n.message}</li>)}</ul>

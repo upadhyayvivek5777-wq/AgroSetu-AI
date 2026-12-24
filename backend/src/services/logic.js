@@ -86,20 +86,28 @@ function passwordStrength(pw) {
   return { score, label: ['very weak','weak','fair','good','strong','very strong'][score] };
 }
 function csvEscape(v) { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
-function financeReportCsv({ summary, harvests = [], sales = [], expenses = [] }) {
-  const lines = ['AgroSetu AI Finance Report', `Generated,${new Date().toISOString()}`, '',
-    'Summary,Value',
-    `Total harvest quantity,${summary.totalHarvestQuantity}`, `Total sold quantity,${summary.totalSoldQuantity}`,
-    `Remaining quantity,${summary.remainingQuantity}`, `Gross revenue (INR),${summary.grossRevenue}`,
-    `Total expenses (INR),${summary.totalExpenses}`, `Transport expenses (INR),${summary.transportExpenses}`,
-    `Deductions (INR),${summary.deductions}`, `Estimated net return (INR),${summary.estimatedNetReturn}`, '',
-    'Harvests', 'Date,Crop,Quantity,Unit,Grade',
-    ...harvests.map(h => [h.date, h.cropName, h.quantity, h.unit, h.grade || ''].map(csvEscape).join(',')),
-    '', 'Sales', 'Date,Buyer,Quantity,Unit,Rate,Gross,Deductions,Transport',
-    ...sales.map(s => [s.date, s.buyer, s.quantity, s.unit, s.rate, s.gross, s.deductions || 0, s.transportCost || 0].map(csvEscape).join(',')),
-    '', 'Expenses', 'Date,Category,Amount,Notes',
-    ...expenses.map(e => [e.date, e.category, e.amount, e.notes || ''].map(csvEscape).join(','))];
-  return lines.join('\n');
+function financeReportCsv({ summary, harvests = [], sales = [], expenses = [], farmer = '', title = 'AgroSetu AI Finance Report', generatedAt = new Date() }) {
+  const when = new Date(generatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST';
+  const row = (...cells) => cells.map(csvEscape).join(',');
+  const lines = [row(title), row('Kisan / Farmer', farmer || '-'), row('Tareekh / Date', when), '',
+    row('Vivaran (Hindi)', 'Detail (English)', 'Matra / Rakam (Value)'),
+    row('Kul katai', 'Total harvest quantity', summary.totalHarvestQuantity),
+    row('Kul bikri', 'Total sold quantity', summary.totalSoldQuantity),
+    row('Bacha hua', 'Remaining quantity', summary.remainingQuantity),
+    row('Kul aamdani', 'Gross revenue (INR)', summary.grossRevenue),
+    row('Kharcha', 'Total expenses (INR)', summary.totalExpenses),
+    row('Transport kharcha', 'Transport expenses (INR)', summary.transportExpenses),
+    row('Katauti', 'Deductions (INR)', summary.deductions),
+    row('Anumanit shudh aamdani', 'Estimated net return (INR)', summary.estimatedNetReturn), '',
+    row('Katai / Harvests'), row('Tareekh / Date', 'Fasal / Crop', 'Matra / Quantity', 'Ikai / Unit', 'Guna / Grade'),
+    ...harvests.map(h => row(h.date, h.cropName, h.quantity, h.unit, h.grade || '')),
+    '', row('Bikri / Sales'), row('Tareekh / Date', 'Kharidne wala / Buyer', 'Matra / Quantity', 'Ikai / Unit', 'Rate (INR)', 'Kul rakam / Gross (INR)', 'Katauti / Deductions (INR)', 'Transport (INR)'),
+    ...sales.map(x => row(x.date, x.buyer, x.quantity, x.unit, x.rate, x.gross, x.deductions || 0, x.transportCost || 0)),
+    '', row('Kharcha / Expenses'), row('Tareekh / Date', 'Prakar / Category', 'Rakam / Amount (INR)', 'Note / Notes'),
+    ...expenses.map(e => row(e.date, e.category, e.amount, e.notes || '')),
+    '', row('Note', 'Shudh aamdani = kul aamdani - kharcha - transport - katauti. Koi kharcha likha na ho to ye sirf anuman hai.')];
+  // BOM: Excel me Hindi akshar sahi khulte hain. CRLF: Excel row sahi todta hai.
+  return '\uFEFF' + lines.join('\r\n');
 }
 module.exports.validatePassword = validatePassword;
 module.exports.passwordStrength = passwordStrength;

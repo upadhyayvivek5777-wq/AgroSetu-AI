@@ -185,13 +185,3 @@ AgroSetu-AI/
 ├── README.md
 └── ARCHITECTURE.md
 ```
-
----
-
-## 🙏 Viva ke liye 5 line
-
-1. AgroSetu AI is a smart farming app for farmers.
-2. It helps with weather, crop photo checking, spray advice and weight calculation.
-3. I built it with React, Express and MongoDB.
-4. Demo data is clearly labelled DEMO, real weather shows a LIVE badge.
-5. I tested it step by step — 109 tests pass — before pushing to GitHub.

@@ -16,10 +16,15 @@ function Protected({ children }) { const { user } = useApp(); return user ? chil
 export default function App() {
   const { user, logout, lang, setLang, t } = useApp(); const nav = useNavigate();
   const doLogout = async () => { try { await api.post('/auth/logout'); } catch {} logout(); nav('/'); };
+  // Menu kisan ke asli flow se, step by step: pehle khet, fir fasal, mitti-mausam,
+  // spray, photo jaanch, kaam, katai, hisaab, wazan, mandi, calendar, yojana, report, suchna.
   const links = user ? [
-    ['/dashboard', t('dashboard')], ['/demo', lang === 'hi' ? '▶️ Demo Chalao' : '▶️ Run Demo'], ['/farms', t('farms')], ['/crops', t('crops')], ['/soil-weather', t('soilWeather')],
-    ['/ai', t('ai')], ['/activities', t('activities')], ['/harvest-sale', t('harvest')], ['/finance', t('finance')],
-    ['/mandi-market', t('mandi')], ['/wazan', t('wazan')], ['/calendar', t('calendar')], ['/spray', t('spray')], ['/report', t('report')], ['/schemes', t('schemes')], ['/notifications', t('notifications')], ['/profile', t('profile')],
+    ['/dashboard', t('dashboard')], ['/demo', lang === 'hi' ? '▶️ Demo Chalao' : '▶️ Run Demo'],
+    ['/farms', t('farms'), 1], ['/crops', t('crops'), 2], ['/soil-weather', t('soilWeather'), 3],
+    ['/spray', t('spray'), 4], ['/ai', t('ai'), 5], ['/activities', t('activities'), 6],
+    ['/harvest-sale', t('harvest'), 7], ['/finance', t('finance'), 8], ['/wazan', t('wazan'), 9],
+    ['/mandi-market', t('mandi'), 10], ['/calendar', t('calendar'), 11], ['/schemes', t('schemes'), 12],
+    ['/report', t('report'), 13], ['/notifications', t('notifications'), 14], ['/profile', t('profile')],
     ...(user.role === 'admin' ? [['/admin', t('admin')]] : []),
   ] : [['/schemes', t('schemes')], ['/login', t('login')], ['/register', t('register')]];
   return (
@@ -37,7 +42,7 @@ export default function App() {
           </div>
         </div>
         <nav aria-label="Main navigation" className="max-w-6xl mx-auto px-3 pb-2 flex gap-1 overflow-x-auto">
-          {links.map(([to, label]) => <NavLink key={to} to={to} className={({ isActive }) => 'navlink' + (isActive ? ' active' : '')}>{label}</NavLink>)}
+          {links.map(([to, label, step]) => <NavLink key={to} to={to} className={({ isActive }) => 'navlink' + (isActive ? ' active' : '')}>{step ? `${step}. ${label}` : label}</NavLink>)}
         </nav>
       </header>
       <div className="max-w-6xl mx-auto w-full px-3 py-4 flex-1">

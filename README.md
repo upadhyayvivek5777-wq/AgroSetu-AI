@@ -2,11 +2,30 @@
 
 ### Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-24.16` · **Tests:** Backend **78/78** + Frontend **31/31** pass · **Build:** pass
+**Version:** `2026-12-24.17` · **Tests:** Backend **78/78** + Frontend **32/32** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
 > **Khet → Fasal → Mitti → Mausam → Photo Jaanch → Salah → Katai → Wazan Hisaab → Bikri → Munafa**
+
+## 🧭 Kisan app khole to step by step kya kare (menu isi order me hai)
+
+Upar menu me har step par number likha hai, dhundhna nahi padta:
+
+1. **Khet aur Plot** — pehle apna khet jodo (rajya, jila, location optional).
+2. **Fasal** — khet me kaun si fasal boyi, wo jodo.
+3. **Mitti aur Mausam** — mitti ki jaankari aur asli mausam dekho.
+4. **Aaj Spray Karein?** — mausam dekh kar spray ka faisla lo.
+5. **AI Photo Jaanch** — patte ki photo se bimari/khad ki kami jaancho.
+6. **Kaam-Kaj** — khad, sinchai jaise kaam likho.
+7. **Katai aur Bikri** — kitni katai hui, kitni biki, likho.
+8. **Hisaab-Kitaab** — kharcha aur aamdani dekho.
+9. **Wazan Hisaab** — bori-bori wazan ka total kg/quintal/paisa nikalo.
+10. **Mandi aur Bazaar** — mandi ki jaankari dekho (bhav DEMO likha hai).
+11. **Fasal Calendar** — buwai se katai tak ke din aur stage dekho.
+12. **Sarkari Yojana** — kaun si yojana milegi, kagaz kya lagein.
+13. **Report** — ek page A4 print / Excel CSV nikalo.
+14. **Suchna** — app ki khabar/notification dekho.
 
 ---
 
@@ -65,7 +84,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-24.16 | apiVersion: 15
+   Version: 2026-12-24.17 | apiVersion: 15
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

@@ -349,3 +349,22 @@ describe('khet location button saaf dikhe aur kaam kare', () => {
       expect(css).toContain(k);
   });
 });
+
+describe('menu kisan flow step by step order me hai', () => {
+  it('khet se suchna tak sahi order, duplicate nahi, step number dikhe', () => {
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    const linksPart = app.slice(app.indexOf('const links'), app.indexOf('return ('));
+    const order = ['/dashboard', '/demo', '/farms', '/crops', '/soil-weather', '/spray', '/ai',
+      '/activities', '/harvest-sale', '/finance', '/wazan', '/mandi-market', '/calendar',
+      '/schemes', '/report', '/notifications', '/profile'];
+    const idx = order.map(r => linksPart.indexOf(`'${r}'`));
+    expect(idx.every(i => i >= 0)).toBe(true);
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    expect(new Set(order).size).toBe(order.length);
+    for (let s = 1; s <= 14; s++) expect(linksPart).toContain(`, ${s}]`);
+    expect(app).toContain('`${step}. ${label}`');
+    const ctx = fs.readFileSync(path.join(src, 'context/AppContext.jsx'), 'utf8');
+    expect(ctx).toContain("ai:'AI Photo Jaanch'");
+    expect(ctx).toContain("ai:'AI Photo Check'");
+  });
+});

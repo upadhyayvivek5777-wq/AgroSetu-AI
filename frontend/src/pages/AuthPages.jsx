@@ -83,7 +83,7 @@ export function Landing() {
   ];
   return (
     <main>
-      <section className="card" style={{ background: 'linear-gradient(135deg,#1c3d10,#3d7f21)', color: '#fff', padding: '2rem 1.25rem' }}>
+      <section className="card landing-hero" style={{ background: 'linear-gradient(135deg,#1c3d10,#3d7f21)', color: '#fff', padding: '2rem 1.25rem' }}>
         <h1 className="text-3xl font-extrabold">🌱 AgroSetu AI</h1>
         <p className="mt-2 text-lg">{t('welcome')}</p>
         <p className="mt-1 opacity-90">{t('tagline')}</p>
@@ -94,7 +94,7 @@ export function Landing() {
         <p className="mt-4 text-sm opacity-90">Demo login: farmer@agrosetu.in / farmer123</p>
       </section>
       <section className="grid-cards mt-4" aria-label="Features">
-        {features.map(([h, p]) => <article key={h} className="card"><h2 className="font-bold text-leaf-900">{h}</h2><p className="text-sm text-gray-600 mt-1">{p}</p></article>)}
+        {features.map(([h, p]) => <article key={h} className="card landing-feature"><h2 className="font-bold text-leaf-900">{h}</h2><p className="text-sm text-gray-600 mt-1">{p}</p></article>)}
       </section>
     </main>
   );

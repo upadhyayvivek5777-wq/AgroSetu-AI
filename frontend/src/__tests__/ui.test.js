@@ -401,6 +401,15 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-24.26', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-24.27', 'DEMO saaf likha hai']) expect(app).toContain(k);
+  });
+});
+
+describe('attractive polish', () => {
+  it('dashboard hero, rang wale card, landing hero, print me sajawat hide', () => {
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    for (const k of ['Attractive polish', '.dashboard-hero::before', '.dashboard-action:nth-child(5)', '.dashboard-summary-card', '.landing-hero', '.landing-feature']) expect(css).toContain(k);
+    const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
+    for (const k of ['landing-hero', 'landing-feature']) expect(auth).toContain(k);
   });
 });

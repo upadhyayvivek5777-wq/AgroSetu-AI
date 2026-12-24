@@ -19,7 +19,7 @@ Ye sirf form-bharne wali website nahi hai — har hisaab code me hota hai aur te
 | 🌡️ **Temperature Proper** | Dashboard aur Spray page par bada tapman °C me, aaj ka min/max, mehsoos hone wala tapman, nami, baarish ka chance aur hawa ki speed. Asli Open-Meteo mausam par **🟢 LIVE** badge, demo par **DEMO** badge saaf. Location na ho ya mausam na mile to manmani tapman bilkul nahi — location dalne ko bolta hai, demo sirf alag button se. |
 | 🛡️ **Oversell Rok** | Katai se zyada bikri code rok deta hai. Dusre kisan ka data koi nahi dekh sakta (403 test). |
 | ▶️ **Demo Mode** | Dashboard par bada **Demo Chalao** button. Ek click me guided 2-minute flow: Mausam → Photo Jaanch → Spray salah → Wazan Hisaab 1112.6 kg / ₹27,815 → Sarkari Yojana. Har step par bolne wali simple Hindi/English line, Next/Back aur aakhir me summary. Demo data DEMO likha hai, asli data save/badla/delete nahi hota. |
-| 🧪 **106 Test Pass** | Backend 78/78 + Frontend 28/28 + build pass. Har feature ka test hai. |
+| 🧪 **107 Test Pass** | Backend 78/78 + Frontend 29/29 + build pass. Har feature ka test hai. |
 
 **Demo flow (2 minute me dikhayein):** Login (farmer@agrosetu.in / farmer123) → Dashboard par bada **▶️ Demo Chalao** button → har step par bolne wali line padho, Agla step dabao → Mausam, Photo Jaanch, Spray salah, Wazan Hisaab ₹27,815, Sarkari Yojana → aakhir me summary. Asli data nahi badlega.
 
@@ -138,7 +138,7 @@ Public Google Client ID code me default hai (Client ID secret nahi hoti; client 
 
 ```bash
 cd backend && npm test     # 78/78 passed (node:test)
-cd frontend && npm test    # 28/28 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya, register flow proxy/CORS fix, search district hata diya sirf dropdown, location optional button, farmer-first dashboard bade button + mausam card, aaj spray karein ya nahi bada faisla + demo teen din, temperature proper bada tapman min/max LIVE/DEMO badge, demo mode guided 2-minute flow Next/Back summary asli data safe, full audit har page Hindi/English saaf label error technical naam nahi)
+cd frontend && npm test    # 29/29 passed (vitest UI audit: duplicate IDs, routes, i18n keys, button types, camera UI, report/print, password UI, delete options, search/chart, no technical text in UI, Google button, forgot UI, wazan calc, state-district mapping, dashboard shortcuts, chhota register + profile baad me banner, backend warning retry fix, 404 par page ka naam + failed route console log, sarkari yojana search/category, e.g. text hata diya, register flow proxy/CORS fix, search district hata diya sirf dropdown, location optional button, farmer-first dashboard bade button + mausam card, aaj spray karein ya nahi bada faisla + demo teen din, temperature proper bada tapman min/max LIVE/DEMO badge, demo mode guided 2-minute flow Next/Back summary asli data safe, full audit har page Hindi/English saaf label error technical naam nahi)
 cd frontend && npm run build  # Vite build passed
 ```
 

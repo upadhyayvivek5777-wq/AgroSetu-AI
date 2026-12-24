@@ -845,8 +845,13 @@ export const INDIA_LOCATIONS = {
 };
 export const DISTRICT_ALIASES = { allahabad: 'Prayagraj', faizabad: 'Ayodhya', bangalore: 'Bengaluru Urban', mysore: 'Mysuru', banaras: 'Varanasi', calcutta: 'Kolkata', bombay: 'Mumbai', madras: 'Chennai' };
 export const STATE_NAMES = Object.keys(INDIA_LOCATIONS);
-export function districtsOf(state) { return INDIA_LOCATIONS[state] || []; }
-export function isValidDistrict(state, district) { return districtsOf(state).includes(district); }
+export function normalizeState(state) {
+  const q = String(state || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  if (!q) return '';
+  return STATE_NAMES.find(s => s.toLowerCase() === q) || '';
+}
+export function districtsOf(state) { return INDIA_LOCATIONS[normalizeState(state)] || []; }
+export function isValidDistrict(state, district) { const d=String(district||'').trim().toLowerCase(); return districtsOf(state).some(x => x.toLowerCase() === d); }
 export function searchDistricts(state, query) {
   const q = String(query || '').trim().toLowerCase();
   const list = districtsOf(state);

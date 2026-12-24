@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { googleClientId, DEFAULT_GOOGLE_CLIENT_ID } from '../googleAuth.js';
-import { INDIA_LOCATIONS, STATE_NAMES, districtsOf, searchDistricts, findDistrict, isValidDistrict } from '../indiaLocations.js';
+import { INDIA_LOCATIONS, STATE_NAMES, districtsOf, normalizeState, searchDistricts, findDistrict, isValidDistrict } from '../indiaLocations.js';
 import { calcWazan } from '../pages/ToolsPages.jsx';
 const src = path.resolve(process.cwd(), 'src');
 function allFiles(dir){ return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=> e.isDirectory()? allFiles(path.join(dir,e.name)) : [path.join(dir,e.name)]).filter(f=>/\.(jsx|js)$/.test(f) && !f.includes('__tests__')); }
@@ -214,7 +214,7 @@ describe('search district hata diya, sirf dropdown', () => {
     for (const k of ['Search district', 'Allahabad', 'Type district name', 'district-search', 'Jila khojein', 'label="Latitude', 'label="Longitude'])
       expect(pages).not.toContain(k);
     const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
-    for (const k of ['StateDistrictSelect', '-state', '-district', 'districtsOf(state)', 'Jila chunein'])
+    for (const k of ['StateDistrictSelect', '-state', '-district', 'districtsOf(safeState)', 'Jila chunein'])
       expect(tools).toContain(k);
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     for (const k of ['Khet ki location (optional)', 'Meri location lo', 'Village / Gaon'])
@@ -298,5 +298,20 @@ describe('full audit Hindi English saaf label', () => {
       expect(all).toContain(k);
     for (const bad of ['>Select crop<','>Select farm<','>Select field<','>Page not found<','e.g.','Search district','Type district name'])
       expect(all).not.toContain(bad);
+  });
+});
+
+describe('profile delete screenshot fix', () => {
+  it('district 0 nahi, DELETE galat par Hindi hint, eye button chhota safed', () => {
+    expect(normalizeState(' uttar   pradesh ')).toBe('Uttar Pradesh');
+    expect(districtsOf('uttar pradesh')).toHaveLength(75);
+    expect(normalizeState('galat rajya')).toBe('');
+    const other = fs.readFileSync(path.join(src, 'pages/OtherPages.jsx'), 'utf8');
+    for (const k of ['Galat likha hai','password nahi, sirf','DELETE','bade aksharo me likhein','delete-hint',"delConfirm.trim() !== 'DELETE'"])
+      expect(other).toContain(k);
+    const ui = fs.readFileSync(path.join(src, 'components/ui.jsx'), 'utf8');
+    expect(ui).toContain('password-row'); expect(ui).toContain('password-eye');
+    const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
+    for (const k of ['.password-eye','flex:0 0 48px','.password-eye:hover','.delete-hint']) expect(css).toContain(k);
   });
 });

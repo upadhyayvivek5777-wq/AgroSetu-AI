@@ -158,3 +158,10 @@ a.card:hover { box-shadow: 0 4px 14px rgba(28,61,16,.14); }
   .dashboard-demo-play { font-size:2.4rem; }
   .demo-controls .btn { flex-basis:100%; }
 }
+
+/* Profile/Delete fix: eye button chhota safed, input ke barabar height */
+.password-row { display:flex; gap:.5rem; align-items:stretch; }
+.password-row .input { flex:1 1 auto; min-width:0; }
+.password-eye { flex:0 0 48px; width:48px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; background:#fff; color:#2f641a; border:2px solid #3d7f21; border-radius:.6rem; font-size:1.15rem; cursor:pointer; padding:0; }
+.password-eye:hover { background:#eef7e2; }
+.delete-hint { margin-top:.6rem; padding:.65rem .8rem; border-radius:.6rem; background:#fff8e6; border:1.5px solid #f2b705; color:#5c3d00; font-weight:700; }

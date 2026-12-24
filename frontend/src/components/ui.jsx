@@ -27,9 +27,9 @@ export function PasswordField({ id, label, value, onChange, showStrength = false
   return (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
-      <div className="flex gap-2">
+      <div className="password-row">
         <input id={id} className="input" type={show ? 'text' : 'password'} value={value} onChange={onChange} {...props} />
-        <button type="button" className="btn btn-secondary" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>{show ? '🙈' : '👁️'}</button>
+        <button type="button" className="password-eye" aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Password chhupayein' : 'Password dekhein'} onClick={() => setShow(!show)}>{show ? '🙈' : '👁️'}</button>
       </div>
       {showStrength && value && (
         <div className="mt-1" aria-live="polite">

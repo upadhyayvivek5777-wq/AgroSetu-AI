@@ -3,22 +3,23 @@ import { Link } from 'react-router-dom';
 import api, { errMsg } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
 import { PageTitle, Loading, ErrorBox, Empty, Field, Select, inr, ConfirmDialog } from '../components/ui.jsx';
-import { STATE_NAMES, districtsOf } from '../indiaLocations.js';
+import { STATE_NAMES, districtsOf, normalizeState } from '../indiaLocations.js';
 
 // Rajya -> Jila chunav, sirf dropdown se. Alag search box nahi hai.
 export function StateDistrictSelect({ idPrefix, state, district, onChange, lang }) {
-  const list = districtsOf(state);
+  const safeState = normalizeState(state); // purana/galat state naam ho to district 0 nahi dikhega
+  const list = districtsOf(safeState);
   const hi = lang === 'hi';
   return (
     <>
-      <Select id={`${idPrefix}-state`} label={hi ? 'Rajya / State *' : 'State / Rajya *'} value={state}
+      <Select id={`${idPrefix}-state`} label={hi ? 'Rajya / State *' : 'State / Rajya *'} value={safeState}
         onChange={e => onChange({ state: e.target.value, district: '' })}>
         <option value="">{hi ? 'Rajya chunein' : 'Select state'}</option>
         {STATE_NAMES.map(s => <option key={s} value={s}>{s}</option>)}
       </Select>
-      <Select id={`${idPrefix}-district`} label={hi ? 'Jila / District *' : 'District / Jila *'} value={district} disabled={!state}
-        onChange={e => onChange({ state, district: e.target.value })}>
-        <option value="">{state ? (hi ? `Jila chunein (${list.length} jile)` : `Select district (${list.length} districts)`) : (hi ? 'Pehle rajya chunein' : 'Select state first')}</option>
+      <Select id={`${idPrefix}-district`} label={hi ? 'Jila / District *' : 'District / Jila *'} value={list.includes(district) ? district : ''} disabled={!safeState}
+        onChange={e => onChange({ state: safeState, district: e.target.value })}>
+        <option value="">{safeState ? (hi ? `Jila chunein (${list.length} jile)` : `Select district (${list.length} districts)`) : (hi ? 'Pehle rajya chunein' : 'Select state first')}</option>
         {list.map(d => <option key={d} value={d}>{d}</option>)}
       </Select>
     </>

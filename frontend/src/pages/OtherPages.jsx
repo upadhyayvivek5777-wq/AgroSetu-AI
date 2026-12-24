@@ -182,7 +182,10 @@ export function Profile() {
           <PasswordField id="delete-account-password" label="Apna password likhein" value={delPass} onChange={e => setDelPass(e.target.value)} />
           <Field id="delete-account-confirm" label="Confirm karne ke liye DELETE likhein" value={delConfirm} onChange={e => setDelConfirm(e.target.value)} placeholder="DELETE" />
         </div>
-        <button className="btn btn-danger mt-3" type="button" disabled={delConfirm !== 'DELETE' || !delPass} onClick={() => setConfirmOpen(true)}>{t('delete')} Account</button>
+        {delConfirm && delConfirm.trim() !== 'DELETE' && <p className="delete-hint" role="alert">Galat likha hai. Dusre box me password nahi, sirf <strong>DELETE</strong> bade aksharo me likhein. Tabhi Delete Account button chalega.</p>}
+        {!delConfirm && <p className="delete-hint">Delete karna hai to pehle password likhein, fir dusre box me sirf <strong>DELETE</strong> bade aksharo me likhein.</p>}
+        {delConfirm.trim() === 'DELETE' && !delPass && <p className="delete-hint" role="alert">DELETE sahi hai. Ab pehle box me apna password bhi likhein.</p>}
+        <button className="btn btn-danger mt-3" type="button" disabled={delConfirm.trim() !== 'DELETE' || !delPass} onClick={() => setConfirmOpen(true)}>{t('delete')} Account</button>
       </section>
       <ConfirmDialog open={confirmOpen} title="Pakka account delete karein?" message="Saara data hamesha ke liye delete ho jayega."
         confirmLabel={t('confirmDelete')} cancelLabel={t('cancel')} onCancel={() => setConfirmOpen(false)}

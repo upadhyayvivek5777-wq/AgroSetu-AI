@@ -133,7 +133,7 @@ describe('Wazan Hisaab + Fasal Calendar + Rajya-Jila', () => {
     for (const k of ['WazanHisaab', 'FasalCalendar', 'StateDistrictSelect', 'wazan-weights', 'Example bharo', 'Slip Print', '/crop-calendar', 'progressPercent', 'Rajya chunein'])
       expect(tools).toContain(k);
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
-    for (const k of ['Aaj Ka Haal', 'Quick shortcuts', 'to="/wazan"', 'to="/calendar"', 'cropCalendar', 'wazanSummary']) expect(farm).toContain(k);
+    for (const k of ['Aaj Ka Haal', 'dashboard-actions', "'/wazan'", "'/calendar'", 'cropCalendar']) expect(farm).toContain(k);
     const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
     for (const k of ['idPrefix="profile"', 'idPrefix="farm"', 'idPrefix="mandi"']) expect(all).toContain(k);
   });
@@ -156,7 +156,7 @@ describe('chhota register, profile baad me', () => {
 describe('backend warning galat nahi aayegi, retry check', () => {
   it('backend chal raha ho to warning nahi, 3 baar retry ke baad hi warning', async () => {
     const apiSrc = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
-    for (const k of ['REQUIRED_API_VERSION = 9', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
+    for (const k of ['REQUIRED_API_VERSION = 10', 'Backend band hai', 'attempts = 3', 'AgroSetu AI backend OK chal raha hai', 'checkBackend', "api.get('/health'"])
       expect(apiSrc).toContain(k);
     expect(apiSrc).not.toContain('e?.message');
     expect(apiSrc).not.toContain('Backend purana ya band hai');
@@ -219,5 +219,23 @@ describe('search district hata diya, sirf dropdown', () => {
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     for (const k of ['Khet ki location (optional)', 'Meri location lo', 'Village / Gaon'])
       expect(farm).toContain(k);
+  });
+});
+
+describe('farmer-first dashboard attraction', () => {
+  it('bada Hindi swagat, Aaj Ka Haal, mausam card, 4 bade button, duplicate shortcut nahi', () => {
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    const dash = farm.slice(farm.indexOf('export function Dashboard'), farm.indexOf('export function Farms'));
+    for (const k of ['farmer-dashboard','dashboard-hero','सुप्रभात','Aaj Ka Haal','dashboard-weather','Aaj ka mausam',
+      'Photo Jaanch','Wazan Hisaab','Fasal Calendar','Sarkari Yojana','dashboard-actions','dashboard-action',
+      "api.get('/weather'", 'pareshan hone ki baat nahi'])
+      expect(dash).toContain(k);
+    for (const route of ['/ai','/wazan','/calendar','/schemes'])
+      expect(dash.split(`'${route}'`).length - 1).toBe(2); // Hindi + English, screen par ek hi button
+    expect(dash).not.toContain('Quick shortcuts');
+    expect(dash).not.toContain('e.g.');
+    const css = fs.readFileSync(path.join(src, 'index.css'), 'utf8');
+    for (const k of ['.dashboard-hero','.dashboard-weather','.dashboard-actions','.dashboard-action','min-height:104px','@media (min-width:760px)'])
+      expect(css).toContain(k);
   });
 });

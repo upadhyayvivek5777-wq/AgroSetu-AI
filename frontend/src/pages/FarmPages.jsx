@@ -6,35 +6,103 @@ import { PageTitle, Loading, ErrorBox, Empty, Field, Select, inr, BarChart, Avat
 import { StateDistrictSelect } from './ToolsPages.jsx';
 
 export function Dashboard() {
-  const { t, user } = useApp(); const [data, setData] = useState(null); const [fin, setFin] = useState(null); const [err, setErr] = useState('');
-  useEffect(() => { Promise.all([api.get('/dashboard'), api.get('/finance/summary')]).then(([a, b]) => { setData(a.data); setFin(b.data.summary); }).catch(e => setErr(errMsg(e))); }, []);
+  const { t, user, lang } = useApp(); const [data, setData] = useState(null); const [fin, setFin] = useState(null); const [err, setErr] = useState('');
+  const [weather, setWeather] = useState(null); const [weatherState, setWeatherState] = useState('loading');
+  useEffect(() => {
+    let alive = true;
+    Promise.all([api.get('/dashboard'), api.get('/finance/summary')]).then(async ([a, b]) => {
+      if (!alive) return;
+      setData(a.data); setFin(b.data.summary);
+      const farm = (a.data.farms || []).find(f => f.latitude !== null && f.latitude !== undefined && f.longitude !== null && f.longitude !== undefined);
+      if (!farm) { setWeatherState('no-location'); return; }
+      try {
+        const w = await api.get('/weather', { params: { farmId: farm.id } });
+        if (alive) { setWeather({ ...w.data.weather, farmName: farm.name }); setWeatherState('ready'); }
+      } catch { if (alive) setWeatherState('unavailable'); }
+    }).catch(e => { if (alive) setErr(errMsg(e)); });
+    return () => { alive = false; };
+  }, []);
   if (err) return <main><PageTitle>{t('dashboard')}</PageTitle><ErrorBox msg={err} /></main>;
   if (!data) return <main><PageTitle>{t('dashboard')}</PageTitle><Loading /></main>;
-  const cards = [['🌾 Farms', data.counts.farms, '/farms'], ['🗺️ Fields', data.counts.fields, '/farms'], ['🌱 Crops', data.counts.crops, '/crops'], ['💡 Pending advice', data.counts.pendingAdvisories, '/ai'], ['🔔 Unread notifications', data.counts.unreadNotifications, '/notifications'], ['💰 Estimated net return', fin ? inr(fin.estimatedNetReturn) : '-', '/finance']];
+  const hour = Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date()));
+  const greeting = lang === 'hi'
+    ? (hour < 12 ? 'सुप्रभात' : hour < 17 ? 'नमस्ते' : 'शुभ संध्या')
+    : (hour < 12 ? 'Good morning' : hour < 17 ? 'Hello' : 'Good evening');
+  const firstName = String(user?.name || '').replace(/^Demo Farmer \((.+)\)$/, '$1').split(' ')[0];
+  const actions = lang === 'hi' ? [
+    ['📸', 'Photo Jaanch', 'Fasal ki photo se bimari dekhein', '/ai'],
+    ['⚖️', 'Wazan Hisaab', 'Bori ka wazan aur paisa jodein', '/wazan'],
+    ['📅', 'Fasal Calendar', 'Buwai se katai tak ka samay dekhein', '/calendar'],
+    ['🏛️', 'Sarkari Yojana', 'Kisan yojana aur kagaz dekhein', '/schemes'],
+  ] : [
+    ['📸', 'Photo Check', 'Check crop disease from a photo', '/ai'],
+    ['⚖️', 'Weight Account', 'Add bag weight and money', '/wazan'],
+    ['📅', 'Crop Calendar', 'See sowing to harvest time', '/calendar'],
+    ['🏛️', 'Govt Schemes', 'See farmer schemes and papers', '/schemes'],
+  ];
+  const summary = lang === 'hi' ? [
+    ['🌾', 'Mere khet', data.counts.farms, '/farms'],
+    ['🌱', 'Chal rahi fasal', data.todaySummary?.activeCrops ?? data.counts.crops, '/crops'],
+    ['🔔', 'Nayi suchna', data.counts.unreadNotifications, '/notifications'],
+    ['💰', 'Andaz munafa', fin ? inr(fin.estimatedNetReturn) : '-', '/finance'],
+  ] : [
+    ['🌾', 'My farms', data.counts.farms, '/farms'],
+    ['🌱', 'Active crops', data.todaySummary?.activeCrops ?? data.counts.crops, '/crops'],
+    ['🔔', 'New notices', data.counts.unreadNotifications, '/notifications'],
+    ['💰', 'Estimated profit', fin ? inr(fin.estimatedNetReturn) : '-', '/finance'],
+  ];
   return (
-    <main>
-      <PageTitle sub={t('tagline')}>{t('dashboard')} — {user?.name}</PageTitle>
-      <section className="card mt-1 mb-4" style={{ background: 'linear-gradient(135deg,#eef7e6,#fff8e1)' }} aria-label="Today summary">
-        <h2 className="font-bold text-leaf-900">🌅 {t('dashboard')} — Aaj Ka Haal / Today</h2>
-        <p className="text-sm mt-1">{data.todaySummary ? `${data.todaySummary.activeCrops} fasal chal rahi hai · ${data.todaySummary.pendingAdvice} salah baki hai · ${data.todaySummary.unreadNotifications} nayi suchna · ${data.todaySummary.harvestSoon} fasal ki katai 14 din ke andar hai` : ''}</p>
-        <nav className="flex gap-2 flex-wrap mt-3" aria-label="Quick shortcuts">
-          <Link className="btn" to="/wazan">⚖️ Wazan Hisaab</Link>
-          <Link className="btn btn-secondary" to="/calendar">📅 Fasal Calendar</Link>
-          <Link className="btn btn-secondary" to="/ai">📸 Photo Bimari Jaanch</Link>
-          <Link className="btn btn-secondary" to="/soil-weather">🌦️ Mausam</Link>
-          <Link className="btn btn-secondary" to="/harvest-sale">🌾 Katai-Bikri</Link>
-          <Link className="btn btn-secondary" to="/report">🖨️ Report</Link>
-        </nav>
+    <main className="farmer-dashboard">
+      <section className="dashboard-hero" aria-label={lang === 'hi' ? 'Kisan ka swagat' : 'Farmer welcome'}>
+        <div>
+          <p className="dashboard-eyebrow">🌱 AgroSetu AI</p>
+          <h1>{greeting}{firstName ? `, ${firstName}` : ''} 🙏</h1>
+          <p className="dashboard-hero-text">{lang === 'hi' ? 'Aaj khet me kya karna hai, yahi se shuru karein. Bade button dabayein, pareshan hone ki baat nahi.' : 'Start today’s farm work from here. Tap a big button, no confusion.'}</p>
+        </div>
+        <div className="dashboard-today" aria-label="Aaj Ka Haal">
+          <h2>🌅 Aaj Ka Haal</h2>
+          {data.todaySummary && <p>{lang === 'hi'
+            ? `${data.todaySummary.activeCrops} fasal chal rahi hai · ${data.todaySummary.pendingAdvice} salah baki hai · ${data.todaySummary.harvestSoon} fasal ki katai 14 din ke andar hai`
+            : `${data.todaySummary.activeCrops} active crops · ${data.todaySummary.pendingAdvice} advice pending · ${data.todaySummary.harvestSoon} crops ready to harvest within 14 days`}</p>}
+        </div>
       </section>
-      <section className="grid-cards" aria-label="Summary">
-        {cards.map(([h, v, to]) => <Link key={h} to={to} className="card" style={{ textDecoration: 'none' }}><h2 className="font-bold text-leaf-900">{h}</h2><p className="text-2xl font-extrabold mt-1">{v}</p></Link>)}
+
+      <section className="dashboard-weather" aria-label={lang === 'hi' ? 'Aaj ka mausam' : 'Today weather'}>
+        <div className="dashboard-weather-icon" aria-hidden="true">🌦️</div>
+        <div className="dashboard-weather-main">
+          <h2>{lang === 'hi' ? 'Aaj ka mausam' : 'Today’s weather'}</h2>
+          {weatherState === 'ready' && weather ? <>
+            <p className="dashboard-temperature">{Math.round(weather.temperature)}°C</p>
+            <p>{weather.farmName} · {lang === 'hi' ? 'Nami' : 'Humidity'} {Math.round(weather.humidity)}% · {lang === 'hi' ? 'Baarish' : 'Rain'} {weather.rainfall ?? 0} mm · {lang === 'hi' ? 'Hawa' : 'Wind'} {Math.round(weather.windSpeed ?? 0)} km/h</p>
+          </> : weatherState === 'loading'
+            ? <p>{lang === 'hi' ? 'Mausam la rahe hain…' : 'Loading weather…'}</p>
+            : weatherState === 'unavailable'
+              ? <p>{lang === 'hi' ? 'Mausam abhi nahi mil raha. Thodi der baad fir dekhein, jhootha mausam nahi dikhayenge.' : 'Weather is not available right now. Please check again later.'}</p>
+              : <p>{lang === 'hi' ? 'Khet ki location doge to yaha sahi mausam dikhega.' : 'Add your farm location to see correct weather here.'}</p>}
+        </div>
+        <Link className="btn dashboard-weather-link" to="/soil-weather">{lang === 'hi' ? 'Pura mausam dekhein' : 'See full weather'}</Link>
+      </section>
+
+      <nav className="dashboard-actions" aria-label={lang === 'hi' ? 'Bade kaam wale button' : 'Main farm actions'}>
+        {actions.map(([icon, title, text, to]) => (
+          <Link key={to} className="dashboard-action" to={to}>
+            <span className="dashboard-action-icon" aria-hidden="true">{icon}</span>
+            <span><strong>{title}</strong><small>{text}</small></span>
+            <span className="dashboard-action-arrow" aria-hidden="true">›</span>
+          </Link>
+        ))}
+      </nav>
+
+      <section className="dashboard-summary" aria-label={lang === 'hi' ? 'Mera hisaab' : 'My summary'}>
+        {summary.map(([icon, title, value, to]) => (
+          <Link key={title} className="dashboard-summary-card" to={to}>
+            <span aria-hidden="true">{icon}</span><small>{title}</small><strong>{value}</strong>
+          </Link>
+        ))}
       </section>
       {data.cropCalendar?.length > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">📅 Fasal Calendar — Aage Kya</h2>
         <ul className="grid gap-2">{data.cropCalendar.map(c => <li key={c.cropId}><strong>{c.cropName}</strong> — {c.stageHindi}{c.daysCompleted !== null && c.daysCompleted >= 0 ? `, ${c.daysCompleted} din ki fasal` : ''}{c.daysToHarvest !== null && c.daysToHarvest >= 0 ? `, katai me ${c.daysToHarvest} din` : ''}<br /><span className="text-sm text-gray-600">💡 {c.reminder}</span></li>)}</ul>
-        <Link className="btn btn-secondary mt-3" to="/calendar">Pura Calendar Dekhein</Link></section>}
-      {data.wazanSummary?.records > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">⚖️ Wazan Hisaab</h2>
-        <p>{data.wazanSummary.records} hisaab save hai · Kul {data.wazanSummary.totalKg} kg · Kul paisa {inr(data.wazanSummary.totalMoney)}</p>
-        <Link className="btn btn-secondary mt-3" to="/wazan">Naya Hisaab Karein</Link></section>}
+</section>}
       {data.chart && <section className="card mt-4"><h2 className="font-bold mb-2">💰 Paisa Chart / Finance Chart (real records se)</h2><BarChart data={data.chart} /></section>}
       {data.remainingHarvest?.length > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">📦 Bacha hua harvest / Remaining Stock</h2>
         <ul className="grid gap-2">{data.remainingHarvest.map(h => <li key={h.id} className="flex justify-between gap-2 flex-wrap"><span>{h.cropName}: <strong>{h.remainingQuantity} / {h.quantity} {h.unit}</strong></span>{h.lowStock && <span className="badge badge-warn">Kam bacha hai / Low stock</span>}</li>)}</ul></section>}

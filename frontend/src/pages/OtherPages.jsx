@@ -158,6 +158,7 @@ export function Profile() {
   const save = async (e) => { e.preventDefault(); setErr(''); setMsg('');
     try { const r = await api.put('/profile', form); setForm(r.data.profile); if (r.data.profile.language) setLang(r.data.profile.language); setMsg('saved'); }
     catch (e2) { setErr(errMsg(e2)); } };
+  const downloadMyData = async () => { setErr(''); try { const r = await api.get('/my-data'); const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'agrosetu-mera-data.json'; a.click(); URL.revokeObjectURL(url); setMsg('data-saved'); } catch (e2) { setErr(errMsg(e2)); } };
   const F = (id, label, key, type = 'text') => <Field id={id} label={label} type={type} value={form[key] || ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />;
   return (
     <main className="max-w-2xl mx-auto">
@@ -188,6 +189,12 @@ export function Profile() {
           <Link className="btn btn-secondary" to="/dashboard">{lang === 'hi' ? 'Dashboard par jayein' : 'Go to Dashboard'}</Link>
         </div>
       </section>}
+      <section className="card mt-4 data-save-card" aria-label="Mera data save karein">
+        <h2 className="font-bold text-lg">💾 {lang === 'hi' ? 'Mera data save karein' : 'Save my data'}</h2>
+        <p className="text-sm mt-1">{lang === 'hi' ? 'Apna khet, fasal, hisaab, wazan, photo jaanch aur AI chat — sab ek file me apne paas save kar lein. Password is file me nahi aayega.' : 'Save your farms, crops, accounts, weight, photo checks and AI chat in one file. Password is never included.'}</p>
+        <button className="btn mt-3" type="button" onClick={downloadMyData}>⬇️ {lang === 'hi' ? 'Mera saara data download karein' : 'Download all my data'}</button>
+        {msg === 'data-saved' && <p className="text-sm mt-2" role="status">✅ {lang === 'hi' ? 'Data file save ho gayi. Downloads folder me dekhein.' : 'Data file saved. Check your Downloads folder.'}</p>}
+      </section>
       <section className="card mt-4" style={{ borderColor: '#f3b8b8' }}>
         <h2 className="font-bold" style={{ color: '#b3261e' }}>⚠️ Delete Account / Account Delete Karein</h2>
         <p className="text-sm mt-1">Account delete karne se aapke saare farm, crop, hisaab aur record hamesha ke liye delete ho jayenge. Ye wapas nahi aayega.</p>

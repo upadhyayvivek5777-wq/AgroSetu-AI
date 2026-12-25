@@ -53,12 +53,12 @@ describe('AgroSetu AI upgrade audit', () => {
   });
   it('delete options present everywhere', () => {
     const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
-    for (const k of ['/soil/', '/expenses/', '/harvests/', '/sales/', '/marketplace/', '/notifications', '/ai/diagnoses/', '/ai/chat/history', '/ai/chat/messages/', '/recommendations/', '/auth/account', 'ConfirmDialog'])
+    for (const k of ['/soil/', '/expenses/', '/harvests/', '/sales/', '/marketplace/', '/notifications', '/ai/diagnoses/', '/ai/chat/history', '/ai/chat/messages/', '/auth/account', '/my-data', 'ConfirmDialog'])
       expect(all).toContain(k);
   });
   it('search/filter/sort + dashboard chart present', () => {
     const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
-    for (const k of ['crop-search', 'mandi-sort', 'market-search', 'BarChart', 'recentActivity', 'remainingHarvest', 'weather-day'])
+    for (const k of ['crop-search', 'mandi-sort', 'market-search', 'BarChart', 'weather-day'])
       expect(all).toContain(k);
   });
 });
@@ -134,7 +134,7 @@ describe('Wazan Hisaab + Fasal Calendar + Rajya-Jila', () => {
     for (const k of ['WazanHisaab', 'FasalCalendar', 'StateDistrictSelect', 'wazan-weights', 'Example bharo', 'Slip Print', '/crop-calendar', 'progressPercent', 'Rajya chunein'])
       expect(tools).toContain(k);
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
-    for (const k of ['Aaj Ka Haal', 'dashboard-actions', "'/wazan'", "'/calendar'", 'cropCalendar']) expect(farm).toContain(k);
+    for (const k of ['Aaj Ka Haal', 'dashboard-actions', "'/wazan'", "'/calendar'", 'dashboard-one-place']) expect(farm).toContain(k);
     const all = allFiles(src).map(f => fs.readFileSync(f, 'utf8')).join('\n');
     for (const k of ['idPrefix="profile"', 'idPrefix="farm"', 'idPrefix="mandi"']) expect(all).toContain(k);
   });
@@ -228,10 +228,10 @@ describe('farmer-first dashboard attraction', () => {
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     const dash = farm.slice(farm.indexOf('export function Dashboard'), farm.indexOf('export function Farms'));
     for (const k of ['farmer-dashboard','dashboard-hero','सुप्रभात','Aaj Ka Haal','dashboard-weather','Aaj ka mausam',
-      'Photo Jaanch','Wazan Hisaab','Fasal Calendar','Sarkari Yojana','dashboard-actions','dashboard-action',
+      'Photo Jaanch','Wazan Hisaab','Fasal Calendar','AI se Poochhein','dashboard-actions','dashboard-action',
       "api.get('/weather'", 'pareshan hone ki baat nahi'])
       expect(dash).toContain(k);
-    for (const route of ['/ai','/wazan','/calendar','/schemes'])
+    for (const route of ['/wazan','/calendar','/spray'])
       expect(dash.split(`'${route}'`).length - 1).toBe(2); // Hindi + English, screen par ek hi button
     expect(dash).not.toContain('Quick shortcuts');
     expect(dash).not.toContain('e.g.');
@@ -401,7 +401,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-24.27', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.1', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -411,5 +411,19 @@ describe('attractive polish', () => {
     for (const k of ['Attractive polish', '.dashboard-hero::before', '.dashboard-action:nth-child(5)', '.dashboard-summary-card', '.landing-hero', '.landing-feature']) expect(css).toContain(k);
     const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
     for (const k of ['landing-hero', 'landing-feature']) expect(auth).toContain(k);
+  });
+});
+
+describe('duplicate hatao ek hi cheez, data save, AI chat', () => {
+  it('dashboard par duplicate hisse nahi, AI aur data ek jagah', () => {
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    const dash = farm.slice(farm.indexOf('export function Dashboard'), farm.indexOf('export function Farms'));
+    for (const gone of ['Paisa Chart','Bacha hua harvest','Recent Activity','Recent crops','Fasal Calendar — Aage Kya']) expect(dash).not.toContain(gone);
+    for (const k of ['dashboard-one-place','AI se kuch bhi poochhein','Mera data save karein']) expect(dash).toContain(k);
+    const ai = fs.readFileSync(path.join(src, 'pages/AiPages.jsx'), 'utf8');
+    expect(ai).not.toContain('Recommendations / सलाह');
+    for (const k of ['AI se kuch bhi poochhein','chat-chips','Sinchai kab karu?','save rahega','/ai/chat/history']) expect(ai).toContain(k);
+    const other = fs.readFileSync(path.join(src, 'pages/OtherPages.jsx'), 'utf8');
+    for (const k of ['Mera data save karein','Mera saara data download karein',"/my-data",'agrosetu-mera-data.json','Password is file me nahi aayega']) expect(other).toContain(k);
   });
 });

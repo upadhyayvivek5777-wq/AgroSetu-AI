@@ -75,12 +75,12 @@ export function AiPage() {
   const { t } = useApp(); const [crops, setCrops] = useState([]); const [cropId, setCropId] = useState('');
   const [observation, setObservation] = useState(''); const [imageDataUrl, setImageDataUrl] = useState(''); const [fileName, setFileName] = useState('');
   const [result, setResult] = useState(null); const [diagnoses, setDiagnoses] = useState([]);
-  const [recs, setRecs] = useState([]); const [chat, setChat] = useState([]); const [message, setMessage] = useState('');
+const [chat, setChat] = useState([]); const [message, setMessage] = useState('');
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const [photoSource, setPhotoSource] = useState('upload'); const [cameraOn, setCameraOn] = useState(false);
   const [confirm, setConfirm] = useState(null); const videoRef = useRef(null); const streamRef = useRef(null);
-  const load = useCallback(() => Promise.all([api.get('/crops'), api.get('/ai/diagnoses'), api.get('/recommendations'), api.get('/ai/chat/history')])
-    .then(([a, b, c, d]) => { setCrops(a.data.items); setDiagnoses(b.data.items); setRecs(c.data.items);
+  const load = useCallback(() => Promise.all([api.get('/crops'), api.get('/ai/diagnoses'), api.get('/ai/chat/history')])
+    .then(([a, b, d]) => { setCrops(a.data.items); setDiagnoses(b.data.items);
       setChat(d.data.items.map(m => ({ id: m.id, from: m.from, text: m.text, demo: m.mode === 'demo' }))); }).catch(e => setErr(errMsg(e))), []);
   useEffect(() => { load(); }, [load]);
   const onFile = (e) => { const f = e.target.files[0]; if (!f) return; setFileName(f.name); setPhotoSource('upload');
@@ -100,9 +100,6 @@ export function AiPage() {
   const analyze = async (e) => { e.preventDefault(); setBusy(true); setErr('');
     try { const r = await api.post('/ai/analyze-image', { cropId: cropId || undefined, observation, imageDataUrl, fileName, source: photoSource }); setResult(r.data.diagnosis); load(); }
     catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
-  const generate = async () => { if (!cropId) { setErr('Pehle crop select karein'); return; } setBusy(true); setErr('');
-    try { await api.post('/recommendations/generate', { cropId }); load(); } catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
-  const setStatus = async (id, status) => { try { await api.patch(`/recommendations/${id}`, { status }); load(); } catch (e2) { setErr(errMsg(e2)); } };
   const sendChat = async (e) => { e.preventDefault(); if (!message.trim()) return;
     const q = message; setMessage(''); setChat(c => [...c, { from: 'you', text: q }]);
     try { const r = await api.post('/ai/chat', { message: q, cropId: cropId || undefined });
@@ -111,7 +108,6 @@ export function AiPage() {
   const deleteChatMsg = async (id) => { try { if (id) await api.delete(`/ai/chat/messages/${id}`); setChat(c => c.filter(m => m.id !== id)); } catch (e2) { setErr(errMsg(e2)); } };
   const clearChat = async () => { try { await api.delete('/ai/chat/history'); setChat([]); } catch (e2) { setErr(errMsg(e2)); } };
   const deleteDiagnosis = async (id) => { try { await api.delete(`/ai/diagnoses/${id}`); if (result?.id === id) setResult(null); load(); } catch (e2) { setErr(errMsg(e2)); } };
-  const deleteRec = async (id) => { try { await api.delete(`/recommendations/${id}`); load(); } catch (e2) { setErr(errMsg(e2)); } };
   const speak = (text) => { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(text); u.lang = 'hi-IN'; window.speechSynthesis.speak(u); } };
   const voiceInput = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { setErr('Voice input is not supported in this browser. Type your question.'); return; }
@@ -164,21 +160,11 @@ export function AiPage() {
         <button className="btn btn-secondary mt-2" type="button" onClick={() => speak((result.result.observations || []).join('. '))}>🔊 Suniye</button>
       </section>}
       <section className="card mt-4">
-        <h2 className="font-bold">💡 Recommendations / सलाह</h2>
-        <button className="btn mt-2" type="button" disabled={busy} onClick={generate}>Generate recommendations (crop + soil + weather)</button>
-        {recs.length === 0 ? <div className="mt-3"><Empty /></div> : <ul className="grid gap-3 mt-3">
-          {recs.map(r => <li key={r.id} className="card"><strong>{r.title}</strong> <span className="badge">{r.category}</span> <span className="badge">{r.priority}</span> <span className="badge">{r.status}</span>
-            <p className="text-sm mt-1">{r.explanation}</p><p className="text-xs text-gray-500">Reason: {r.reason}</p>
-            <div className="flex gap-2 mt-2 flex-wrap">
-              <button className="btn btn-secondary" type="button" onClick={() => setStatus(r.id, 'accepted')}>Manzoor / Accept</button>
-              <button className="btn" type="button" onClick={() => setStatus(r.id, 'completed')}>Ho gaya / Completed</button>
-              <button className="btn btn-secondary" type="button" onClick={() => setStatus(r.id, 'dismissed')}>Chhod dein / Dismiss</button>
-              <button className="btn btn-danger" type="button" onClick={() => setConfirm({ title: 'Delete recommendation?', message: r.title, action: () => deleteRec(r.id) })}>{t('delete')}</button>
-            </div></li>)}
-        </ul>}
-      </section>
-      <section className="card mt-4">
-        <h2 className="font-bold">💬 AI Farming Assistant / AI सहायक</h2>
+        <h2 className="font-bold">💬 AI se kuch bhi poochhein / Ask AI anything</h2>
+        <p className="text-sm text-gray-600 mt-1">Kheti, mausam, khad, bimari, mandi, yojana — jo man me aaye poochhein. Aapka sawal aur jawab yahi save rahega, page band karke fir kholo to bhi dikhega.</p>
+        <div className="chat-chips" aria-label="Jaldi sawal">
+          {['Sinchai kab karu?','Patte peele ho rahe hain, kya karu?','Aaj spray karu ya nahi?','Mandi me bechne par hisaab kaise hoga?','Sarkari yojana kaun si hai?','Beej buwai se pehle kya check karu?'].map(q => <button key={q} type="button" className="chat-chip" onClick={() => setMessage(q)}>{q}</button>)}
+        </div>
         <div className="grid gap-2 mt-2" aria-live="polite">
           {chat.map((m, i) => <div key={m.id || i} className="chat-bubble card" style={{ background: m.from === 'you' ? '#e0f0d0' : '#fff' }}>
             <p><strong>{m.from === 'you' ? 'You' : 'AgroSetu AI'}{m.demo ? ' (Demo)' : ''}:</strong> {m.text}</p>
@@ -188,7 +174,7 @@ export function AiPage() {
         </div>
         <form className="flex gap-2 mt-3" onSubmit={sendChat}>
           <div className="flex-1"><label className="label" htmlFor="chat-message">Your question / आपका सवाल</label>
-            <input id="chat-message" className="input" value={message} onChange={e => setMessage(e.target.value)} placeholder="Hindi ya English me poochhein" /></div>
+            <input id="chat-message" className="input" value={message} onChange={e => setMessage(e.target.value)} placeholder="Apna sawal yaha likhein — Hindi ya English" /></div>
           <div className="flex items-end gap-2"><button className="btn btn-secondary" type="button" onClick={voiceInput} aria-label="Voice input">🎤</button><button className="btn" type="submit">Bhejein / Send</button></div>
         </form>
       </section>

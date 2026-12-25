@@ -89,3 +89,16 @@ test('mandi state/district filter', async () => {
   const ka = await call('GET', '/api/mandi?state=Karnataka', null, token);
   assert.equal(ka.json.items.length, 0);
 });
+
+test('mera data export: apna data mile, password na mile, dusre ka na mile', async () => {
+  const r = await call('GET', '/api/my-data', null, token);
+  assert.equal(r.status, 200); assert.equal(r.json.app, 'AgroSetu AI');
+  assert.ok(r.json.counts.Farm >= 1); assert.ok(Array.isArray(r.json.data.ChatMessage));
+  assert.ok(!JSON.stringify(r.json).includes('passwordHash'));
+  const noAuth = await call('GET', '/api/my-data'); assert.equal(noAuth.status, 401);
+});
+test('AI chat kuch bhi: sinchai, spray, yojana, beej, data Hindi jawab', () => {
+  for (const [q, word] of [['sinchai kab karu','Sinchai'],['aaj spray karu ya nahi','Spray'],['sarkari yojana kaun si hai','Yojana'],['beej buwai se pehle','Buwai'],['mera data save kaise karu','download'],['patte peele ho rahe hain','photo jaanch']]) {
+    const r = logic.demoChat(q, {}); assert.match(r.answer, new RegExp(word, 'i')); assert.equal(r.isDemo, true);
+  }
+});

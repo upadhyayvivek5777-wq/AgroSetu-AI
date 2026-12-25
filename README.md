@@ -1,8 +1,14 @@
 # 🌱 AgroSetu AI
 
-### Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
+### Naya: ek hi cheez, data save, AI se kuch bhi
 
-**Version:** `2026-12-24.27` · **Tests:** Backend **80/80** + Frontend **36/36** pass · **Build:** pass
+- Dashboard par duplicate hisse hataye, har cheez ek hi jagah hai.
+- Profile se **Mera saara data download** ek file me hota hai, password nahi aata.
+- AI chat me sinchai, spray, bimari, mandi, yojana, beej, data kuch bhi poochh sakte hain, chat save rehti hai.
+
+## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
+
+**Version:** `2026-12-25.1` · **Tests:** Backend **82/82** + Frontend **37/37** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -84,7 +90,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-24.27 | apiVersion: 19
+   Version: 2026-12-25.1 | apiVersion: 20
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`
@@ -128,8 +134,8 @@ Demo data par UI me **DEMO** saaf likha aata hai.
 ## 🧪 Test — sach me chalaye gaye
 
 ```bash
-cd backend && npm test        # 80/80 pass
-cd frontend && npm test       # 36/36 pass
+cd backend && npm test        # 82/82 pass
+cd frontend && npm test       # 37/37 pass
 cd frontend && npm run build  # build pass
 ```
 

@@ -33,13 +33,13 @@ export function Dashboard() {
     ['📸', 'Photo Jaanch', 'Fasal ki photo se bimari dekhein', '/ai'],
     ['⚖️', 'Wazan Hisaab', 'Bori ka wazan aur paisa jodein', '/wazan'],
     ['📅', 'Fasal Calendar', 'Buwai se katai tak ka samay dekhein', '/calendar'],
-    ['🏛️', 'Sarkari Yojana', 'Kisan yojana aur kagaz dekhein', '/schemes'],
+    ['💬', 'AI se Poochhein', 'Kuch bhi sawal, jawab save rahega', '/ai'],
     ['💨', 'Aaj Spray Karein ya Nahi?', 'Mausam dekh kar dawa ka faisla', '/spray'],
   ] : [
     ['📸', 'Photo Check', 'Check crop disease from a photo', '/ai'],
     ['⚖️', 'Weight Account', 'Add bag weight and money', '/wazan'],
     ['📅', 'Crop Calendar', 'See sowing to harvest time', '/calendar'],
-    ['🏛️', 'Govt Schemes', 'See farmer schemes and papers', '/schemes'],
+    ['💬', 'Ask AI', 'Ask anything, chat stays saved', '/ai'],
     ['💨', 'Spray Today or Not?', 'Weather-based spray decision', '/spray'],
   ];
   const summary = lang === 'hi' ? [
@@ -122,16 +122,9 @@ export function Dashboard() {
           </Link>
         ))}
       </section>
-      {data.cropCalendar?.length > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">📅 Fasal Calendar — Aage Kya</h2>
-        <ul className="grid gap-2">{data.cropCalendar.map(c => <li key={c.cropId}><strong>{c.cropName}</strong> — {c.stageHindi}{c.daysCompleted !== null && c.daysCompleted >= 0 ? `, ${c.daysCompleted} din ki fasal` : ''}{c.daysToHarvest !== null && c.daysToHarvest >= 0 ? `, katai me ${c.daysToHarvest} din` : ''}<br /><span className="text-sm text-gray-600">💡 {c.reminder}</span></li>)}</ul>
-</section>}
-      {data.chart && <section className="card mt-4"><h2 className="font-bold mb-2">💰 Paisa Chart / Finance Chart (real records se)</h2><BarChart data={data.chart} /></section>}
-      {data.remainingHarvest?.length > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">📦 Bacha hua harvest / Remaining Stock</h2>
-        <ul className="grid gap-2">{data.remainingHarvest.map(h => <li key={h.id} className="flex justify-between gap-2 flex-wrap"><span>{h.cropName}: <strong>{h.remainingQuantity} / {h.quantity} {h.unit}</strong></span>{h.lowStock && <span className="badge badge-warn">Kam bacha hai / Low stock</span>}</li>)}</ul></section>}
-      {data.recentActivity?.length > 0 && <section className="card mt-4"><h2 className="font-bold mb-2">🕐 Recent Activity / Hal ki gatividhi</h2>
-        <ul className="grid gap-1 text-sm">{data.recentActivity.map((a, i) => <li key={i}><span className="badge">{a.type}</span> {String(a.date).slice(0,10)} — {a.text}</li>)}</ul></section>}
-      <section className="card mt-4"><h2 className="font-bold mb-2">Recent crops / हाल की फसल</h2>
-        {data.crops.length ? <ul className="grid gap-1">{data.crops.map(c => <li key={c.id}>{c.cropName} — {c.stage} <span className="badge">{c.status}</span>{c.isDemo && <span className="badge badge-demo ml-1">{t('demo')}</span>}</li>)}</ul> : <Empty />}
+      <section className="dashboard-one-place" aria-label={lang === 'hi' ? 'Mera data aur AI' : 'My data and AI'}>
+        <Link className="dashboard-one-card" to="/ai"><span aria-hidden="true">💬</span><span><strong>{lang === 'hi' ? 'AI se kuch bhi poochhein' : 'Ask AI anything'}</strong><small>{lang === 'hi' ? 'Sawal likhein ya bole, jawab aur chat save rahegi' : 'Type or speak, answer and chat stay saved'}</small></span><span aria-hidden="true">›</span></Link>
+        <Link className="dashboard-one-card" to="/profile"><span aria-hidden="true">💾</span><span><strong>{lang === 'hi' ? 'Mera data save karein' : 'Save my data'}</strong><small>{lang === 'hi' ? 'Profile se apna saara data ek file me download karein' : 'Download all your data in one file from Profile'}</small></span><span aria-hidden="true">›</span></Link>
       </section>
     </main>
   );

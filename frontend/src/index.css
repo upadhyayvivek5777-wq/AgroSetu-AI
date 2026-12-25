@@ -287,3 +287,16 @@ body { background:
 .landing-feature:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); }
 .btn { min-height:48px; padding:.68rem 1.25rem; }
 @media print { .dashboard-hero::before,.dashboard-hero::after,.landing-hero::before,.landing-hero::after { display:none !important; } }
+
+/* ===== Ek hi cheez, jhanjhat nahi (2026-12-25.1) ===== */
+.dashboard-one-place{display:grid;gap:.8rem;margin-top:1rem}
+@media(min-width:760px){.dashboard-one-place{grid-template-columns:1fr 1fr}}
+.dashboard-one-card{display:flex;align-items:center;gap:.8rem;background:linear-gradient(135deg,#fff,#eef7e6);border:1.5px solid #cfe3bb;border-radius:18px;padding:1rem;color:#1c3d10;text-decoration:none;box-shadow:var(--shadow-sm)}
+.dashboard-one-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.dashboard-one-card>span:first-child{font-size:1.8rem;background:#fff;border-radius:14px;padding:.45rem}
+.dashboard-one-card strong{display:block;font-size:1.05rem}.dashboard-one-card small{color:#4b5b43}
+.chat-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:.7rem 0}
+.chat-chip{border:1.5px solid #b9d69c;background:#f3faea;color:#1e4d10;border-radius:999px;padding:.45rem .8rem;font-weight:700;cursor:pointer}
+.chat-chip:hover{background:#e4f2d2}
+.chat-bubble{border-radius:16px}
+.data-save-card{background:linear-gradient(135deg,#fff,#eef7e6);border:1.5px solid #cfe3bb}

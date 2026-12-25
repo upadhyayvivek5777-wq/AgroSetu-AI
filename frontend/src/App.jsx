@@ -8,7 +8,7 @@ import { MandiMarket, Schemes, Notifications, Profile, History, Admin } from './
 import { Report } from './pages/ReportPage.jsx';
 import { WazanHisaab, FasalCalendar, SprayAdvice } from './pages/ToolsPages.jsx';
 import { DemoMode } from './pages/DemoPage.jsx';
-import { Avatar, FlowNext } from './components/ui.jsx';
+import { Avatar, FlowNext, MENU_GROUPS } from './components/ui.jsx';
 import api from './api.js';
 
 function Protected({ children }) { const { user } = useApp(); return user ? children : <Navigate to="/login" replace />; }
@@ -16,17 +16,10 @@ function Protected({ children }) { const { user } = useApp(); return user ? chil
 export default function App() {
   const { user, logout, lang, setLang, t } = useApp(); const nav = useNavigate(); const location = useLocation();
   const doLogout = async () => { try { await api.post('/auth/logout'); } catch {} logout(); nav('/'); };
-  // Menu kisan ke asli flow se, step by step: pehle khet, fir fasal, mitti-mausam,
-  // spray, photo jaanch, kaam, katai, hisaab, wazan, mandi, calendar, yojana, report, suchna.
-  const links = user ? [
-    ['/dashboard', t('dashboard')], ['/demo', lang === 'hi' ? '▶️ Demo Chalao' : '▶️ Run Demo'],
-    ['/farms', t('farms'), 1], ['/crops', t('crops'), 2], ['/soil-weather', t('soilWeather'), 3],
-    ['/spray', t('spray'), 4], ['/ai', t('ai'), 5], ['/activities', t('activities'), 6],
-    ['/harvest-sale', t('harvest'), 7], ['/finance', t('finance'), 8], ['/wazan', t('wazan'), 9],
-    ['/mandi-market', t('mandi'), 10], ['/calendar', t('calendar'), 11], ['/schemes', t('schemes'), 12],
-    ['/report', t('report'), 13], ['/notifications', t('notifications'), 14], ['/profile', t('profile')],
-    ...(user.role === 'admin' ? [['/admin', t('admin')]] : []),
-  ] : [['/schemes', t('schemes')], ['/login', t('login')], ['/register', t('register')]];
+  // Menu 4 bade hisse, kul 12 point: Khet-Fasal, Mausam-AI, Paisa-Mandi, Yojana-Report.
+  const topLinks = user ? [['/dashboard', t('dashboard')], ['/demo', lang === 'hi' ? '▶️ Demo Chalao' : '▶️ Run Demo'], ['/profile', t('profile')],
+    ...(user.role === 'admin' ? [['/admin', t('admin')]] : [])]
+    : [['/schemes', t('schemes')], ['/login', t('login')], ['/register', t('register')]];
   return (
     <div className="app-shell min-h-screen flex flex-col">
       <header className="app-header text-white sticky top-0 z-10">
@@ -41,8 +34,19 @@ export default function App() {
               <button className="btn" style={{ background: '#f2b705', color: '#1c3d10', minHeight: 38 }} type="button" onClick={doLogout}>{t('logout')}</button></>}
           </div>
         </div>
-        <nav aria-label="Main navigation" className="max-w-6xl mx-auto px-3 pb-2 flex gap-1 overflow-x-auto">
-          {links.map(([to, label, step]) => <NavLink key={to} to={to} className={({ isActive }) => 'navlink' + (isActive ? ' active' : '')}>{step ? `${step}. ${label}` : label}</NavLink>)}
+        <nav aria-label="Main navigation" className="max-w-6xl mx-auto px-3 pb-2">
+          <div className="flex gap-1 flex-wrap">
+            {topLinks.map(([to, label]) => <NavLink key={to} to={to} className={({ isActive }) => 'navlink' + (isActive ? ' active' : '')}>{label}</NavLink>)}
+          </div>
+          {user && <div className="menu-groups">
+            {MENU_GROUPS.map(([hiTitle, enTitle, items]) => (
+              <div className="menu-group" key={hiTitle}>
+                <p className="menu-group-title">{lang === 'hi' ? hiTitle : enTitle}</p>
+                <div className="menu-group-links">
+                  {items.map(([to, hi, en]) => <NavLink key={to} to={to} className={({ isActive }) => 'navlink' + (isActive ? ' active' : '')}>{lang === 'hi' ? hi : en}</NavLink>)}
+                </div>
+              </div>))}
+          </div>}
         </nav>
       </header>
       <div className="app-main max-w-6xl mx-auto w-full px-3 py-4 flex-1">
@@ -75,7 +79,7 @@ export default function App() {
         {user && <FlowNext pathname={location.pathname} />}
       </div>
       <footer className="app-footer text-white text-sm">
-        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-25.2 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
+        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-25.3 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
       </footer>
     </div>
   );

@@ -8,30 +8,23 @@
 
 ## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-25.2` · **Tests:** Backend **82/82** + Frontend **39/39** pass · **Build:** pass
+**Version:** `2026-12-25.3` · **Tests:** Backend **82/82** + Frontend **40/40** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
 > **Khet → Fasal → Mitti → Mausam → Photo Jaanch → Salah → Katai → Wazan Hisaab → Bikri → Munafa**
 
-## 🧭 Kisan app khole to step by step kya kare (menu isi order me hai)
+## 🧭 Menu: 4 bade hisse, kul 12 point
 
-Upar menu me har step par number likha hai, dhundhna nahi padta:
+20-25 feature ki lambi list nahi hai. Upar menu 4 hisso me bata hai, dekhte hi samajh aata hai:
 
-1. **Khet aur Plot** — pehle apna khet jodo (rajya, jila, location optional).
-2. **Fasal** — khet me kaun si fasal boyi, wo jodo.
-3. **Mitti aur Mausam** — mitti ki jaankari aur asli mausam dekho.
-4. **Aaj Spray Karein?** — mausam dekh kar spray ka faisla lo.
-5. **AI Photo Jaanch** — patte ki photo se bimari/khad ki kami jaancho.
-6. **Kaam-Kaj** — khad, sinchai jaise kaam likho.
-7. **Katai aur Bikri** — kitni katai hui, kitni biki, likho.
-8. **Hisaab-Kitaab** — kharcha aur aamdani dekho.
-9. **Wazan Hisaab** — bori-bori wazan ka total kg/quintal/paisa nikalo.
-10. **Mandi aur Bazaar** — rajya-jila chuno, waha ka gehu, dhan, chawal aadi ka bhav ₹/quintal me dekho. Bhav abhi DEMO hai (asli LIVE ke liye data.gov.in free API key backend/.env me DATA_GOV_IN_API_KEY me dalo, fir Agmarknet sarkari bhav aayega).
-11. **Fasal Calendar** — buwai se katai tak ke din aur stage dekho.
-12. **Sarkari Yojana** — kaun si yojana milegi, kagaz kya lagein.
-13. **Report** — bada logo aur broad heading ke saath ek page A4 PDF download ya print nikalo. CSV nahi hai, sirf PDF hai.
-14. **Suchna** — app ki khabar/notification dekho.
+**🌾 Khet aur Fasal** — Khet jodo · Fasal jodo · Fasal Calendar (buwai se katai tak ke din)
+**🌦️ Mausam aur AI** — Mitti aur Mausam (asli mausam, LIVE badge) · Spray Salah (aaj spray karein ya ruk jayein) · AI Jaanch aur Poochhein (photo bimari jaanch + kuch bhi poochhein)
+**💰 Paisa aur Mandi** — Katai aur Bikri · Hisaab-Kitaab · Wazan Hisaab (15 bori = 1112.6 kg = ₹27,815) · Mandi Bhav (abhi DEMO label ke saath, asli LIVE ke liye data.gov.in API key)
+**🏛️ Yojana aur Report** — Sarkari Yojana (kaun si milegi, kagaz kya lagein) · Report PDF (ek page A4, CSV nahi)
+
+Har page ke neeche **Agla step** button hai, isliye flow bina dhundhe chalta hai:
+Profile → Khet → Fasal → Mausam → Spray → AI → Kaam-Kaj → Katai-Bikri → Hisaab → Wazan → Mandi → Yojana → Report.
 
 ---
 
@@ -90,7 +83,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-25.2 | apiVersion: 21
+   Version: 2026-12-25.3 | apiVersion: 21
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

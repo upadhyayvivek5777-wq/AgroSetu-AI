@@ -249,7 +249,7 @@ describe('aaj spray karein ya nahi', () => {
       'sahi-din', 'baarish', 'tez-hawa', 'Demo mausam hai', 'Kyu? Wajah samjhein'])
       expect(tools).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    expect(app).toContain('path="/spray"'); expect(app).toContain("t('spray')");
+    expect(app).toContain('path="/spray"'); const ui2 = fs.readFileSync(path.join(src, 'components/ui.jsx'), 'utf8'); expect(ui2).toContain("'/spray', 'Spray Salah'");
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     expect(farm).toContain('Aaj Spray Karein ya Nahi?');
     expect(farm.split("'/spray'").length - 1).toBe(2);
@@ -351,19 +351,11 @@ describe('khet location button saaf dikhe aur kaam kare', () => {
   });
 });
 
-describe('menu kisan flow step by step order me hai', () => {
-  it('khet se suchna tak sahi order, duplicate nahi, step number dikhe', () => {
+describe('menu 4 group me hai, lambi numbered list nahi', () => {
+  it('App me MENU_GROUPS, number wala menu nahi', () => {
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    const linksPart = app.slice(app.indexOf('const links'), app.indexOf('return ('));
-    const order = ['/dashboard', '/demo', '/farms', '/crops', '/soil-weather', '/spray', '/ai',
-      '/activities', '/harvest-sale', '/finance', '/wazan', '/mandi-market', '/calendar',
-      '/schemes', '/report', '/notifications', '/profile'];
-    const idx = order.map(r => linksPart.indexOf(`'${r}'`));
-    expect(idx.every(i => i >= 0)).toBe(true);
-    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
-    expect(new Set(order).size).toBe(order.length);
-    for (let s = 1; s <= 14; s++) expect(linksPart).toContain(`, ${s}]`);
-    expect(app).toContain('`${step}. ${label}`');
+    expect(app).toContain('MENU_GROUPS');
+    expect(app).not.toContain('${step}. ${label}');
     const ctx = fs.readFileSync(path.join(src, 'context/AppContext.jsx'), 'utf8');
     expect(ctx).toContain("ai:'AI Photo Jaanch'");
     expect(ctx).toContain("ai:'AI Photo Check'");
@@ -401,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.2', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.3', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -442,5 +434,21 @@ describe('selection layak ek nazar me project', () => {
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     for (const k of ['project-one-look','Khet → 🌱 Fasal','dekhte hi samajh jayega']) expect(farm).toContain(k);
     expect((farm.match(/AI se kuch bhi poochhein/g)||[]).length).toBe(1);
+  });
+});
+
+import { MENU_GROUPS } from '../components/ui.jsx';
+describe('menu 4 group 12 point', () => {
+  it('20-25 nahi, 4 bade hisse, 12 point, duplicate nahi, flow me number nahi', () => {
+    expect(MENU_GROUPS).toHaveLength(4);
+    const items = MENU_GROUPS.flatMap(g => g[2]);
+    expect(items).toHaveLength(12);
+    expect(new Set(items.map(i => i[0])).size).toBe(12);
+    expect(MENU_GROUPS.map(g => g[0])).toEqual(['🌾 Khet aur Fasal','🌦️ Mausam aur AI','💰 Paisa aur Mandi','🏛️ Yojana aur Report']);
+    for (const [, hi] of FLOW_STEPS) expect(hi).not.toMatch(/^\d+\./);
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    for (const k of ['MENU_GROUPS','menu-groups','menu-group-title']) expect(app).toContain(k);
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    for (const k of ['.menu-groups','.menu-group-title']) expect(css).toContain(k);
   });
 });

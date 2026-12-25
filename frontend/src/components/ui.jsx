@@ -76,20 +76,20 @@ export function BarChart({ data }) {
 // Pura flow, iske baad ye: Profile se Suchna tak, fir Dashboard.
 export const FLOW_STEPS = [
   ['/profile', 'Profile bharo', 'Fill profile'],
-  ['/farms', '1. Khet jodo', '1. Add farm'],
-  ['/crops', '2. Fasal jodo', '2. Add crop'],
-  ['/soil-weather', '3. Mitti aur Mausam dekho', '3. Soil and Weather'],
-  ['/spray', '4. Aaj Spray Karein?', '4. Spray Today?'],
-  ['/ai', '5. AI Photo Jaanch karo', '5. AI Photo Check'],
-  ['/activities', '6. Kaam-Kaj likho', '6. Activities'],
-  ['/harvest-sale', '7. Katai aur Bikri likho', '7. Harvest and Sale'],
-  ['/finance', '8. Hisaab-Kitaab dekho', '8. Finance'],
-  ['/wazan', '9. Wazan Hisaab karo', '9. Weight Calculation'],
-  ['/mandi-market', '10. Mandi bhav dekho', '10. Mandi prices'],
-  ['/calendar', '11. Fasal Calendar dekho', '11. Crop Calendar'],
-  ['/schemes', '12. Sarkari Yojana dekho', '12. Govt Schemes'],
-  ['/report', '13. Report PDF nikalo', '13. Report PDF'],
-  ['/notifications', '14. Suchna dekho', '14. Notifications'],
+  ['/farms', 'Khet jodo', 'Add farm'],
+  ['/crops', 'Fasal jodo', 'Add crop'],
+  ['/soil-weather', 'Mitti aur Mausam dekho', 'Soil and Weather'],
+  ['/spray', 'Aaj Spray Karein?', 'Spray Today?'],
+  ['/ai', 'AI Photo Jaanch karo', 'AI Photo Check'],
+  ['/activities', 'Kaam-Kaj likho', 'Activities'],
+  ['/harvest-sale', 'Katai aur Bikri likho', 'Harvest and Sale'],
+  ['/finance', 'Hisaab-Kitaab dekho', 'Finance'],
+  ['/wazan', 'Wazan Hisaab karo', 'Weight Calculation'],
+  ['/mandi-market', 'Mandi bhav dekho', 'Mandi prices'],
+  ['/calendar', 'Fasal Calendar dekho', 'Crop Calendar'],
+  ['/schemes', 'Sarkari Yojana dekho', 'Govt Schemes'],
+  ['/report', 'Report PDF nikalo', 'Report PDF'],
+  ['/notifications', 'Suchna dekho', 'Notifications'],
   ['/dashboard', 'Dashboard par jayein', 'Go to Dashboard'],
 ];
 export function FlowNext({ pathname }) {
@@ -110,3 +110,21 @@ export function FlowNext({ pathname }) {
     </nav>
   );
 }
+
+// Menu 4 bade hisse, kul 12 point. 20-25 feature ki lambi list nahi.
+// Kaam-Kaj aur Suchna menu me nahi, Dashboard aur Agla-step flow se milte hain.
+export const MENU_GROUPS = [
+  ['🌾 Khet aur Fasal', '🌾 Farm and Crop', [
+    ['/farms', 'Khet', 'Farms'], ['/crops', 'Fasal', 'Crops'], ['/calendar', 'Fasal Calendar', 'Crop Calendar'],
+  ]],
+  ['🌦️ Mausam aur AI', '🌦️ Weather and AI', [
+    ['/soil-weather', 'Mitti aur Mausam', 'Soil and Weather'], ['/spray', 'Spray Salah', 'Spray Advice'], ['/ai', 'AI Jaanch aur Poochhein', 'AI Check and Ask'],
+  ]],
+  ['💰 Paisa aur Mandi', '💰 Money and Mandi', [
+    ['/harvest-sale', 'Katai aur Bikri', 'Harvest and Sale'], ['/finance', 'Hisaab-Kitaab', 'Finance'],
+    ['/wazan', 'Wazan Hisaab', 'Weight Calculation'], ['/mandi-market', 'Mandi Bhav', 'Mandi Prices'],
+  ]],
+  ['🏛️ Yojana aur Report', '🏛️ Schemes and Report', [
+    ['/schemes', 'Sarkari Yojana', 'Govt Schemes'], ['/report', 'Report PDF', 'Report PDF'],
+  ]],
+];

@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.5', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.6', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -478,5 +478,14 @@ describe('har section ki apni image', () => {
     expect(ui).toContain('section-img');
     const css = fs.readFileSync(path.resolve(process.cwd(),'src/index.css'),'utf8');
     expect(css).toContain('.section-img');
+  });
+});
+
+describe('START file ek double-click', () => {
+  it('backend frontend dono chalaye, browser khole, band na karne ki chetaavni', () => {
+    const bat = fs.readFileSync(path.resolve(process.cwd(), '../START-AgroSetu.bat'), 'utf8');
+    for (const k of ['AgroSetu BACKEND', 'npm start', 'AgroSetu FRONTEND', 'npm run dev', 'http://127.0.0.1:5173', 'band mat karna']) expect(bat).toContain(k);
+    const readme = fs.readFileSync(path.resolve(process.cwd(), '../README.md'), 'utf8');
+    expect(readme).toContain('START-AgroSetu.bat');
   });
 });

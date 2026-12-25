@@ -83,15 +83,22 @@ export function Landing() {
   ];
   return (
     <main>
-      <section className="card landing-hero" style={{ background: 'linear-gradient(135deg,#1c3d10,#3d7f21)', color: '#fff', padding: '2rem 1.25rem' }}>
-        <h1 className="text-3xl font-extrabold">🌱 AgroSetu AI</h1>
-        <p className="mt-2 text-lg">{t('welcome')}</p>
-        <p className="mt-1 opacity-90">{t('tagline')}</p>
-        <div className="flex flex-wrap gap-3 mt-5">
-          {user ? <Link className="btn" style={{ background: '#f2b705', color: '#1c3d10' }} to="/dashboard">{t('dashboard')}</Link>
-            : <><Link className="btn" style={{ background: '#f2b705', color: '#1c3d10' }} to="/login">{t('login')}</Link><Link className="btn btn-secondary" to="/register">{t('register')}</Link></>}
+      <section className="card landing-hero hero-banner">
+        <img className="hero-img" src="/hero-farm.svg" alt="Hara bhara khet, tractor, gehu ki fasal aur phone par AgroSetu AI app" />
+        <div className="hero-overlay">
+          <h1 className="text-4xl font-extrabold">🌱 AgroSetu AI</h1>
+          <p className="mt-2 text-xl font-bold">{t('welcome')}</p>
+          <p className="mt-1">{t('tagline')}</p>
+          <p className="hero-flow">🌾 Khet → 🌱 Fasal → 🌦️ Mausam → 🤖 AI Jaanch → ⚖️ Wazan → 💰 Mandi → 📄 Report PDF</p>
+          <div className="flex flex-wrap gap-3 mt-4">
+            {user ? <Link className="btn" style={{ background: '#f2b705', color: '#1c3d10' }} to="/dashboard">{t('dashboard')}</Link>
+              : <><Link className="btn" style={{ background: '#f2b705', color: '#1c3d10' }} to="/login">{t('login')}</Link><Link className="btn btn-secondary" to="/register">{t('register')}</Link></>}
+          </div>
+          <p className="mt-3 text-sm">Demo login: farmer@agrosetu.in / farmer123</p>
         </div>
-        <p className="mt-4 text-sm opacity-90">Demo login: farmer@agrosetu.in / farmer123</p>
+      </section>
+      <section className="hero-chips" aria-label="Is app me kya kya hota hai">
+        {['🌦️ Asli Mausam (LIVE)', '🤖 Photo se AI Jaanch', '💬 AI se kuch bhi poochhein', '⚖️ Wazan Hisaab', '💰 Jila Mandi Bhav', '🏛️ Sarkari Yojana', '📄 Ek Page Report PDF', '💾 Mera Data Save'].map((c) => <span key={c} className="hero-chip">{c}</span>)}
       </section>
       <section className="grid-cards mt-4" aria-label="Features">
         {features.map(([h, p]) => <article key={h} className="card landing-feature"><h2 className="font-bold text-leaf-900">{h}</h2><p className="text-sm text-gray-600 mt-1">{p}</p></article>)}

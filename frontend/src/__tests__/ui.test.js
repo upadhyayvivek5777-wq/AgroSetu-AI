@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.3', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.4', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -450,5 +450,17 @@ describe('menu 4 group 12 point', () => {
     for (const k of ['MENU_GROUPS','menu-groups','menu-group-title']) expect(app).toContain(k);
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['.menu-groups','.menu-group-title']) expect(css).toContain(k);
+  });
+});
+
+describe('bada hero image banner', () => {
+  it('website khulte hi hero image, flow aur kya-kya-hota-hai chips', () => {
+    const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
+    for (const k of ['hero-banner','hero-img','/hero-farm.svg','hero-overlay','hero-flow','hero-chips','Asli Mausam (LIVE)','Photo se AI Jaanch','Jila Mandi Bhav','Ek Page Report PDF']) expect(auth).toContain(k);
+    const svg = fs.readFileSync(path.resolve(process.cwd(), 'public/hero-farm.svg'), 'utf8');
+    expect(svg).toContain('<svg');
+    expect(svg.length).toBeGreaterThan(2000);
+    const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+    for (const k of ['.hero-banner','.hero-img','.hero-overlay','.hero-chip']) expect(css).toContain(k);
   });
 });

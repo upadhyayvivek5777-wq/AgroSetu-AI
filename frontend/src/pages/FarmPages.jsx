@@ -155,7 +155,7 @@ export function Farms() {
   };
   return (
     <main>
-      <PageTitle sub="Farm pehle, fir uske andar fields (plots) jodein.">{t('farms')}</PageTitle>
+      <PageTitle img="/sections/khet.svg" imgAlt="Hara bhara khet aur tractor" sub="Farm pehle, fir uske andar fields (plots) jodein.">{t('farms')}</PageTitle>
       <ErrorBox msg={err} />
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={addFarm}>
         <h2 className="font-bold sm:col-span-2">Add Farm / खेत जोड़ें</h2>
@@ -211,7 +211,7 @@ export function Crops() {
   const del = async (id) => { if (!window.confirm('Delete this crop record?')) return; try { await api.delete(`/crops/${id}`); load(); } catch (e2) { setErr(errMsg(e2)); } };
   return (
     <main>
-      <PageTitle sub="Har crop ek field se juda hota hai. Stage update karte rahein.">{t('crops')}</PageTitle>
+      <PageTitle img="/sections/fasal.svg" imgAlt="Gehu ki fasal" sub="Har crop ek field se juda hota hai. Stage update karte rahein.">{t('crops')}</PageTitle>
       <ErrorBox msg={err} />
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={add}>
         <h2 className="font-bold sm:col-span-2">Register Crop Cycle / फसल दर्ज करें</h2>

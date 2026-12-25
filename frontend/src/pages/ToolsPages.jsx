@@ -61,7 +61,7 @@ export function WazanHisaab() {
   const doPrint = (item) => { setPrintItem(item); setTimeout(() => window.print(), 150); };
   return (
     <main>
-      <PageTitle sub={lang === 'hi' ? 'Bori-bori wazan likho, total kg, quintal aur paisa turant milega. Slip print bhi hogi.' : 'Enter bag weights, get total kg, quintal and money instantly. Print the slip too.'}>
+      <PageTitle img="/sections/wazan.svg" imgAlt="Bori aur tarazu se wazan" sub={lang === 'hi' ? 'Bori-bori wazan likho, total kg, quintal aur paisa turant milega. Slip print bhi hogi.' : 'Enter bag weights, get total kg, quintal and money instantly. Print the slip too.'}>
         ⚖️ {t('wazan')}
       </PageTitle>
       <ErrorBox msg={err} />
@@ -133,7 +133,7 @@ export function FasalCalendar() {
   useEffect(() => { api.get('/crop-calendar').then(r => setItems(r.data.items)).catch(e => setErr(errMsg(e))); }, []);
   return (
     <main>
-      <PageTitle sub={lang === 'hi' ? 'Buwai se katai tak — fasal kitne din ki hui, aage kya stage hai, katai me kitne din bache.' : 'From sowing to harvest — crop age, next stage, days left for harvest.'}>
+      <PageTitle img="/sections/calendar.svg" imgAlt="Fasal calendar" sub={lang === 'hi' ? 'Buwai se katai tak — fasal kitne din ki hui, aage kya stage hai, katai me kitne din bache.' : 'From sowing to harvest — crop age, next stage, days left for harvest.'}>
         📅 {t('calendar')}
       </PageTitle>
       <ErrorBox msg={err} />
@@ -194,7 +194,7 @@ export function SprayAdvice() {
   const w = advice?.weather || {};
   return (
     <main className="spray-page">
-      <PageTitle sub={hi ? 'Mausam dekh kar bada faisla: aaj dawa spray karein ya ruk jayein. Paisa aur fasal dono bachega.' : 'Weather-based decision: spray today or wait. Saves money and crop.'}>
+      <PageTitle img="/sections/spray.svg" imgAlt="Fasal par spray" sub={hi ? 'Mausam dekh kar bada faisla: aaj dawa spray karein ya ruk jayein. Paisa aur fasal dono bachega.' : 'Weather-based decision: spray today or wait. Saves money and crop.'}>
         {hi ? '💨 Aaj Spray Karein ya Nahi?' : '💨 Spray Today or Not?'}
       </PageTitle>
       <ErrorBox msg={err} />

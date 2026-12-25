@@ -322,3 +322,7 @@ body { background:
 .hero-chips{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}
 .hero-chip{background:linear-gradient(135deg,#fff,#eef7e6);border:1.5px solid #b9d69c;color:#1e4d10;border-radius:999px;padding:.6rem 1rem;font-weight:800;box-shadow:0 4px 12px rgba(20,48,11,.10)}
 @media print{.hero-banner,.hero-chips{display:none!important}}
+
+/* ===== Har section ki apni image (2026-12-25.5) ===== */
+.section-img{display:block;width:100%;height:clamp(110px,22vw,170px);object-fit:cover;object-position:center 55%;border-radius:1rem;margin-bottom:.8rem;box-shadow:0 8px 22px rgba(20,48,11,.18);border:1.5px solid #cfe3bb}
+@media print{.section-img{display:none!important}}

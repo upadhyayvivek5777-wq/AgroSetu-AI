@@ -15,7 +15,7 @@ export function Activities() {
   const del = async (id) => { if (!window.confirm('Delete this activity?')) return; try { await api.delete(`/activities/${id}`); load(); } catch (e2) { setErr(errMsg(e2)); } };
   return (
     <main>
-      <PageTitle sub="Sinchai, khad, spray, observation — sab activity cost ke saath record karein.">{t('activities')}</PageTitle>
+      <PageTitle img="/sections/kaam.svg" imgAlt="Khet me kaam karta kisan" sub="Sinchai, khad, spray, observation — sab activity cost ke saath record karein.">{t('activities')}</PageTitle>
       <ErrorBox msg={err} />
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={add}>
         <h2 className="font-bold sm:col-span-2">Kaam jodein / Add Activity</h2>
@@ -63,7 +63,7 @@ export function HarvestSale() {
   const grossPreview = Number(sForm.quantity || 0) * Number(sForm.rate || 0);
   return (
     <main>
-      <PageTitle sub="Partial sale chalega. Harvest se zyada bechna system rok dega. Gross = quantity × rate.">{t('harvest')}</PageTitle>
+      <PageTitle img="/sections/katai.svg" imgAlt="Katai ki fasal aur bikri" sub="Partial sale chalega. Harvest se zyada bechna system rok dega. Gross = quantity × rate.">{t('harvest')}</PageTitle>
       <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">{msg}</p>}
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={addHarvest}>
         <h2 className="font-bold sm:col-span-2">Record Harvest / कटाई</h2>
@@ -111,7 +111,7 @@ export function Finance() {
   const rows = [['Total harvest quantity', s.totalHarvestQuantity], ['Total sold quantity', s.totalSoldQuantity], ['Remaining quantity', s.remainingQuantity], ['Gross revenue', inr(s.grossRevenue)], ['Total expenses (activity + expense)', inr(s.totalExpenses)], ['Transport expenses', inr(s.transportExpenses)], ['Deductions', inr(s.deductions)], ['Estimated net return', inr(s.estimatedNetReturn)]];
   return (
     <main>
-      <PageTitle sub={s.note}>{t('finance')}</PageTitle>
+      <PageTitle img="/sections/hisaab.svg" imgAlt="Hisaab kitab aur paisa" sub={s.note}>{t('finance')}</PageTitle>
       <section className="grid-cards" aria-label="Financial summary">
         {rows.map(([h, v]) => <article key={h} className="card"><h2 className="font-bold text-leaf-900">{h}</h2><p className="text-2xl font-extrabold mt-1">{v}</p></article>)}
       </section>

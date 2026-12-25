@@ -21,7 +21,7 @@ export function SoilWeather() {
     catch (e2) { setWErr(errMsg(e2)); } };
   return (
     <main>
-      <PageTitle sub="Mitti ki jaankari soil health card se bharein. Mausam farm ki jagah ka asli wala dikhega.">{t('soilWeather')}</PageTitle>
+      <PageTitle img="/sections/mausam.svg" imgAlt="Badal, baarish aur tapman" sub="Mitti ki jaankari soil health card se bharein. Mausam farm ki jagah ka asli wala dikhega.">{t('soilWeather')}</PageTitle>
       <ErrorBox msg={err} />
       <section className="card mt-3">
         <h2 className="font-bold">🌦️ Weather / मौसम</h2>
@@ -114,7 +114,7 @@ const [chat, setChat] = useState([]); const [message, setMessage] = useState('')
     const rec = new SR(); rec.lang = 'hi-IN'; rec.onresult = (e) => setMessage(e.results[0][0].transcript); rec.start(); };
   return (
     <main>
-      <PageTitle sub="AI salah hai, guarantee nahi. Chemical dosage AI nahi dega — local expert se confirm karein.">{t('ai')}</PageTitle>
+      <PageTitle img="/sections/ai.svg" imgAlt="Phone se patte ki AI jaanch" sub="AI salah hai, guarantee nahi. Chemical dosage AI nahi dega — local expert se confirm karein.">{t('ai')}</PageTitle>
       <ErrorBox msg={err} />
       <div className="card mt-3">
         <Select id="ai-crop" label="Crop select karein" value={cropId} onChange={e => setCropId(e.target.value)}>

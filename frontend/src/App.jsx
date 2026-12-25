@@ -79,7 +79,7 @@ export default function App() {
         {user && <FlowNext pathname={location.pathname} />}
       </div>
       <footer className="app-footer text-white text-sm">
-        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-25.4 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
+        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-25.5 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
       </footer>
     </div>
   );

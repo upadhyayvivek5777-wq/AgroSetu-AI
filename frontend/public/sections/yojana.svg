@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-label="Sarkari Yojana ki image">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#90caf9"/><stop offset="1" stop-color="#e3f2fd"/></linearGradient>
+<linearGradient id="gnd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#66bb6a"/><stop offset="1" stop-color="#1b3d10"/></linearGradient></defs>
+<rect width="1200" height="360" fill="url(#sky)"/>
+<circle cx="1050" cy="72" r="46" fill="#ffca28"/><circle cx="1050" cy="72" r="78" fill="#ffca28" opacity=".25"/>
+<g fill="#fff" opacity=".92"><ellipse cx="220" cy="70" rx="120" ry="30"/><ellipse cx="310" cy="55" rx="85" ry="26"/><ellipse cx="760" cy="52" rx="95" ry="24"/></g>
+<path d="M0 238 Q300 195 620 228 T1200 220 V360 H0 Z" fill="url(#gnd)"/><path d="M-100 360 L500 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/><path d="M60 360 L540 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/><path d="M220 360 L580 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/><path d="M380 360 L620 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/><path d="M540 360 L660 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/><path d="M700 360 L700 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/><path d="M860 360 L740 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/><path d="M1020 360 L780 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/><path d="M1180 360 L820 235" stroke="#2e6b1e" stroke-width="10" opacity=".35"/>
+<text x="120" y="250" font-size="170">🏛️</text>
+<text x="430" y="300" font-size="92" letter-spacing="18">🇮🇳📋✅</text>
+<rect x="52" y="28" rx="26" width="426" height="56" fill="rgba(20,60,10,.82)"/>
+<text x="82" y="67" font-family="Arial,sans-serif" font-size="34" font-weight="bold" fill="#fff">Sarkari Yojana</text>
+</svg>

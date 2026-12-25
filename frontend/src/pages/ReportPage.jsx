@@ -40,7 +40,7 @@ export function Report() {
     ['Katauti / Deductions', inr(s.deductions)], ['Anumanit shudh aamdani / Estimated net return', inr(s.estimatedNetReturn)]];
   return (
     <main>
-      <div className="no-print"><PageTitle sub="Finance report ek page A4 PDF me download karein ya print karein. Hisaab finance dashboard jaisa hi hai.">{t('report')} — AgroSetu AI</PageTitle></div>
+      <div className="no-print"><PageTitle img="/sections/report.svg" imgAlt="Report PDF aur chart" sub="Finance report ek page A4 PDF me download karein ya print karein. Hisaab finance dashboard jaisa hi hai.">{t('report')} — AgroSetu AI</PageTitle></div>
       <ErrorBox msg={err} />
       <div className="flex gap-2 flex-wrap mb-4 no-print">
         <button className="btn" type="button" onClick={() => downloadPdf(setErr)}>⬇️ Download PDF (A4)</button>

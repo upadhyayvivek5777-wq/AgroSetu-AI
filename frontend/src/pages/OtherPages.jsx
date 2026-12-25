@@ -15,7 +15,7 @@ export function MandiMarket() {
   const addListing = async (e) => { e.preventDefault(); try { await api.post('/marketplace', { ...form, price: Number(form.price) }); setForm({ title: '', category: 'Seeds', price: '', unit: '₹', description: '' }); load(q); } catch (e2) { setErr(errMsg(e2)); } };
   return (
     <main>
-      <PageTitle sub={disclaimer}>{t('mandi')}</PageTitle>
+      <PageTitle img="/sections/mandi.svg" imgAlt="Mandi me bori aur tarazu" sub={disclaimer}>{t('mandi')}</PageTitle>
       <ErrorBox msg={err} />
       <form className="flex gap-2 mt-3" onSubmit={e => { e.preventDefault(); load(q); }}>
         <div className="flex-1"><label className="label" htmlFor="mandi-search">Search mandi / crop / district</label>
@@ -87,7 +87,7 @@ export function Schemes() {
   useEffect(() => { load('', ''); }, []); // pehli baar saari yojana
   return (
     <main>
-      <PageTitle sub={disclaimer}>{t('schemes')}</PageTitle>
+      <PageTitle img="/sections/yojana.svg" imgAlt="Sarkari yojana bhawan" sub={disclaimer}>{t('schemes')}</PageTitle>
       <ErrorBox msg={err} />
       <form className="card grid gap-3 sm:grid-cols-3 mt-3" onSubmit={e => { e.preventDefault(); load(); }}>
         <Field id="scheme-search" label={hi ? 'Yojana khojein' : 'Search scheme'} value={q} onChange={e => setQ(e.target.value)} placeholder={hi ? 'Yojana ka naam likhein' : 'Type scheme name'} />
@@ -129,7 +129,7 @@ export function Notifications() {
   const reminders = async () => { try { await api.post('/notifications/reminders'); load(); } catch (e) { setErr(errMsg(e)); } };
   return (
     <main>
-      <PageTitle>{t('notifications')}</PageTitle>
+      <PageTitle img="/sections/suchna.svg" imgAlt="Suchna ghanti">{t('notifications')}</PageTitle>
       <ErrorBox msg={err} />
       <div className="flex gap-2 flex-wrap mb-3">
         <button className="btn" type="button" onClick={reminders}>Fasal yaad-dihani banayein / Generate reminders</button>
@@ -163,7 +163,7 @@ export function Profile() {
   return (
     <main className="max-w-2xl mx-auto">
       <div className="flex items-center gap-3 mb-2"><Avatar name={user?.name} size={56} /><div>
-        <PageTitle sub={`${user?.email} · Role: ${user?.role}`}>{t('profile')} — {user?.name}</PageTitle></div></div>
+        <PageTitle img="/sections/profile.svg" imgAlt="Kisan profile" sub={`${user?.email} · Role: ${user?.role}`}>{t('profile')} — {user?.name}</PageTitle></div></div>
       <ErrorBox msg={err} />
       {(!form.mobile || !form.village) && <section className="card mt-3" style={{ background: '#fff8e1' }} aria-label="Profile complete karein">
         <h2 className="font-bold">📝 {lang === 'hi' ? 'Profile baad me pura karein' : 'Complete your profile later'}</h2>

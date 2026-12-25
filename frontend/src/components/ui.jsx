@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useApp } from '../context/AppContext.jsx';
 import { Link } from 'react-router-dom';
-export function PageTitle({ children, sub }) {
-  return <div className="mb-4"><h1 className="text-2xl font-bold text-leaf-900">{children}</h1>{sub && <p className="text-sm text-gray-600 mt-1">{sub}</p>}</div>;
+// Har section ki apni related image: khet ki khet, fasal ki fasal, mausam ki mausam.
+export function PageTitle({ children, sub, img, imgAlt }) {
+  return <div className="mb-4">{img && <img className="section-img" src={img} alt={imgAlt || ''} loading="lazy" />}<h1 className="text-2xl font-bold text-leaf-900">{children}</h1>{sub && <p className="text-sm text-gray-600 mt-1">{sub}</p>}</div>;
 }
 export function Loading() { const { t } = useApp(); return <p role="status" className="card">{t('loading')}</p>; }
 export function ErrorBox({ msg }) { return msg ? <p role="alert" className="card error-box">⚠️ {msg}</p> : null; }

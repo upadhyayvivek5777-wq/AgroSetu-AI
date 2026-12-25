@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.4', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.5', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -462,5 +462,21 @@ describe('bada hero image banner', () => {
     expect(svg.length).toBeGreaterThan(2000);
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['.hero-banner','.hero-img','.hero-overlay','.hero-chip']) expect(css).toContain(k);
+  });
+});
+
+describe('har section ki apni image', () => {
+  it('khet fasal mausam mandi yojana sab related image, file maujud', () => {
+    const pages = ['FarmPages.jsx','AiPages.jsx','OtherPages.jsx','ReportPage.jsx','FinancePages.jsx','ToolsPages.jsx']
+      .map(f => fs.readFileSync(path.join(src,'pages',f),'utf8')).join('\n');
+    for (const img of ['khet','fasal','mausam','spray','ai','mandi','yojana','report','hisaab','wazan','calendar','katai','kaam','profile','suchna']) {
+      expect(pages).toContain(`/sections/${img}.svg`);
+      const svg = fs.readFileSync(path.resolve(process.cwd(), `public/sections/${img}.svg`), 'utf8');
+      expect(svg).toContain('<svg'); expect(svg.length).toBeGreaterThan(500);
+    }
+    const ui = fs.readFileSync(path.join(src,'components/ui.jsx'),'utf8');
+    expect(ui).toContain('section-img');
+    const css = fs.readFileSync(path.resolve(process.cwd(),'src/index.css'),'utf8');
+    expect(css).toContain('.section-img');
   });
 });

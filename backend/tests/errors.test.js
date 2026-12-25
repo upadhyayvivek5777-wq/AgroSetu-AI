@@ -39,7 +39,7 @@ test('login/dashboard flow ke saare main route 200, koi 404 nahi', async () => {
     assert.equal(r.status, 200, path);
   }
   const health = await call('GET', '/api/health');
-  assert.equal(health.json.apiVersion, 20);
+  assert.equal(health.json.apiVersion, 21);
   assert.equal(health.json.googleOAuth, 'configured');
 });
 test('purana record delete: 404 Hindi specific message', async () => {

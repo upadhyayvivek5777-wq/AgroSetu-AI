@@ -228,7 +228,7 @@ describe('farmer-first dashboard attraction', () => {
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     const dash = farm.slice(farm.indexOf('export function Dashboard'), farm.indexOf('export function Farms'));
     for (const k of ['farmer-dashboard','dashboard-hero','सुप्रभात','Aaj Ka Haal','dashboard-weather','Aaj ka mausam',
-      'Photo Jaanch','Wazan Hisaab','Fasal Calendar','AI se Poochhein','dashboard-actions','dashboard-action',
+      'Photo Jaanch','Wazan Hisaab','Fasal Calendar','AI se kuch bhi poochhein','dashboard-actions','dashboard-action',
       "api.get('/weather'", 'pareshan hone ki baat nahi'])
       expect(dash).toContain(k);
     for (const route of ['/wazan','/calendar','/spray'])
@@ -401,7 +401,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.1', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-25.2', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -425,5 +425,22 @@ describe('duplicate hatao ek hi cheez, data save, AI chat', () => {
     for (const k of ['AI se kuch bhi poochhein','chat-chips','Sinchai kab karu?','save rahega','/ai/chat/history']) expect(ai).toContain(k);
     const other = fs.readFileSync(path.join(src, 'pages/OtherPages.jsx'), 'utf8');
     for (const k of ['Mera data save karein','Mera saara data download karein',"/my-data",'agrosetu-mera-data.json','Password is file me nahi aayega']) expect(other).toContain(k);
+  });
+});
+
+describe('profile save ke baad step by step, wazan bori guide', () => {
+  it('profile saved par 3 step aur ek bada click button, wazan guide', () => {
+    const other = fs.readFileSync(path.join(src, 'pages/OtherPages.jsx'), 'utf8');
+    for (const k of ['Ab bas ye 3 step karo','step-guide','yahi click karo','2. Fasal jodo','3. Mitti aur Mausam']) expect(other).toContain(k);
+    const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
+    for (const k of ['Wazan hisaab step by step','Har bori ka wazan ek line me likho','bori =','EXAMPLE_WEIGHTS']) expect(tools).toContain(k);
+  });
+});
+
+describe('selection layak ek nazar me project', () => {
+  it('hero me pura flow ek line me, AI duplicate nahi', () => {
+    const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
+    for (const k of ['project-one-look','Khet → 🌱 Fasal','dekhte hi samajh jayega']) expect(farm).toContain(k);
+    expect((farm.match(/AI se kuch bhi poochhein/g)||[]).length).toBe(1);
   });
 });

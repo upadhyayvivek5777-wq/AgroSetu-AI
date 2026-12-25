@@ -183,10 +183,14 @@ export function Profile() {
       </form>
       {msg === 'saved' && <section className="card success-box mt-3" role="status" aria-label="Profile save ho gaya, agla step">
         <h2 className="font-bold text-lg">✅ {lang === 'hi' ? 'Profile save ho gaya!' : 'Profile saved!'}</h2>
-        <p className="text-sm mt-1">{lang === 'hi' ? 'Ab agla step: pehle apna khet jodo, fir fasal aur mausam sab chalega. Koi taklif nahi, ek-ek step hai.' : 'Next step: add your farm first, then crop and weather will work. One step at a time.'}</p>
+        <p className="text-sm mt-1">{lang === 'hi' ? 'Ab bas ye 3 step karo, zyada dekhna nahi padega:' : 'Now just do these 3 steps:'}</p>
+        <ol className="step-guide mt-2">
+          <li>{lang === 'hi' ? 'Neeche bade button par click karo — 1. Khet jodo' : 'Click the big button below — 1. Add farm'}</li>
+          <li>{lang === 'hi' ? 'Khet save karo, fir wahi neeche Agla step dabao — 2. Fasal jodo' : 'Save farm, then press Next step — 2. Add crop'}</li>
+          <li>{lang === 'hi' ? 'Fir Agla step dabate jao — 3. Mitti aur Mausam, aise hi ek-ek karke sab hoga' : 'Keep pressing Next step — 3. Soil and Weather, one by one'}</li>
+        </ol>
         <div className="flex gap-2 mt-3 flex-wrap">
-          <Link className="btn" to="/farms">{lang === 'hi' ? '1. Khet jodo →' : '1. Add farm →'}</Link>
-          <Link className="btn btn-secondary" to="/dashboard">{lang === 'hi' ? 'Dashboard par jayein' : 'Go to Dashboard'}</Link>
+          <Link className="btn" to="/farms">{lang === 'hi' ? '👉 1. Khet jodo — yahi click karo' : '👉 1. Add farm — click here'}</Link>
         </div>
       </section>}
       <section className="card mt-4 data-save-card" aria-label="Mera data save karein">

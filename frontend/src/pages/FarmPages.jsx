@@ -33,13 +33,11 @@ export function Dashboard() {
     ['📸', 'Photo Jaanch', 'Fasal ki photo se bimari dekhein', '/ai'],
     ['⚖️', 'Wazan Hisaab', 'Bori ka wazan aur paisa jodein', '/wazan'],
     ['📅', 'Fasal Calendar', 'Buwai se katai tak ka samay dekhein', '/calendar'],
-    ['💬', 'AI se Poochhein', 'Kuch bhi sawal, jawab save rahega', '/ai'],
     ['💨', 'Aaj Spray Karein ya Nahi?', 'Mausam dekh kar dawa ka faisla', '/spray'],
   ] : [
     ['📸', 'Photo Check', 'Check crop disease from a photo', '/ai'],
     ['⚖️', 'Weight Account', 'Add bag weight and money', '/wazan'],
     ['📅', 'Crop Calendar', 'See sowing to harvest time', '/calendar'],
-    ['💬', 'Ask AI', 'Ask anything, chat stays saved', '/ai'],
     ['💨', 'Spray Today or Not?', 'Weather-based spray decision', '/spray'],
   ];
   const summary = lang === 'hi' ? [
@@ -60,6 +58,8 @@ export function Dashboard() {
           <p className="dashboard-eyebrow">🌱 AgroSetu AI</p>
           <h1>{greeting}{firstName ? `, ${firstName}` : ''} 🙏</h1>
           <p className="dashboard-hero-text">{lang === 'hi' ? 'Aaj khet me kya karna hai, yahi se shuru karein. Bade button dabayein, pareshan hone ki baat nahi.' : 'Start today’s farm work from here. Tap a big button, no confusion.'}</p>
+          <p className="project-one-look" aria-label={lang === 'hi' ? 'Project ek nazar me' : 'Project at a glance'}>{lang === 'hi' ? '🌾 Khet → 🌱 Fasal → 🌦️ Mausam → 📸 AI Jaanch → ⚖️ Wazan → 🏪 Mandi → 💰 Paisa' : '🌾 Farm → 🌱 Crop → 🌦️ Weather → 📸 AI Check → ⚖️ Weight → 🏪 Mandi → 💰 Money'}</p>
+          <p className="dashboard-hero-text">{lang === 'hi' ? 'Ek hi app me kisan ka pura kaam — dekhte hi samajh jayega, step-by-step chalega.' : 'The farmer’s complete work in one app — clear at a glance, step by step.'}</p>
         </div>
         <div className="dashboard-today" aria-label="Aaj Ka Haal">
           <h2>🌅 Aaj Ka Haal</h2>

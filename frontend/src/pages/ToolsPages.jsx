@@ -53,7 +53,7 @@ export function WazanHisaab() {
     try {
       const r = await api.post('/wazan', { cropName: form.cropName || 'Fasal', buyer: form.buyer, date: form.date,
         ratePerQuintal: Number(form.ratePerQuintal) || undefined, weights: preview.weights });
-      setMsg(lang === 'hi' ? `Hisaab save ho gaya: ${r.data.item.totalKg} kg = ${inr(r.data.item.totalMoney)}` : `Saved: ${r.data.item.totalKg} kg = ${inr(r.data.item.totalMoney)}`);
+      setMsg(lang === 'hi' ? `Hisaab save ho gaya: ${r.data.item.bagCount} bori = ${r.data.item.totalKg} kg = ${inr(r.data.item.totalMoney)}. Ab neeche Agla step dabao — Mandi bhav dekho.` : `Saved: ${r.data.item.bagCount} bags = ${r.data.item.totalKg} kg = ${inr(r.data.item.totalMoney)}. Press Next step below.`);
       setForm(f => ({ ...f, weights: '' })); load();
     } catch (e2) { setErr(errMsg(e2)); }
   };
@@ -66,6 +66,11 @@ export function WazanHisaab() {
       </PageTitle>
       <ErrorBox msg={err} />
       {msg && <p role="status" className="card" style={{ background: '#eef7e6' }}>✅ {msg}</p>}
+      <ol className="step-guide card mt-3" aria-label="Wazan hisaab step by step">
+        <li>{lang === 'hi' ? 'Har bori ka wazan ek line me likho' : 'Write each bag weight on one line'}</li>
+        <li>{lang === 'hi' ? 'Rate ₹ per quintal likho — total kg, quintal aur paisa turant dikhega' : 'Enter rate per quintal — total shows instantly'}</li>
+        <li>{lang === 'hi' ? 'Hisaab Save Karein dabao, fir neeche Agla step' : 'Press Save, then Next step below'}</li>
+      </ol>
       <form className="card grid gap-3 sm:grid-cols-2 mt-3" onSubmit={save}>
         <h2 className="font-bold sm:col-span-2">{lang === 'hi' ? 'Naya Hisaab / New Calculation' : 'New Calculation / Naya Hisaab'}</h2>
         <Field id="wazan-crop" label={lang === 'hi' ? 'Fasal ka naam (Gehu, Dhan...)' : 'Crop name (Wheat, Paddy...)'} value={form.cropName} onChange={e => setForm({ ...form, cropName: e.target.value })} />

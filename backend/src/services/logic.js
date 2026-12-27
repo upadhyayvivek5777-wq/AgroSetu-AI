@@ -261,3 +261,50 @@ const DEMO_SPRAY_SCENARIOS = {
 };
 module.exports.sprayAdvice = sprayAdvice;
 module.exports.DEMO_SPRAY_SCENARIOS = DEMO_SPRAY_SCENARIOS;
+
+// --- Aaj Paani Dein ya Nahi? Sinchai salah ---
+// Mitti ki nami + baarish ka andaz dekh kar faisla. Paani ki exact matra nahi.
+function irrigationAdvice(weather, soilMoisture, options = {}) {
+  const w = weather || {};
+  const num = (v, d) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? d : Number(v));
+  const moisture = num(soilMoisture, null);
+  const temperature = num(w.temperature, null);
+  const rainfall = num(w.rainfall, 0);
+  const forecastRain = num(w.forecastRain ?? (w.forecast && w.forecast[0] ? w.forecast[0].rainfall : null), 0);
+  const rainChance = num(w.rainChance ?? (w.forecast && w.forecast[0] ? w.forecast[0].rainChance : null), null);
+  const hour = num(options.hourIST, Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }).format(new Date())));
+  const reasons = []; const reasonsEn = []; let wait = false; let give = false;
+  const add = (hi, en, level) => { reasons.push(hi); reasonsEn.push(en); if (level === 'wait') wait = true; if (level === 'give') give = true; };
+  if (rainfall > 0.2) add(`Abhi baarish ho rahi hai (${rainfall} mm). Aaj paani dene ki zarurat nahi.`, `It is raining now (${rainfall} mm). No need to irrigate today.`, 'wait');
+  else if (forecastRain >= 5) add(`Aaj baarish ka andaz hai (${forecastRain} mm). Paani ruk jayein, baarish ka paani kaam aayega aur bijli-diesel bachega.`, `Rain is expected today (${forecastRain} mm). Wait, rain water will help and save electricity/diesel.`, 'wait');
+  else if (rainChance !== null && rainChance >= 70) add(`Baarish ka chance zyada hai (${Math.round(rainChance)}%). Ek din ruk kar dekhein.`, `Rain chance is high (${Math.round(rainChance)}%). Wait one day and check.`, 'wait');
+  else add('Baarish ka bharosa nahi hai, paani ka faisla mitti ki nami se hoga.', 'Rain is not expected, so decide from soil moisture.', 'ok');
+  if (moisture === null) add('Mitti ki nami ka record nahi hai. 4-6 inch gehrai par mitti haath se dabaa kar dekhein: gulla bane to nami hai, bikhar jaye to sookhi hai.', 'No soil moisture record. Press soil at 4-6 inch depth: if it forms a ball it is moist, if it crumbles it is dry.', 'check');
+  else if (moisture > 75) add(`Mitti bahut geeli hai (nami ${Math.round(moisture)}%). Zyada paani se jad sad sakti hai, aaj paani bilkul na dein.`, `Soil is very wet (moisture ${Math.round(moisture)}%). Extra water can rot roots, do not irrigate today.`, 'wait');
+  else if (moisture >= 50) add(`Mitti me nami paryapt hai (${Math.round(moisture)}%). Aaj paani ki zarurat nahi, kal fir check karein.`, `Soil moisture is enough (${Math.round(moisture)}%). No irrigation needed today, check again tomorrow.`, 'wait');
+  else if (moisture < 25) add(`Mitti sookhi hai (nami sirf ${Math.round(moisture)}%). Fasal ko paani chahiye, aaj sinchai karein.`, `Soil is dry (moisture only ${Math.round(moisture)}%). Crop needs water, irrigate today.`, 'give');
+  else add(`Mitti ki nami madhyam hai (${Math.round(moisture)}%). Patte murjhaye dikhein to paani dein, warna ek din ruk sakte hain.`, `Soil moisture is medium (${Math.round(moisture)}%). Irrigate if leaves look wilted, else you can wait a day.`, 'check');
+  if (temperature !== null && temperature >= 38) add(`Garmi bahut zyada hai (${Math.round(temperature)}°C). Paani dopahar me na dein, subah jaldi ya shaam ko dein, warna paani ud jayega.`, `It is very hot (${Math.round(temperature)}°C). Irrigate early morning or evening, not at noon.`, 'ok');
+  const decision = wait ? 'ruk-jayein' : give ? 'paani-dein' : 'check-karein';
+  const bestTime = hour < 9 ? 'Aaj subah 9 baje se pehle, ya shaam 4–6 baje' : hour < 16 ? 'Aaj shaam 4–6 baje (dopahar ki garmi me nahi)' : hour < 18 ? 'Abhi shaam ka samay sahi hai, 6 baje tak kar lein' : 'Kal subah 6–9 baje';
+  const bestTimeEn = hour < 9 ? 'Today before 9 AM, or 4–6 PM' : hour < 16 ? 'Today 4–6 PM (not in midday heat)' : hour < 18 ? 'Evening time is right now, finish by 6 PM' : 'Tomorrow 6–9 AM';
+  return {
+    decision, shouldIrrigate: decision === 'paani-dein',
+    title: decision === 'paani-dein' ? 'Aaj paani dein 💧' : decision === 'ruk-jayein' ? 'Aaj paani ruk jayein ✋' : 'Pehle mitti check karein 🤲',
+    titleEn: decision === 'paani-dein' ? 'Irrigate today 💧' : decision === 'ruk-jayein' ? 'Wait, do not irrigate today ✋' : 'Check soil first 🤲',
+    reasons, reasonsEn, bestTime, bestTimeEn,
+    tips: ['Paani subah ya shaam dein, dopahar me paani zyada udta hai.', 'Khet me paani khada na rakhein, nikasi ka rasta saaf rakhein.', 'Paani dene ke baad Kaam-Kaj page par sinchai ka record likh dein.'],
+    tipsEn: ['Irrigate in morning or evening; midday water evaporates more.', 'Do not let water stand in the field; keep drainage clear.', 'After irrigating, record it on the Activities page.'],
+    weather: { temperature, rainfall, forecastRain, rainChance, humidity: num(w.humidity, null), windSpeed: num(w.windSpeed, null) },
+    soilMoisture: moisture,
+    isDemo: !!w.isDemo, source: w.source || 'Demo mausam',
+    note: 'Ye mitti ki nami aur mausam par based aam salah hai. Paani ki exact matra yaha nahi di gayi hai — fasal aur mitti dekh kar tay karein. / General advice only, no exact water quantity.',
+  };
+}
+const DEMO_IRRIGATION_SCENARIOS = {
+  'sookhi-mitti': { weather: { temperature: 33, humidity: 42, windSpeed: 7, rainfall: 0, forecastRain: 0, rainChance: 10, isDemo: true, source: 'DEMO mausam — sookhi mitti wala din (demo)' }, soilMoisture: 18 },
+  'baarish-ane-wali': { weather: { temperature: 26, humidity: 80, windSpeed: 9, rainfall: 0, forecastRain: 12, rainChance: 90, isDemo: true, source: 'DEMO mausam — baarish ane wali hai (demo)' }, soilMoisture: 30 },
+  'geeli-mitti': { weather: { temperature: 28, humidity: 70, windSpeed: 6, rainfall: 0, forecastRain: 0, rainChance: 20, isDemo: true, source: 'DEMO mausam — geeli mitti wala din (demo)' }, soilMoisture: 82 },
+};
+module.exports.irrigationAdvice = irrigationAdvice;
+module.exports.DEMO_IRRIGATION_SCENARIOS = DEMO_IRRIGATION_SCENARIOS;

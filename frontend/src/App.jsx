@@ -6,7 +6,7 @@ import { SoilWeather, AiPage } from './pages/AiPages.jsx';
 import { Activities, HarvestSale, Finance } from './pages/FinancePages.jsx';
 import { MandiMarket, Schemes, Notifications, Profile, History, Admin } from './pages/OtherPages.jsx';
 import { Report } from './pages/ReportPage.jsx';
-import { WazanHisaab, FasalCalendar, SprayAdvice } from './pages/ToolsPages.jsx';
+import { WazanHisaab, FasalCalendar, SprayAdvice, SinchaiAdvice } from './pages/ToolsPages.jsx';
 import { DemoMode } from './pages/DemoPage.jsx';
 import { Avatar, FlowNext, MENU_GROUPS } from './components/ui.jsx';
 import api from './api.js';
@@ -16,7 +16,7 @@ function Protected({ children }) { const { user } = useApp(); return user ? chil
 export default function App() {
   const { user, logout, lang, setLang, t } = useApp(); const nav = useNavigate(); const location = useLocation();
   const doLogout = async () => { try { await api.post('/auth/logout'); } catch {} logout(); nav('/'); };
-  // Menu 4 bade hisse, kul 12 point: Khet-Fasal, Mausam-AI, Paisa-Mandi, Yojana-Report.
+  // Menu 4 bade hisse, kul 13 point: Khet-Fasal, Mausam-AI, Paisa-Mandi, Yojana-Report.
   const topLinks = user ? [['/dashboard', t('dashboard')], ['/demo', lang === 'hi' ? '▶️ Demo Chalao' : '▶️ Run Demo'], ['/profile', t('profile')],
     ...(user.role === 'admin' ? [['/admin', t('admin')]] : [])]
     : [['/schemes', t('schemes')], ['/login', t('login')], ['/register', t('register')]];
@@ -70,6 +70,7 @@ export default function App() {
           <Route path="/wazan" element={<Protected><WazanHisaab /></Protected>} />
           <Route path="/calendar" element={<Protected><FasalCalendar /></Protected>} />
           <Route path="/spray" element={<Protected><SprayAdvice /></Protected>} />
+          <Route path="/sinchai" element={<Protected><SinchaiAdvice /></Protected>} />
           <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
           <Route path="/history/:cropId" element={<Protected><History /></Protected>} />
@@ -79,7 +80,7 @@ export default function App() {
         {user && <FlowNext pathname={location.pathname} />}
       </div>
       <footer className="app-footer text-white text-sm">
-        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-25.6 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
+        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-27.1 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
       </footer>
     </div>
   );

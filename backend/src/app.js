@@ -76,7 +76,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Bahut baar try ho gaya. 15 minute baad fir try karein. / Too many attempts, try after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 22, version: '2026-12-25.6', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 23, version: '2026-12-27.1', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -228,9 +228,23 @@ function crud(path, collection, { required = [], validate, beforeCreate, decorat
 }
 const numCheck = (fields) => (b) => { for (const f of fields) if (b[f] !== undefined && b[f] !== '' && (!Number.isFinite(Number(b[f])) || Number(b[f]) < 0)) return 'Matra ya rakam me sahi number likhein, minus wala number nahi chalega. / Enter a valid number.'; return null; };
 
-crud('/api/farms', 'Farm', { required: ['name'], validate: (b) => numCheck(['area'])(b) || checkStateDistrict(b.state, b.district), onDelete: cascadeFarm });
+
+const checkLatLon = (b) => {
+  if (b.latitude !== undefined && b.latitude !== null && b.latitude !== '' && (!Number.isFinite(Number(b.latitude)) || Number(b.latitude) < -90 || Number(b.latitude) > 90)) return 'Khet ki location sahi nahi hai. Meri location lo button se fir lein. / Farm latitude is not valid.';
+  if (b.longitude !== undefined && b.longitude !== null && b.longitude !== '' && (!Number.isFinite(Number(b.longitude)) || Number(b.longitude) < -180 || Number(b.longitude) > 180)) return 'Khet ki location sahi nahi hai. Meri location lo button se fir lein. / Farm longitude is not valid.';
+  return null;
+};
+const checkCropDates = (b) => {
+  const validDate = (v) => { if (!v) return true; const m = String(v).slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2]-1, +m[3])); return d.getUTCFullYear()===+m[1] && d.getUTCMonth()===+m[2]-1 && d.getUTCDate()===+m[3]; };
+  if (!validDate(b.sowingDate) || !validDate(b.expectedHarvestDate)) return 'Date sahi likhein, jaise 2026-11-15. / Enter a valid date.';
+  if (b.sowingDate && b.expectedHarvestDate && String(b.expectedHarvestDate).slice(0,10) < String(b.sowingDate).slice(0,10)) return 'Katai ki date buwai ki date ke baad honi chahiye. / Harvest date must be after sowing date.';
+  if (b.stage && !logic.CROP_STAGES.includes(b.stage)) return 'Fasal ki stage sahi chunein. / Choose a valid crop stage.';
+  return null;
+};
+
+crud('/api/farms', 'Farm', { required: ['name'], validate: (b) => numCheck(['area'])(b) || checkLatLon(b) || checkStateDistrict(b.state, b.district), onDelete: cascadeFarm });
 crud('/api/fields', 'Field', { required: ['farmId', 'name'], validate: numCheck(['area']), beforeCreate: async (req, d) => { await owned(req, 'Farm', d.farmId); return d; }, onDelete: cascadeField });
-crud('/api/crops', 'CropCycle', { required: ['fieldId', 'cropName'], beforeCreate: async (req, d) => { const f = await owned(req, 'Field', d.fieldId); d.farmId = f.farmId; d.status = d.status || 'active'; d.stage = d.stage || 'sowing'; return d; }, onDelete: cascadeCrop });
+crud('/api/crops', 'CropCycle', { required: ['fieldId', 'cropName'], validate: checkCropDates, beforeCreate: async (req, d) => { const f = await owned(req, 'Field', d.fieldId); d.farmId = f.farmId; d.status = d.status || 'active'; d.stage = d.stage || 'sowing'; return d; }, onDelete: cascadeCrop });
 crud('/api/soil', 'SoilReading', { required: ['fieldId'], validate: (b) => logic.validateSoil(b)[0] || null,
   beforeCreate: async (req, d) => { await owned(req, 'Field', d.fieldId); if (d.cropId) await owned(req, 'CropCycle', d.cropId); d.source = d.source || 'Manual entry'; d.recordedAt = d.recordedAt || new Date().toISOString(); ['ph','moisture','nitrogen','phosphorus','potassium','temperature'].forEach(k => { if (d[k] !== undefined && d[k] !== '') d[k] = Number(d[k]); }); return d; } });
 crud('/api/activities', 'FarmActivity', { required: ['cropId', 'type'], validate: numCheck(['cost','quantity']), beforeCreate: async (req, d) => { const c = await owned(req, 'CropCycle', d.cropId); d.fieldId = c.fieldId; d.date = d.date || new Date().toISOString().slice(0,10); if (d.cost) d.cost = Number(d.cost); return d; } });
@@ -288,6 +302,7 @@ app.get('/api/weather', auth, wrap(async (req, res) => {
   let { lat, lon, farmId } = req.query;
   if (farmId) { const f = await owned(req, 'Farm', farmId); lat = f.latitude; lon = f.longitude; }
   if (lat === undefined || lon === undefined || lat === '' || lon === '') throw bad('Khet ki location nahi mili. Khet page par Meri location lo dabayein, fir asli mausam dikhega. / Add your farm location to see real weather.');
+  if (!Number.isFinite(Number(lat)) || Number(lat) < -90 || Number(lat) > 90 || !Number.isFinite(Number(lon)) || Number(lon) < -180 || Number(lon) > 180) throw bad('Khet ki location sahi nahi hai. Meri location lo button se fir lein. / Farm location is not valid.');
   try {
     const w = await ext.fetchWeather(Number(lat), Number(lon));
     const rec = await db.insert('WeatherRecord', { ownerId: req.user.id, farmId: farmId || null, latitude: Number(lat), longitude: Number(lon), ...w });
@@ -320,8 +335,40 @@ app.post('/api/spray-advice/check', auth, wrap(async (req, res) => {
   if (b.scenario && logic.DEMO_SPRAY_SCENARIOS[b.scenario]) {
     return res.json({ advice: logic.sprayAdvice(logic.DEMO_SPRAY_SCENARIOS[b.scenario]), live: false, scenario: b.scenario });
   }
+  if (['temperature','humidity','windSpeed','rainfall','forecastRain'].every(k => b[k] === undefined || b[k] === null || b[k] === '')) throw bad('Pehle mausam ki jankari dein ya demo button dabayein. Bina mausam spray ki salah nahi denge. / Give weather details or tap a demo button first.');
   const w = { temperature: b.temperature, apparentTemperature: b.apparentTemperature, minTemp: b.minTemp, maxTemp: b.maxTemp, rainChance: b.rainChance, humidity: b.humidity, windSpeed: b.windSpeed, rainfall: b.rainfall, forecastRain: b.forecastRain, isDemo: true, source: 'DEMO — aapke diye mausam par salah (demo)' };
   res.json({ advice: logic.sprayAdvice(w, { hourIST: b.hourIST }), live: false });
+}));
+
+
+// ---------- Aaj Paani Dein ya Nahi? Sinchai salah ----------
+app.get('/api/irrigation-advice', auth, wrap(async (req, res) => {
+  let farm = null;
+  if (req.query.farmId) farm = await owned(req, 'Farm', req.query.farmId);
+  else farm = (await db.find('Farm', { ownerId: req.user.id })).find(f => f.latitude != null && f.longitude != null) || null;
+  let soilMoisture = null;
+  const soils = (await db.find('SoilReading', { ownerId: req.user.id })).filter(x => x.moisture !== undefined && x.moisture !== null && x.moisture !== '');
+  if (soils.length) soilMoisture = Number(soils[soils.length - 1].moisture);
+  if (farm && farm.latitude != null && farm.longitude != null) {
+    try {
+      const w = await ext.fetchWeather(Number(farm.latitude), Number(farm.longitude));
+      return res.json({ advice: logic.irrigationAdvice(w, soilMoisture), farmName: farm.name, live: true, soilMoisture });
+    } catch (e) {
+      return res.json({ advice: null, farmName: farm.name, live: false, weatherUnavailable: true, soilMoisture, message: 'Asli mausam abhi nahi mil raha. Thodi der baad fir dekhein, manmani salah nahi denge. Neeche demo button se example dekh sakte hain.' });
+    }
+  }
+  res.json({ advice: null, farmName: farm ? farm.name : null, live: false, needsLocation: true, soilMoisture, message: 'Khet ki location dalo, tabhi asli mausam dekh kar paani ki salah milegi. Manmani salah nahi denge.' });
+}));
+app.post('/api/irrigation-advice/check', auth, wrap(async (req, res) => {
+  const b = req.body || {};
+  if (b.scenario && logic.DEMO_IRRIGATION_SCENARIOS[b.scenario]) {
+    const sc = logic.DEMO_IRRIGATION_SCENARIOS[b.scenario];
+    return res.json({ advice: logic.irrigationAdvice(sc.weather, sc.soilMoisture), live: false, scenario: b.scenario });
+  }
+  if ((b.soilMoisture === undefined || b.soilMoisture === '') && ['temperature','rainfall','forecastRain','rainChance'].every(k => b[k] === undefined || b[k] === null || b[k] === '')) throw bad('Pehle mitti ki nami ya mausam ki jankari dein, ya demo button dabayein. / Give soil moisture or weather details, or tap a demo button.');
+  if (b.soilMoisture !== undefined && b.soilMoisture !== '' && (!Number.isFinite(Number(b.soilMoisture)) || Number(b.soilMoisture) < 0 || Number(b.soilMoisture) > 100)) throw bad('Mitti ki nami 0 se 100 ke beech likhein. / Soil moisture must be between 0 and 100.');
+  const w = { temperature: b.temperature, humidity: b.humidity, windSpeed: b.windSpeed, rainfall: b.rainfall, forecastRain: b.forecastRain, rainChance: b.rainChance, isDemo: true, source: 'DEMO — aapke diye mausam par salah (demo)' };
+  res.json({ advice: logic.irrigationAdvice(w, b.soilMoisture, { hourIST: b.hourIST }), live: false });
 }));
 
 
@@ -334,7 +381,7 @@ app.get('/api/my-data', auth, wrap(async (req, res) => {
   for (const c of collections) data[c] = await db.find(c, { ownerId: req.user.id });
   data.Notification = await db.find('Notification', { userId: req.user.id });
   const counts = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length]));
-  res.json({ app: 'AgroSetu AI', version: '2026-12-25.6', exportedAtIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), user: user ? publicUser(user) : null, profile: profile || null, counts, data, note: 'Ye aapka apna data hai. Password is file me nahi hai. / Your own data export. Password is not included.' });
+  res.json({ app: 'AgroSetu AI', version: '2026-12-27.1', exportedAtIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), user: user ? publicUser(user) : null, profile: profile || null, counts, data, note: 'Ye aapka apna data hai. Password is file me nahi hai. / Your own data export. Password is not included.' });
 }));
 
 // ---------- AI: image analysis + chat + recommendations ----------

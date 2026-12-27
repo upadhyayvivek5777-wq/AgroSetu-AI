@@ -1,6 +1,11 @@
 # 🌱 AgroSetu AI
 
-### Naya: ek hi cheez, data save, AI se kuch bhi
+### Naya: Aaj Paani Dein ya Nahi? (Sinchai Salah)
+- Mitti ki nami aur baarish ka andaz dekh kar bada faisla — aaj paani dein, ruk jayein, ya pehle mitti check karein.
+- Khet ki location ho to asli LIVE mausam, warna DEMO example saaf DEMO label ke saath. Manmani salah nahi.
+- Paani ki exact matra nahi di jati. Sahi samay (subah/shaam) aur wajah simple Hindi/English me milti hai.
+
+### Ek hi cheez, data save, AI se kuch bhi
 
 - Dashboard par duplicate hisse hataye, har cheez ek hi jagah hai.
 - Profile se **Mera saara data download** ek file me hota hai, password nahi aata.
@@ -8,18 +13,18 @@
 
 ## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-25.6` · **Tests:** Backend **82/82** + Frontend **43/43** pass · **Build:** pass
+**Version:** `2026-12-27.1` · **Tests:** Backend **86/86** + Frontend **44/44** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
 > **Khet → Fasal → Mitti → Mausam → Photo Jaanch → Salah → Katai → Wazan Hisaab → Bikri → Munafa**
 
-## 🧭 Menu: 4 bade hisse, kul 12 point
+## 🧭 Menu: 4 bade hisse, kul 13 point
 
 20-25 feature ki lambi list nahi hai. Upar menu 4 hisso me bata hai, dekhte hi samajh aata hai:
 
 **🌾 Khet aur Fasal** — Khet jodo · Fasal jodo · Fasal Calendar (buwai se katai tak ke din)
-**🌦️ Mausam aur AI** — Mitti aur Mausam (asli mausam, LIVE badge) · Spray Salah (aaj spray karein ya ruk jayein) · AI Jaanch aur Poochhein (photo bimari jaanch + kuch bhi poochhein)
+**🌦️ Mausam aur AI** — Mitti aur Mausam (asli mausam, LIVE badge) · Spray Salah (aaj spray karein ya ruk jayein) · Paani Salah (aaj paani dein ya ruk jayein) · AI Jaanch aur Poochhein (photo bimari jaanch + kuch bhi poochhein)
 **💰 Paisa aur Mandi** — Katai aur Bikri · Hisaab-Kitaab · Wazan Hisaab (15 bori = 1112.6 kg = ₹27,815) · Mandi Bhav (abhi DEMO label ke saath, asli LIVE ke liye data.gov.in API key)
 **🏛️ Yojana aur Report** — Sarkari Yojana (kaun si milegi, kagaz kya lagein) · Report PDF (ek page A4, CSV nahi)
 
@@ -33,6 +38,7 @@ Profile → Khet → Fasal → Mausam → Spray → AI → Kaam-Kaj → Katai-Bi
 | Feature | Kya karta hai |
 |---|---|
 | ⚖️ **Wazan Hisaab** | Bori-bori wazan likho, total kg / quintal / paisa turant. Asli example: 15 bori = **1112.6 kg = 11 quintal 12.6 kg = ₹27,815** (₹2,500/quintal par). Slip print bhi hoti hai. |
+| 💧 **Aaj Paani Dein ya Nahi?** | Mitti ki nami aur baarish ka andaz dekh kar sinchai ka faisla — paani dein, ruk jayein ya mitti check karein, wajah aur sahi samay ke saath. Paani ki exact matra kabhi nahi batata. |
 | 💨 **Aaj Spray Karein ya Nahi?** | Mausam dekh kar bada faisla — spray karein ya ruk jayein, wajah, sahi samay (subah/shaam) aur safety. Dawa ki exact matra kabhi nahi batata, label padhne ko bolta hai. |
 | 🌡️ **Asli Mausam, bada tapman** | Khet ki location se Open-Meteo ka asli mausam — bada tapman °C, min/max, nami, baarish ka chance, hawa. Asli mausam par **🟢 LIVE** badge, demo par **DEMO** badge. Manmani tapman kabhi nahi. |
 | 📸 **Photo Bimari Jaanch** | Camera ya photo se fasal ki jaanch + khad ki kami (N-Urea / P / K) ki salah. |
@@ -89,7 +95,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-25.6 | apiVersion: 22
+   Version: 2026-12-27.1 | apiVersion: 23
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

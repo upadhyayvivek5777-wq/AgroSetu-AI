@@ -308,3 +308,29 @@ const DEMO_IRRIGATION_SCENARIOS = {
 };
 module.exports.irrigationAdvice = irrigationAdvice;
 module.exports.DEMO_IRRIGATION_SCENARIOS = DEMO_IRRIGATION_SCENARIOS;
+
+// --- Beej Hisaab: fasal + khet size se beej kitna lagega ---
+// Aam seed rate (kg per acre) — packet label / local expert se confirm karein.
+const SEED_RATES = {
+  gehu: { hi: 'Gehu (Wheat)', en: 'Wheat', kgPerAcre: 40 },
+  dhan: { hi: 'Dhan (Paddy, nursery)', en: 'Paddy (nursery)', kgPerAcre: 10 },
+  makka: { hi: 'Makka (Maize)', en: 'Maize', kgPerAcre: 8 },
+  soyabean: { hi: 'Soyabean', en: 'Soybean', kgPerAcre: 30 },
+  sarso: { hi: 'Sarso (Mustard)', en: 'Mustard', kgPerAcre: 2 },
+  chana: { hi: 'Chana (Chickpea)', en: 'Chickpea', kgPerAcre: 30 },
+  arhar: { hi: 'Arhar (Pigeon pea)', en: 'Pigeon pea', kgPerAcre: 8 },
+  moong: { hi: 'Moong', en: 'Moong', kgPerAcre: 8 },
+};
+function seedCalc(crop, area, unit) {
+  const c = SEED_RATES[String(crop || '').toLowerCase()];
+  const a = Number(area);
+  if (!c || !Number.isFinite(a) || a <= 0 || a > 10000) return null;
+  const acres = unit === 'hectare' ? a * 2.47105 : unit === 'bigha' ? a * 0.625 : a;
+  const totalKg = Math.round(c.kgPerAcre * acres * 10) / 10;
+  return { crop, cropHi: c.hi, cropEn: c.en, area: a, unit: unit || 'acre', acres: Math.round(acres * 100) / 100,
+    kgPerAcre: c.kgPerAcre, totalKg, totalQuintal: Math.round(totalKg / 100 * 1000) / 1000,
+    isDemo: true, source: 'Aam seed rate par based hisaab (DEMO/general)',
+    note: 'Ye aam andaz hai. Beej packet par likhi matra aur apne ilake ke agriculture expert se confirm karke hi beej kharidein. / General estimate only; confirm from seed packet label and local expert.' };
+}
+module.exports.seedCalc = seedCalc;
+module.exports.SEED_RATES = SEED_RATES;

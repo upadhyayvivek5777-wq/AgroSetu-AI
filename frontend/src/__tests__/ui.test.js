@@ -16,7 +16,7 @@ describe('AgroSetu AI frontend audit', () => {
   });
   it('all nav routes exist in App routes', () => {
     const app = fs.readFileSync(path.join(src,'App.jsx'),'utf8');
-    for (const r of ['/dashboard','/farms','/crops','/soil-weather','/ai','/activities','/harvest-sale','/finance','/mandi-market','/schemes','/notifications','/profile','/admin','/login','/register','/forgot-password'])
+    for (const r of ['/dashboard','/farms','/crops','/beej','/soil-weather','/ai','/activities','/harvest-sale','/finance','/mandi-market','/schemes','/notifications','/profile','/admin','/login','/register','/forgot-password'])
       expect(app).toContain(`path="${r}"`);
   });
   it('Hindi and English dictionaries have same keys', () => {
@@ -380,7 +380,7 @@ import { FLOW_STEPS } from '../components/ui.jsx';
 describe('pura flow iske baad ye', () => {
   it('Profile se Report tak sahi order, duplicate nahi, har step Hindi label', () => {
     const paths = FLOW_STEPS.map(s => s[0]);
-    expect(paths).toEqual(['/profile','/farms','/crops','/soil-weather','/spray','/sinchai','/ai','/activities','/harvest-sale','/finance','/wazan','/mandi-market','/calendar','/schemes','/report','/notifications','/dashboard']);
+    expect(paths).toEqual(['/profile','/farms','/crops','/beej','/soil-weather','/spray','/sinchai','/ai','/activities','/harvest-sale','/finance','/wazan','/mandi-market','/calendar','/schemes','/report','/notifications','/dashboard']);
     expect(new Set(paths).size).toBe(paths.length);
     for (const [, hi, en] of FLOW_STEPS) { expect(hi.length).toBeGreaterThan(3); expect(en.length).toBeGreaterThan(3); }
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-27.1', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-28.1', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -438,12 +438,12 @@ describe('selection layak ek nazar me project', () => {
 });
 
 import { MENU_GROUPS } from '../components/ui.jsx';
-describe('menu 4 group 13 point', () => {
-  it('20-25 nahi, 4 bade hisse, 13 point, duplicate nahi, flow me number nahi', () => {
+describe('menu 4 group 14 point', () => {
+  it('20-25 nahi, 4 bade hisse, 14 point, duplicate nahi, flow me number nahi', () => {
     expect(MENU_GROUPS).toHaveLength(4);
     const items = MENU_GROUPS.flatMap(g => g[2]);
-    expect(items).toHaveLength(13);
-    expect(new Set(items.map(i => i[0])).size).toBe(13);
+    expect(items).toHaveLength(14);
+    expect(new Set(items.map(i => i[0])).size).toBe(14);
     expect(MENU_GROUPS.map(g => g[0])).toEqual(['🌾 Khet aur Fasal','🌦️ Mausam aur AI','💰 Paisa aur Mandi','🏛️ Yojana aur Report']);
     for (const [, hi] of FLOW_STEPS) expect(hi).not.toMatch(/^\d+\./);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
@@ -501,5 +501,16 @@ describe('aaj paani dein ya nahi sinchai salah', () => {
     expect(ui).toContain("'/sinchai', 'Paani Salah'");
     const farm = fs.readFileSync(path.join(src, 'pages/FarmPages.jsx'), 'utf8');
     expect(farm.split("'/sinchai'").length - 1).toBe(2);
+  });
+});
+
+describe('beej hisaab', () => {
+  it('beej page fasal, size, DEMO sach aur packet confirm', () => {
+    const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
+    for (const k of ['BeejHisaab', 'Beej Kitna Lagega', "api.post('/seed-calc'", 'DEMO']) expect(tools).toContain(k);
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    expect(app).toContain('path="/beej"');
+    const ui = fs.readFileSync(path.join(src, 'components/ui.jsx'), 'utf8');
+    expect(ui).toContain("'/beej', 'Beej Hisaab'");
   });
 });

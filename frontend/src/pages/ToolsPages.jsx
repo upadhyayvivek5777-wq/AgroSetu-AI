@@ -360,3 +360,46 @@ export function SinchaiAdvice() {
     </main>
   );
 }
+
+// --- Beej Hisaab: beej kitna lagega ---
+export function BeejHisaab() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [crop, setCrop] = useState('gehu'); const [area, setArea] = useState('1'); const [unit, setUnit] = useState('acre');
+  const [result, setResult] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const calc = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/seed-calc', { crop, area: Number(area), unit }); setResult(r.data.result); }
+    catch (e) { setErr(errMsg(e)); setResult(null); } finally { setBusy(false); }
+  };
+  return (
+    <main className="spray-page">
+      <PageTitle img="/sections/fasal.svg" imgAlt="Beej" sub={hi ? 'Fasal aur khet ka size batao, beej kitna lagega simple hisaab milega.' : 'Tell crop and farm size, get a simple seed quantity estimate.'}>
+        {hi ? '🌱 Beej Hisaab — Beej Kitna Lagega?' : '🌱 Seed Calculator — How Much Seed?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <div className="card grid gap-3 sm:grid-cols-3 mt-3">
+        <Select id="beej-crop" label={hi ? 'Fasal chunein' : 'Select crop'} value={crop} onChange={e => setCrop(e.target.value)}>
+          <option value="gehu">{hi ? 'Gehu' : 'Wheat'}</option><option value="dhan">{hi ? 'Dhan (nursery)' : 'Paddy (nursery)'}</option>
+          <option value="makka">{hi ? 'Makka' : 'Maize'}</option><option value="soyabean">Soyabean</option>
+          <option value="sarso">{hi ? 'Sarso' : 'Mustard'}</option><option value="chana">{hi ? 'Chana' : 'Chickpea'}</option>
+          <option value="arhar">Arhar</option><option value="moong">Moong</option>
+        </Select>
+        <Field id="beej-area" label={hi ? 'Khet ka size' : 'Farm size'} type="number" min="0" step="0.1" value={area} onChange={e => setArea(e.target.value)} />
+        <Select id="beej-unit" label={hi ? 'Size kis me hai?' : 'Unit'} value={unit} onChange={e => setUnit(e.target.value)}>
+          <option value="acre">Acre</option><option value="hectare">Hectare</option><option value="bigha">{hi ? 'Bigha (andaz)' : 'Bigha (approx)'}</option>
+        </Select>
+      </div>
+      <button className="btn w-full mt-3" type="button" disabled={busy} onClick={calc}>
+        {busy ? (hi ? 'Hisaab ho raha hai…' : 'Calculating…') : (hi ? '🌱 Beej ka hisaab karo' : '🌱 Calculate seed')}
+      </button>
+      {result && (
+        <section className="card mt-4" aria-label={hi ? 'Beej hisaab result' : 'Seed result'}>
+          <h2 className="font-bold">{hi ? result.cropHi : result.cropEn} — {result.area} {result.unit} ({result.acres} acre)</h2>
+          <p className="text-2xl font-bold mt-2">🌱 {result.totalKg} kg {hi ? 'beej lagega (andaz)' : 'seed needed (approx)'}</p>
+          <p>{hi ? `Aam rate: ${result.kgPerAcre} kg per acre · Kul: ${result.totalQuintal} quintal` : `General rate: ${result.kgPerAcre} kg per acre · Total: ${result.totalQuintal} quintal`}</p>
+          <p className="mt-2"><span className="badge badge-demo">DEMO</span> {result.source}</p>
+          <p className="text-sm text-gray-600 mt-2">{result.note}</p>
+        </section>)}
+    </main>
+  );
+}

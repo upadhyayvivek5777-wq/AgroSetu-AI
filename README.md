@@ -1,6 +1,10 @@
 # 🌱 AgroSetu AI
 
-### Naya: Paudha Hisaab — Kul Paudhe Kitne?
+### Naya: Khet Naap Hisaab — Khet Kitna Bada?
+- Khet ki lambai aur chaudi (feet/meter) batao, acre, hectare aur bigha (andaz) me size milta hai.
+- Ye chaukor khet ka DEMO/general andaz hai — bigha har ilake me alag hota hai, sarkari kaam ke liye lekhpal se pakka naap karayein.
+
+### Paudha Hisaab — Kul Paudhe Kitne?
 - Khet ka size (acre/hectare/bigha) aur doori (line se line, paudhe se paudha, cm me) batao, kul paudhe aur 5% extra ke saath hisaab milta hai.
 - Ye doori par based DEMO/general andaz hai — medh/rasta nikalne par asal paudhe kam lagenge, sahi doori local expert se confirm karein.
 
@@ -21,7 +25,7 @@
 
 ## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-29.1` · **Tests:** Backend **90/90** + Frontend **46/46** pass · **Build:** pass
+**Version:** `2026-12-29.2` · **Tests:** Backend **92/92** + Frontend **47/47** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -103,7 +107,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-29.1 | apiVersion: 25
+   Version: 2026-12-29.2 | apiVersion: 26
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

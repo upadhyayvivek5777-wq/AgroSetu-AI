@@ -37,6 +37,7 @@ export function Dashboard() {
     ['💧', 'Aaj Paani Dein ya Nahi?', 'Mitti ki nami aur baarish dekh kar sinchai ka faisla', '/sinchai'],
     ['🌱', 'Beej Hisaab', 'Beej kitna lagega, simple hisaab', '/beej'],
     ['🌿', 'Paudha Hisaab', 'Kul paudhe kitne lagenge, doori se hisaab', '/paudha'],
+    ['📐', 'Khet Naap Hisaab', 'Lambai chaudi se acre bigha hisaab', '/naap'],
   ] : [
     ['📸', 'Photo Check', 'Check crop disease from a photo', '/ai'],
     ['⚖️', 'Weight Account', 'Add bag weight and money', '/wazan'],
@@ -45,6 +46,7 @@ export function Dashboard() {
     ['💧', 'Irrigate Today or Not?', 'Soil moisture and rain based irrigation decision', '/sinchai'],
     ['🌱', 'Seed Calculator', 'How much seed you need', '/beej'],
     ['🌿', 'Plant Calculator', 'How many plants you need', '/paudha'],
+    ['📐', 'Land Measure', 'Length width to acre bigha', '/naap'],
   ];
   const summary = lang === 'hi' ? [
     ['🌾', 'Mere khet', data.counts.farms, '/farms'],

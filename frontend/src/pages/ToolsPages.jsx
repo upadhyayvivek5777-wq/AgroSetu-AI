@@ -448,3 +448,46 @@ export function PaudhaHisaab() {
     </main>
   );
 }
+
+// --- Khet Naap Hisaab: lambai x chaudi se acre ---
+export function KhetNaap() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [length, setLength] = useState('200'); const [width, setWidth] = useState('100'); const [unit, setUnit] = useState('feet');
+  const [result, setResult] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const calc = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/land-calc', { length: Number(length), width: Number(width), unit }); setResult(r.data.result); }
+    catch (e) { setErr(errMsg(e)); setResult(null); } finally { setBusy(false); }
+  };
+  return (
+    <main className="spray-page">
+      <PageTitle img="/sections/fasal.svg" imgAlt="Khet naap" sub={hi ? 'Khet ki lambai aur chaudi batao, acre, hectare aur bigha me size milega.' : 'Enter length and width, get size in acre, hectare and bigha.'}>
+        {hi ? '📐 Khet Naap Hisaab — Khet Kitna Bada?' : '📐 Land Measure — How Big Is My Farm?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <ol className="step-guide card mt-3" aria-label="Khet naap step by step">
+        <li>{hi ? 'Khet ki lambai likho' : 'Enter farm length'}</li>
+        <li>{hi ? 'Khet ki chaudi likho' : 'Enter farm width'}</li>
+        <li>{hi ? 'Feet hai ya meter, chuno' : 'Choose feet or meter'}</li>
+      </ol>
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Field id="naap-length" label={hi ? 'Lambai' : 'Length'} type="number" min="0" step="1" value={length} onChange={e => setLength(e.target.value)} />
+        <Field id="naap-width" label={hi ? 'Chaudi' : 'Width'} type="number" min="0" step="1" value={width} onChange={e => setWidth(e.target.value)} />
+        <Select id="naap-unit" label={hi ? 'Naap kis me hai?' : 'Unit'} value={unit} onChange={e => setUnit(e.target.value)}>
+          <option value="feet">Feet</option><option value="meter">Meter</option>
+        </Select>
+      </div>
+      <button className="btn w-full mt-3" type="button" disabled={busy} onClick={calc}>
+        {busy ? (hi ? 'Hisaab ho raha hai…' : 'Calculating…') : (hi ? '📐 Khet ka naap karo' : '📐 Measure my farm')}
+      </button>
+      {result && (
+        <section className="card mt-4" aria-label={hi ? 'Khet naap result' : 'Land result'}>
+          <h2 className="font-bold">{result.length} × {result.width} {result.unit} = {result.sqFt.toLocaleString('en-IN')} sq ft</h2>
+          <p className="text-2xl font-bold mt-2">📐 {result.acres} acre (andaz)</p>
+          <p>{hi ? `Hectare: ${result.hectares} · Bigha (andaz): ${result.bigha} · Varg meter: ${result.sqMeter}` : `Hectares: ${result.hectares} · Bigha (approx): ${result.bigha} · Sq meter: ${result.sqMeter}`}</p>
+          <p className="mt-2"><span className="badge badge-demo">DEMO</span> {result.source}</p>
+          <p className="text-sm text-gray-600 mt-2">{result.note}</p>
+        </section>)}
+    </main>
+  );
+}

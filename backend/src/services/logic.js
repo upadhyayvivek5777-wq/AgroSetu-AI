@@ -334,3 +334,25 @@ function seedCalc(crop, area, unit) {
 }
 module.exports.seedCalc = seedCalc;
 module.exports.SEED_RATES = SEED_RATES;
+
+// --- Paudha Hisaab: khet size + doori se kul paudhe ---
+// Sirf ganit hai: kul jagah / (line ki doori x paudhe ki doori).
+// Medh, rasta aur khali jagah se asal sankhya kam hogi, isliye andaz hai.
+function plantCalc(area, unit, rowSpacingCm, plantSpacingCm) {
+  const a = Number(area); const row = Number(rowSpacingCm); const plant = Number(plantSpacingCm);
+  if (!Number.isFinite(a) || a <= 0 || a > 10000) return null;
+  if (!Number.isFinite(row) || row < 5 || row > 1000) return null;
+  if (!Number.isFinite(plant) || plant < 5 || plant > 1000) return null;
+  const acres = unit === 'hectare' ? a * 2.47105 : unit === 'bigha' ? a * 0.625 : a;
+  const areaSqM = unit === 'hectare' ? a * 10000 : acres * 4046.86;
+  const perPlantSqM = (row / 100) * (plant / 100);
+  const totalPlants = Math.floor(areaSqM / perPlantSqM);
+  if (totalPlants <= 0) return null;
+  return { area: a, unit: unit || 'acre', acres: Math.round(acres * 100) / 100,
+    rowSpacingCm: row, plantSpacingCm: plant,
+    totalPlants, plantsPerAcre: Math.floor(4046.86 / perPlantSqM),
+    withExtra: Math.ceil(totalPlants * 1.05),
+    isDemo: true, source: 'Doori par based ganit hisaab (DEMO/general)',
+    note: 'Ye andaz hai. Medh, rasta aur khali jagah nikalne par asal paudhe kam lagenge. Fasal ke hisab se sahi doori local expert se confirm karein. 5% extra khali jagah bharne ke liye rakha hai. / Estimate only; confirm spacing for your crop with a local expert.' };
+}
+module.exports.plantCalc = plantCalc;

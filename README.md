@@ -1,6 +1,10 @@
 # 🌱 AgroSetu AI
 
-### Naya: Beej Hisaab — Beej Kitna Lagega?
+### Naya: Paudha Hisaab — Kul Paudhe Kitne?
+- Khet ka size (acre/hectare/bigha) aur doori (line se line, paudhe se paudha, cm me) batao, kul paudhe aur 5% extra ke saath hisaab milta hai.
+- Ye doori par based DEMO/general andaz hai — medh/rasta nikalne par asal paudhe kam lagenge, sahi doori local expert se confirm karein.
+
+### Beej Hisaab — Beej Kitna Lagega?
 - Fasal aur khet ka size (acre/hectare/bigha) batao, beej kitna kg lagega simple hisaab milta hai.
 - Ye aam rate par based DEMO/general andaz hai — packet label aur local expert se confirm karke hi kharidein.
 
@@ -17,7 +21,7 @@
 
 ## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-28.1` · **Tests:** Backend **88/88** + Frontend **45/45** pass · **Build:** pass
+**Version:** `2026-12-29.1` · **Tests:** Backend **90/90** + Frontend **46/46** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -99,7 +103,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-28.1 | apiVersion: 24
+   Version: 2026-12-29.1 | apiVersion: 25
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

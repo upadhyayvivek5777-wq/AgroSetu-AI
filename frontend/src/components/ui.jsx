@@ -80,6 +80,7 @@ export const FLOW_STEPS = [
   ['/farms', 'Khet jodo', 'Add farm'],
   ['/crops', 'Fasal jodo', 'Add crop'],
   ['/beej', 'Beej Hisaab karo', 'Seed Calculator'],
+  ['/paudha', 'Paudha Hisaab karo', 'Plant Calculator'],
   ['/soil-weather', 'Mitti aur Mausam dekho', 'Soil and Weather'],
   ['/spray', 'Aaj Spray Karein?', 'Spray Today?'],
   ['/sinchai', 'Aaj Paani Dein?', 'Irrigate Today?'],
@@ -114,11 +115,11 @@ export function FlowNext({ pathname }) {
   );
 }
 
-// Menu 4 bade hisse, kul 14 point. 20-25 feature ki lambi list nahi.
+// Menu 4 bade hisse, kul 15 point. 20-25 feature ki lambi list nahi.
 // Kaam-Kaj aur Suchna menu me nahi, Dashboard aur Agla-step flow se milte hain.
 export const MENU_GROUPS = [
   ['🌾 Khet aur Fasal', '🌾 Farm and Crop', [
-    ['/farms', 'Khet', 'Farms'], ['/crops', 'Fasal', 'Crops'], ['/beej', 'Beej Hisaab', 'Seed Calculator'], ['/calendar', 'Fasal Calendar', 'Crop Calendar'],
+    ['/farms', 'Khet', 'Farms'], ['/crops', 'Fasal', 'Crops'], ['/beej', 'Beej Hisaab', 'Seed Calculator'], ['/paudha', 'Paudha Hisaab', 'Plant Calculator'], ['/calendar', 'Fasal Calendar', 'Crop Calendar'],
   ]],
   ['🌦️ Mausam aur AI', '🌦️ Weather and AI', [
     ['/soil-weather', 'Mitti aur Mausam', 'Soil and Weather'], ['/spray', 'Spray Salah', 'Spray Advice'], ['/sinchai', 'Paani Salah', 'Water Advice'], ['/ai', 'AI Jaanch aur Poochhein', 'AI Check and Ask'],

@@ -403,3 +403,48 @@ export function BeejHisaab() {
     </main>
   );
 }
+
+// --- Paudha Hisaab: kul paudhe kitne lagenge ---
+export function PaudhaHisaab() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [area, setArea] = useState('1'); const [unit, setUnit] = useState('acre');
+  const [row, setRow] = useState('60'); const [plant, setPlant] = useState('20');
+  const [result, setResult] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const calc = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/plant-calc', { area: Number(area), unit, rowSpacingCm: Number(row), plantSpacingCm: Number(plant) }); setResult(r.data.result); }
+    catch (e) { setErr(errMsg(e)); setResult(null); } finally { setBusy(false); }
+  };
+  return (
+    <main className="spray-page">
+      <PageTitle img="/sections/fasal.svg" imgAlt="Paudhe" sub={hi ? 'Khet ka size aur paudho ki doori batao, kul paudhe kitne lagenge simple hisaab milega.' : 'Tell farm size and plant spacing, get a simple total plant estimate.'}>
+        {hi ? '🌿 Paudha Hisaab — Kul Paudhe Kitne?' : '🌿 Plant Calculator — How Many Plants?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <ol className="step-guide card mt-3" aria-label="Paudha hisaab step by step">
+        <li>{hi ? 'Khet ka size likho (acre / hectare / bigha)' : 'Enter farm size (acre / hectare / bigha)'}</li>
+        <li>{hi ? 'Do line ke beech ki doori cm me likho' : 'Enter distance between two rows in cm'}</li>
+        <li>{hi ? 'Ek line me do paudho ke beech ki doori cm me likho' : 'Enter distance between two plants in a row in cm'}</li>
+      </ol>
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Field id="paudha-area" label={hi ? 'Khet ka size' : 'Farm size'} type="number" min="0" step="0.1" value={area} onChange={e => setArea(e.target.value)} />
+        <Select id="paudha-unit" label={hi ? 'Size kis me hai?' : 'Unit'} value={unit} onChange={e => setUnit(e.target.value)}>
+          <option value="acre">Acre</option><option value="hectare">Hectare</option><option value="bigha">{hi ? 'Bigha (andaz)' : 'Bigha (approx)'}</option>
+        </Select>
+        <Field id="paudha-row" label={hi ? 'Line se line ki doori (cm)' : 'Row to row distance (cm)'} type="number" min="5" max="1000" step="1" value={row} onChange={e => setRow(e.target.value)} />
+        <Field id="paudha-plant" label={hi ? 'Paudhe se paudhe ki doori (cm)' : 'Plant to plant distance (cm)'} type="number" min="5" max="1000" step="1" value={plant} onChange={e => setPlant(e.target.value)} />
+      </div>
+      <button className="btn w-full mt-3" type="button" disabled={busy} onClick={calc}>
+        {busy ? (hi ? 'Hisaab ho raha hai…' : 'Calculating…') : (hi ? '🌿 Paudho ka hisaab karo' : '🌿 Calculate plants')}
+      </button>
+      {result && (
+        <section className="card mt-4" aria-label={hi ? 'Paudha hisaab result' : 'Plant result'}>
+          <h2 className="font-bold">{result.area} {result.unit} ({result.acres} acre) · {hi ? 'Doori' : 'Spacing'} {result.rowSpacingCm} cm × {result.plantSpacingCm} cm</h2>
+          <p className="text-2xl font-bold mt-2">🌿 {result.totalPlants.toLocaleString('en-IN')} {hi ? 'paudhe lagenge (andaz)' : 'plants needed (approx)'}</p>
+          <p>{hi ? `Per acre: ${result.plantsPerAcre.toLocaleString('en-IN')} paudhe · 5% extra ke saath: ${result.withExtra.toLocaleString('en-IN')} paudhe rakhein (khali jagah bharne ke liye)` : `Per acre: ${result.plantsPerAcre.toLocaleString('en-IN')} plants · With 5% extra: keep ${result.withExtra.toLocaleString('en-IN')} plants (for gap filling)`}</p>
+          <p className="mt-2"><span className="badge badge-demo">DEMO</span> {result.source}</p>
+          <p className="text-sm text-gray-600 mt-2">{result.note}</p>
+        </section>)}
+    </main>
+  );
+}

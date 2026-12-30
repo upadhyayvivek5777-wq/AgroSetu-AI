@@ -375,3 +375,23 @@ function landCalc(length, width, unit) {
     note: 'Ye chaukor (rectangle) khet ka andaz hai. Tedha-medha khet ho to asal naap alag hoga. Bigha har ilake me alag hota hai, yaha 1 bigha = 0.625 acre andaz liya hai. Sarkari kaam ke liye khatauni/lekhpal se pakka naap karayein. / Estimate only; get official measurement for records.' };
 }
 module.exports.landCalc = landCalc;
+
+
+// --- Upaj Andaz Hisaab: khet size + per acre andaz se kul upaj aur paisa ---
+// Sirf aapke diye number par ganit hai. Asli upaj mausam, mitti, beej aur
+// dekhbhal par nirbhar hai, isliye ye pakki upaj nahi, sirf andaz hai.
+function yieldCalc(area, unit, quintalPerAcre, ratePerQuintal) {
+  const a = Number(area); const q = Number(quintalPerAcre);
+  const rate = ratePerQuintal === undefined || ratePerQuintal === null || ratePerQuintal === '' ? null : Number(ratePerQuintal);
+  if (!Number.isFinite(a) || a <= 0 || a > 10000) return null;
+  if (!Number.isFinite(q) || q <= 0 || q > 1000) return null;
+  if (rate !== null && (!Number.isFinite(rate) || rate < 0 || rate > 1000000)) return null;
+  const acres = unit === 'hectare' ? a * 2.47105 : unit === 'bigha' ? a * 0.625 : a;
+  const totalQuintal = Math.round(acres * q * 100) / 100;
+  return { area: a, unit: unit || 'acre', acres: Math.round(acres * 100) / 100,
+    quintalPerAcre: q, totalQuintal, totalKg: Math.round(totalQuintal * 100),
+    ratePerQuintal: rate, totalMoney: rate ? Math.round(totalQuintal * rate) : null,
+    isDemo: true, source: 'Aapke diye andaz par ganit hisaab (DEMO/andaz)',
+    note: 'Ye sirf andaz hai, pakki upaj nahi. Asli upaj mausam, mitti, beej aur dekhbhal par nirbhar hai. Rate mandi me badalta rehta hai, bechne se pehle asli mandi bhav dekhein. / Estimate only; actual yield and price will differ.' };
+}
+module.exports.yieldCalc = yieldCalc;

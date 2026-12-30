@@ -6,7 +6,7 @@ import { SoilWeather, AiPage } from './pages/AiPages.jsx';
 import { Activities, HarvestSale, Finance } from './pages/FinancePages.jsx';
 import { MandiMarket, Schemes, Notifications, Profile, History, Admin } from './pages/OtherPages.jsx';
 import { Report } from './pages/ReportPage.jsx';
-import { WazanHisaab, FasalCalendar, SprayAdvice, SinchaiAdvice, BeejHisaab, PaudhaHisaab, KhetNaap } from './pages/ToolsPages.jsx';
+import { WazanHisaab, FasalCalendar, SprayAdvice, SinchaiAdvice, BeejHisaab, PaudhaHisaab, KhetNaap, UpajHisaab } from './pages/ToolsPages.jsx';
 import { DemoMode } from './pages/DemoPage.jsx';
 import { Avatar, FlowNext, MENU_GROUPS } from './components/ui.jsx';
 import api from './api.js';
@@ -74,6 +74,7 @@ export default function App() {
           <Route path="/naap" element={<Protected><KhetNaap /></Protected>} />
           <Route path="/paudha" element={<Protected><PaudhaHisaab /></Protected>} />
           <Route path="/sinchai" element={<Protected><SinchaiAdvice /></Protected>} />
+          <Route path="/upaj" element={<Protected><UpajHisaab /></Protected>} />
           <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
           <Route path="/history/:cropId" element={<Protected><History /></Protected>} />
@@ -83,7 +84,7 @@ export default function App() {
         {user && <FlowNext pathname={location.pathname} />}
       </div>
       <footer className="app-footer text-white text-sm">
-        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-30.6 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
+        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2026-12-30.7 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
       </footer>
     </div>
   );

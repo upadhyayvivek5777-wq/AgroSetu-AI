@@ -38,6 +38,7 @@ export function Dashboard() {
     ['🌱', 'Beej Hisaab', 'Beej kitna lagega, simple hisaab', '/beej'],
     ['🌿', 'Paudha Hisaab', 'Kul paudhe kitne lagenge, doori se hisaab', '/paudha'],
     ['📐', 'Khet Naap Hisaab', 'Lambai chaudi se acre bigha hisaab', '/naap'],
+    ['🌾', 'Upaj Andaz Hisaab', 'Kul upaj quintal aur paisa andaz', '/upaj'],
   ] : [
     ['📸', 'Photo Check', 'Check crop disease from a photo', '/ai'],
     ['⚖️', 'Weight Account', 'Add bag weight and money', '/wazan'],
@@ -47,6 +48,7 @@ export function Dashboard() {
     ['🌱', 'Seed Calculator', 'How much seed you need', '/beej'],
     ['🌿', 'Plant Calculator', 'How many plants you need', '/paudha'],
     ['📐', 'Land Measure', 'Length width to acre bigha', '/naap'],
+    ['🌾', 'Yield Estimate', 'Total quintal and money estimate', '/upaj'],
   ];
   const summary = lang === 'hi' ? [
     ['🌾', 'Mere khet', data.counts.farms, '/farms'],

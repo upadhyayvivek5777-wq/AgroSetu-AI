@@ -56,7 +56,7 @@ echo Backend ready hone ka wait kar raha hoon...
 set /a TRY=0
 :WAIT_BACKEND
 timeout /t 2 /nobreak >nul
-curl.exe -s http://127.0.0.1:5000/api/health | findstr "2026-12-30.6" >nul
+curl.exe -s http://127.0.0.1:5000/api/health | findstr "2026-12-30.7" >nul
 if not errorlevel 1 goto BACKEND_READY
 set /a TRY+=1
 if %TRY% LSS 30 goto WAIT_BACKEND
@@ -64,7 +64,7 @@ echo Backend ready nahi hua. BACKEND wali kaali window me error dekho.
 pause
 exit /b 1
 :BACKEND_READY
-echo Backend ready hai. Version 2026-12-30.6
+echo Backend ready hai. Version 2026-12-30.7
 start "AgroSetu FRONTEND - band mat karna" cmd /k "cd /d ""%~dp0frontend"" && npm run dev"
 echo Website ready hone ka wait kar raha hoon...
 set /a TRY=0

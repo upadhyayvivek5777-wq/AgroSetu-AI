@@ -491,3 +491,48 @@ export function KhetNaap() {
     </main>
   );
 }
+
+// --- Upaj Andaz Hisaab: kul upaj aur paisa andaz ---
+export function UpajHisaab() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [area, setArea] = useState('1'); const [unit, setUnit] = useState('acre');
+  const [perAcre, setPerAcre] = useState('15'); const [rate, setRate] = useState('2500');
+  const [result, setResult] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const calc = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/yield-calc', { area: Number(area), unit, quintalPerAcre: Number(perAcre), ratePerQuintal: rate === '' ? undefined : Number(rate) }); setResult(r.data.result); }
+    catch (e) { setErr(errMsg(e)); setResult(null); } finally { setBusy(false); }
+  };
+  return (
+    <main className="spray-page">
+      <PageTitle img="/sections/fasal.svg" imgAlt="Katai ke liye taiyar fasal" sub={hi ? 'Khet ka size aur per acre upaj ka andaz batao, kul quintal aur paisa andaz milega.' : 'Tell farm size and expected yield per acre, get total quintal and money estimate.'}>
+        {hi ? '🌾 Upaj Andaz Hisaab — Kul Upaj Kitni?' : '🌾 Yield Estimate — How Much Total?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <ol className="step-guide card mt-3" aria-label="Upaj andaz step by step">
+        <li>{hi ? 'Khet ka size likho (acre / hectare / bigha)' : 'Enter farm size (acre / hectare / bigha)'}</li>
+        <li>{hi ? 'Ek acre me kitne quintal upaj ka andaz hai, wo likho' : 'Enter expected quintal per acre'}</li>
+        <li>{hi ? 'Rate pata ho to ₹ per quintal likho, paisa andaz bhi milega' : 'Add rate per quintal if known, money estimate will show'}</li>
+      </ol>
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Field id="upaj-area" label={hi ? 'Khet ka size' : 'Farm size'} type="number" min="0" step="0.1" value={area} onChange={e => setArea(e.target.value)} />
+        <Select id="upaj-unit" label={hi ? 'Size kis me hai?' : 'Unit'} value={unit} onChange={e => setUnit(e.target.value)}>
+          <option value="acre">Acre</option><option value="hectare">Hectare</option><option value="bigha">{hi ? 'Bigha (andaz)' : 'Bigha (approx)'}</option>
+        </Select>
+        <Field id="upaj-per-acre" label={hi ? 'Per acre upaj andaz (quintal)' : 'Expected yield per acre (quintal)'} type="number" min="0" step="0.1" value={perAcre} onChange={e => setPerAcre(e.target.value)} />
+        <Field id="upaj-rate" label={hi ? 'Rate (₹ per quintal, chaaho to)' : 'Rate (₹ per quintal, optional)'} type="number" min="0" step="1" value={rate} onChange={e => setRate(e.target.value)} />
+      </div>
+      <button className="btn w-full mt-3" type="button" disabled={busy} onClick={calc}>
+        {busy ? (hi ? 'Hisaab ho raha hai…' : 'Calculating…') : (hi ? '🌾 Upaj ka andaz karo' : '🌾 Estimate my yield')}
+      </button>
+      {result && (
+        <section className="card mt-4" aria-label={hi ? 'Upaj andaz result' : 'Yield result'}>
+          <h2 className="font-bold">{result.area} {result.unit} ({result.acres} acre) · {result.quintalPerAcre} quintal/acre</h2>
+          <p className="text-2xl font-bold mt-2">🌾 {result.totalQuintal} quintal {hi ? 'upaj andaz' : 'expected yield'} ({result.totalKg.toLocaleString('en-IN')} kg)</p>
+          {result.totalMoney !== null && <p className="text-xl font-extrabold mt-1">{hi ? 'Paisa andaz' : 'Money estimate'}: {inr(result.totalMoney)} <span className="text-sm font-normal">@ {inr(result.ratePerQuintal)}/quintal</span></p>}
+          <p className="mt-2"><span className="badge badge-demo">DEMO</span> {result.source}</p>
+          <p className="text-sm text-gray-600 mt-2">{result.note}</p>
+        </section>)}
+    </main>
+  );
+}

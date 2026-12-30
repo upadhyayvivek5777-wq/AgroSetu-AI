@@ -88,6 +88,7 @@ export const FLOW_STEPS = [
   ['/ai', 'AI Photo Jaanch karo', 'AI Photo Check'],
   ['/activities', 'Kaam-Kaj likho', 'Activities'],
   ['/harvest-sale', 'Katai aur Bikri likho', 'Harvest and Sale'],
+  ['/upaj', 'Upaj Andaz Hisaab karo', 'Yield Estimate'],
   ['/finance', 'Hisaab-Kitaab dekho', 'Finance'],
   ['/wazan', 'Wazan Hisaab karo', 'Weight Calculation'],
   ['/mandi-market', 'Mandi bhav dekho', 'Mandi prices'],
@@ -116,7 +117,7 @@ export function FlowNext({ pathname }) {
   );
 }
 
-// Menu 4 bade hisse, kul 15 point. 20-25 feature ki lambi list nahi.
+// Menu 4 bade hisse, kul 17 point. 20-25 feature ki lambi list nahi.
 // Kaam-Kaj aur Suchna menu me nahi, Dashboard aur Agla-step flow se milte hain.
 export const MENU_GROUPS = [
   ['🌾 Khet aur Fasal', '🌾 Farm and Crop', [
@@ -127,7 +128,7 @@ export const MENU_GROUPS = [
   ]],
   ['💰 Paisa aur Mandi', '💰 Money and Mandi', [
     ['/harvest-sale', 'Katai aur Bikri', 'Harvest and Sale'], ['/finance', 'Hisaab-Kitaab', 'Finance'],
-    ['/wazan', 'Wazan Hisaab', 'Weight Calculation'], ['/mandi-market', 'Mandi Bhav', 'Mandi Prices'],
+    ['/wazan', 'Wazan Hisaab', 'Weight Calculation'], ['/upaj', 'Upaj Andaz', 'Yield Estimate'], ['/mandi-market', 'Mandi Bhav', 'Mandi Prices'],
   ]],
   ['🏛️ Yojana aur Report', '🏛️ Schemes and Report', [
     ['/schemes', 'Sarkari Yojana', 'Govt Schemes'], ['/report', 'Report PDF', 'Report PDF'],

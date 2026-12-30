@@ -81,7 +81,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Bahut baar try ho gaya. 15 minute baad fir try karein. / Too many attempts, try after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 28, version: '2026-12-30.6', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 29, version: '2026-12-30.7', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -400,6 +400,13 @@ app.post('/api/land-calc', auth, wrap(async (req, res) => {
   res.json({ result, live: false });
 }));
 
+app.post('/api/yield-calc', auth, wrap(async (req, res) => {
+  const b = req.body || {};
+  const result = logic.yieldCalc(b.area, b.unit, b.quintalPerAcre, b.ratePerQuintal);
+  if (!result) throw bad('Khet ka size aur per acre upaj andaz sahi likhein (0 se bada). / Enter a valid area and expected yield per acre.');
+  res.json({ result, live: false });
+}));
+
 // Mera data: user apna saara data ek file me save kar sake. Password kabhi nahi.
 app.get('/api/my-data', auth, wrap(async (req, res) => {
   const user = await db.getById('User', req.user.id);
@@ -409,7 +416,7 @@ app.get('/api/my-data', auth, wrap(async (req, res) => {
   for (const c of collections) data[c] = await db.find(c, { ownerId: req.user.id });
   data.Notification = await db.find('Notification', { userId: req.user.id });
   const counts = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length]));
-  res.json({ app: 'AgroSetu AI', version: '2026-12-30.6', exportedAtIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), user: user ? publicUser(user) : null, profile: profile || null, counts, data, note: 'Ye aapka apna data hai. Password is file me nahi hai. / Your own data export. Password is not included.' });
+  res.json({ app: 'AgroSetu AI', version: '2026-12-30.7', exportedAtIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), user: user ? publicUser(user) : null, profile: profile || null, counts, data, note: 'Ye aapka apna data hai. Password is file me nahi hai. / Your own data export. Password is not included.' });
 }));
 
 // ---------- AI: image analysis + chat + recommendations ----------

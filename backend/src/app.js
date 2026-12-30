@@ -50,6 +50,9 @@ async function auth(req, res, next) {
   // "jankari nahi mili" aata tha; ab saaf jawab milta hai: dobara login.
   try {
     const existing = await db.getById('User', req.user.id);
+    if (existing && (req.user.tv || 0) !== (existing.tokenVersion || 0)) {
+      return res.status(401).json({ error: 'Password badal gaya hai. Dobara login karo. / Password changed, please login again.' });
+    }
     if (!existing) {
       console.warn(`⚠️ AgroSetu AI fail: ${req.method} ${req.originalUrl} | status: 401 | purana login token, user database me nahi hai`);
       return res.status(401).json({ error: 'Purana login khatm ho gaya hai. Dobara login karo. / Session expired, please login again.' });
@@ -60,7 +63,8 @@ async function auth(req, res, next) {
 const role = (...roles) => (req, res, next) => roles.includes(req.user.role) ? next() : res.status(403).json({ error: 'Ye page aapke liye nahi hai. / Not allowed for your role.' });
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, emailVerified: !!u.emailVerified });
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
-const tokenFor = (u) => jwt.sign({ id: u.id, email: u.email, role: u.role, name: u.name, jti: crypto.randomBytes(8).toString('hex') }, SECRET(), { expiresIn: '7d' });
+const cleanPassword = (pw) => String(pw || '').trim(); // mobile keyboard/autofill ke space se login fail na ho
+const tokenFor = (u) => jwt.sign({ id: u.id, email: u.email, role: u.role, name: u.name, tv: u.tokenVersion || 0, jti: crypto.randomBytes(8).toString('hex') }, SECRET(), { expiresIn: '7d' });
 // Ownership: record must belong to the logged-in user (admin may read all).
 async function owned(req, collection, id) {
   const doc = await db.getById(collection, id);
@@ -76,13 +80,13 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Bahut baar try ho gaya. 15 minute baad fir try karein. / Too many attempts, try after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 27, version: '2026-12-30.3', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 28, version: '2026-12-30.4', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
 // ---------- Auth ----------
 app.post('/api/auth/register', wrap(async (req, res) => {
-  const { name, email, password, confirmPassword, role: r, state, district, village } = req.body || {};
+  const { name, email, role: r, state, district, village } = req.body || {}; const password = cleanPassword(req.body?.password); const confirmPassword = req.body?.confirmPassword === undefined ? undefined : cleanPassword(req.body.confirmPassword);
   const locErr = checkStateDistrict(state, district); if (locErr) throw bad(locErr);
   if (!name || !email || !password) throw bad('Name, email and password are required / Naam, email aur password zaruri hai');
   if (String(name).trim().length < 2) throw bad('Enter your full name / Apna pura naam likhein');
@@ -98,11 +102,11 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   res.status(201).json({ token: tokenFor(user), user: publicUser(user), profileComplete: false, note: 'Account ban gaya hai. Ab login karke istemal karein. / Account created, you can login now.' });
 }));
 app.post('/api/auth/login', wrap(async (req, res) => {
-  const { email, password } = req.body || {};
+  const { email } = req.body || {}; const password = cleanPassword(req.body?.password);
   if (!email || !password) throw bad('Email and password are required / Email aur password zaruri hai');
   rateLimit(String(email || ''));
   const user = await db.findOne('User', { email: normalizeEmail(email) });
-  if (!user || !user.passwordHash || !(await bcrypt.compare(String(password || ''), user.passwordHash))) throw bad('Email ya password galat hai. Fir se check karke likhein. / Invalid email or password.', 401);
+  if (!user || !user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) throw bad('Email ya password galat hai. Fir se check karke likhein. / Invalid email or password.', 401);
   console.log('✅ AgroSetu AI Login success | POST /api/auth/login | status: 200');
   res.json({ token: tokenFor(user), user: publicUser(user) });
 }));
@@ -124,24 +128,26 @@ app.delete('/api/auth/account', auth, wrap(async (req, res) => {
   res.json({ ok: true, message: 'Account and all your records deleted / Account aur saara data delete ho gaya', deletedRecords: deleted });
 }));
 app.post('/api/auth/forgot-password', wrap(async (req, res) => {
-  const { email } = req.body || {}; rateLimit('forgot:' + normalizeEmail(email));
+  const { email } = req.body || {};
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(email))) throw bad('Sahi email likhein. / Enter a valid email.');
+  rateLimit('forgot:' + normalizeEmail(email));
   const user = await db.findOne('User', { email: normalizeEmail(email) });
-  const generic = { ok: true, message: 'Agar ye email registered hai, to password reset code taiyaar hai.' };
+  const generic = { ok: true, demo: true, message: 'Agar ye email registered hai, to reset code neeche dikhega. DEMO: asli email nahi jata hai.' };
   if (!user) return res.json(generic);
   const raw = crypto.randomBytes(24).toString('hex');
   await db.update('User', user.id, { resetTokenHash: crypto.createHash('sha256').update(raw).digest('hex'), resetExpires: new Date(Date.now() + 30 * 60 * 1000).toISOString() });
   // No real email is sent (no email provider). Demo preview only outside production.
-  if (process.env.NODE_ENV !== 'production') generic.demoResetToken = raw, generic.note = 'Demo mode: asli email nahi gaya, code yahi dikh raha hai.';
+  if (process.env.NODE_ENV !== 'production') generic.demoResetToken = raw, generic.note = 'DEMO: asli email nahi gaya, code yahi dikh raha hai. Code 30 minute chalega.';
   res.json(generic);
 }));
 app.post('/api/auth/reset-password', wrap(async (req, res) => {
-  const { email, token, password } = req.body || {};
+  const { email, token } = req.body || {}; const password = cleanPassword(req.body?.password);
   const pwErr2 = logic.validatePassword(password); if (pwErr2) throw bad(pwErr2);
-  if (req.body.confirmPassword !== undefined && req.body.confirmPassword !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
+  if (req.body.confirmPassword !== undefined && cleanPassword(req.body.confirmPassword) !== password) throw bad('Passwords do not match / Dono password ek jaise nahi hain');
   const user = await db.findOne('User', { email: normalizeEmail(email) });
   const hash = crypto.createHash('sha256').update(String(token || '').trim()).digest('hex');
   if (!user || user.resetTokenHash !== hash || !user.resetExpires || new Date(user.resetExpires) < new Date()) throw bad('Reset code galat hai ya uska time khatm ho gaya hai. Naya code mangein. / Reset code is invalid or expired.', 400);
-  await db.update('User', user.id, { passwordHash: await bcrypt.hash(password, 10), resetTokenHash: null, resetExpires: null });
+  await db.update('User', user.id, { passwordHash: await bcrypt.hash(password, 10), resetTokenHash: null, resetExpires: null, tokenVersion: (user.tokenVersion || 0) + 1 });
   await audit(user.id, 'password-reset', 'User', user.id, 'Password reset completed');
   res.json({ ok: true, message: 'Password badal gaya. Ab naye password se login karein. / Password changed. Please login.' });
 }));
@@ -402,7 +408,7 @@ app.get('/api/my-data', auth, wrap(async (req, res) => {
   for (const c of collections) data[c] = await db.find(c, { ownerId: req.user.id });
   data.Notification = await db.find('Notification', { userId: req.user.id });
   const counts = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length]));
-  res.json({ app: 'AgroSetu AI', version: '2026-12-30.3', exportedAtIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), user: user ? publicUser(user) : null, profile: profile || null, counts, data, note: 'Ye aapka apna data hai. Password is file me nahi hai. / Your own data export. Password is not included.' });
+  res.json({ app: 'AgroSetu AI', version: '2026-12-30.4', exportedAtIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), user: user ? publicUser(user) : null, profile: profile || null, counts, data, note: 'Ye aapka apna data hai. Password is file me nahi hai. / Your own data export. Password is not included.' });
 }));
 
 // ---------- AI: image analysis + chat + recommendations ----------

@@ -5,8 +5,8 @@ const { seed } = require('./seed');
 const { googleClientId } = require('./googleConfig');
 const ext = require('./services/external');
 const PORT = process.env.PORT || 5000;
-const VERSION = '2026-12-30.3';
-const API_VERSION = 27;
+const VERSION = '2026-12-30.4';
+const API_VERSION = 28;
 (async () => {
   const mode = await db.connectDb();
   await seed();

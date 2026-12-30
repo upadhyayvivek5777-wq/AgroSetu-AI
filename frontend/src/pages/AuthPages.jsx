@@ -112,7 +112,7 @@ export function Login() {
   const [form, setForm] = useState({ email: 'farmer@agrosetu.in', password: 'farmer123' });
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e) => { e.preventDefault(); setBusy(true); setErr('');
-    try { const r = await api.post('/auth/login', form); login(r.data.token, r.data.user); nav('/dashboard'); }
+    try { const r = await api.post('/auth/login', { email: form.email.trim(), password: form.password.trim() }); login(r.data.token, r.data.user); nav('/dashboard'); }
     catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
   return (
     <main className="max-w-md mx-auto">
@@ -135,11 +135,11 @@ export function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' }); const { lang } = useApp();
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e) => { e.preventDefault(); setErr('');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setErr(lang === 'hi' ? 'Sahi email likhein' : 'Enter a valid email'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) { setErr(lang === 'hi' ? 'Sahi email likhein' : 'Enter a valid email'); return; }
     if (form.password.length < 6 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) { setErr(lang === 'hi' ? 'Password kam se kam 6 character, akshar + number dono hon' : 'Password: at least 6 characters with letters and numbers'); return; }
     if (form.password !== form.confirmPassword) { setErr(lang === 'hi' ? 'Dono password ek jaise nahi hain' : 'Passwords do not match'); return; }
     setBusy(true);
-    try { const r = await api.post('/auth/register', form); login(r.data.token, r.data.user); nav('/profile'); }
+    try { const r = await api.post('/auth/register', { ...form, name: form.name.trim(), email: form.email.trim(), password: form.password.trim(), confirmPassword: form.confirmPassword.trim() }); login(r.data.token, r.data.user); nav('/profile'); }
     catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
   return (
     <main className="max-w-md mx-auto">
@@ -172,13 +172,13 @@ export function ForgotPassword() {
     if (password.length < 6 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) { setErr(lang === 'hi' ? 'Naya password kam se kam 6 character, akshar + number dono hon' : 'New password: at least 6 characters with letters and numbers'); return; }
     if (password !== confirmPassword) { setErr(lang === 'hi' ? 'Dono password ek jaise nahi hain' : 'Passwords do not match'); return; }
     setBusy(true);
-    try { const r = await api.post('/auth/reset-password', { email: email.trim(), token: token.trim(), password, confirmPassword }); setMsg(r.data.message); setDone(true); setToken(''); setPassword(''); setConfirmPassword(''); }
+    try { const r = await api.post('/auth/reset-password', { email: email.trim(), token: token.trim(), password: password.trim(), confirmPassword: confirmPassword.trim() }); setMsg(r.data.message); setDone(true); setToken(''); setPassword(''); setConfirmPassword(''); }
     catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
   return (
     <main className="max-w-md mx-auto">
       <PageTitle>Password bhool gaye / Forgot Password</PageTitle>
       <BackendCheck />
-      <p className="note-text">{lang === 'hi' ? 'Pehle email dal kar reset code mangein, fir neeche naya password set karein.' : 'First request a reset code with your email, then set a new password below.'}</p>
+      <p className="note-text">{lang === 'hi' ? 'DEMO: asli email nahi jayega. Email dal kar code mangein, code yahi page par dikhega, fir neeche naya password set karein.' : 'DEMO: no real email is sent. Request a code with your email, it will show on this page, then set a new password below.'}</p>
       <ErrorBox msg={err} />{msg && <p className="card success-box mt-2" role="status">✅ {msg}{done && <> <Link to="/login">{t('login')}</Link></>}</p>}
       <form className="card grid gap-3 mt-3" onSubmit={request}>
         <Field id="forgot-email" label="Email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />

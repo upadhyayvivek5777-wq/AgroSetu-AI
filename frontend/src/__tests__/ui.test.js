@@ -84,7 +84,7 @@ describe('Continue with Google + Forgot password', () => {
     const auth = fs.readFileSync(path.join(src, 'pages/AuthPages.jsx'), 'utf8');
     for (const k of ['forgot-email', 'reset-token', 'reset-password', 'reset-confirm-password',
       "api.post('/auth/forgot-password'", "api.post('/auth/reset-password'", 'demoResetToken', 'setToken(r.data.demoResetToken)',
-      'Password reset code bhejein', 'Set new password / Naya password set karein', 'to="/login"', 'Pehle email dal kar reset code mangein'])
+      'Password reset code bhejein', 'Set new password / Naya password set karein', 'to="/login"', 'DEMO: asli email nahi jayega'])
       expect(auth).toContain(k);
   });
 });
@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-30.3', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-30.4', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -551,7 +551,7 @@ describe('website chal nahi rahi fix', () => {
     const vite = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.js'), 'utf8');
     expect(vite).toContain('strictPort: true');
     const start = fs.readFileSync(path.resolve(process.cwd(), '..', 'START-AgroSetu.bat'), 'utf8');
-    for (const k of ['SAB READY HAI', '127.0.0.1:5000/api/health', 'Purani BACKEND', '2026-12-30.3']) expect(start).toContain(k);
+    for (const k of ['SAB READY HAI', '127.0.0.1:5000/api/health', 'Purani BACKEND', '2026-12-30.4']) expect(start).toContain(k);
   });
 });
 

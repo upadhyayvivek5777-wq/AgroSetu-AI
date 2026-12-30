@@ -51,6 +51,10 @@ api.interceptors.response.use(
     if (e?.response?.status === 401 && !String(path).includes('/auth/login') && !String(path).includes('/auth/google')) {
       localStorage.removeItem('agrosetu_token');
       localStorage.removeItem('agrosetu_user');
+      // Sirf storage saaf karna kaafi nahi tha: screen par purana user
+      // bana rehta tha aur har page error deta tha. App ko batao taaki
+      // wo turant login page par le jaye.
+      window.dispatchEvent(new Event('agrosetu-session-expired'));
     }
     return Promise.reject(e);
   },

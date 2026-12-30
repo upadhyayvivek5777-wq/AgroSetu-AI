@@ -27,20 +27,26 @@ if not errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist "backend\node_modules\express" (
+rem Setup adhoora ho (folder hai par package toota hai) to bhi install karo.
+pushd backend && call npm ls --depth=0 >nul 2>nul
+if errorlevel 1 (
   echo Backend setup ho raha hai, rukho...
-  pushd backend && call npm install && popd
+  call npm install
 )
-if not exist "frontend\node_modules\vite" (
+popd
+pushd frontend && call npm ls --depth=0 >nul 2>nul
+if errorlevel 1 (
   echo Frontend setup ho raha hai, rukho...
-  pushd frontend && call npm install && popd
+  call npm install
 )
-start "AgroSetu BACKEND - band mat karna" cmd /k "cd /d ""%~dp0backend"" && npm start"
+popd
+rem Backend hamesha 5000 par: .env me alag PORT ho to website use dhoondh nahi pati thi.
+start "AgroSetu BACKEND - band mat karna" cmd /k "cd /d ""%~dp0backend"" && set PORT=5000 && npm start"
 echo Backend ready hone ka wait kar raha hoon...
 set /a TRY=0
 :WAIT_BACKEND
 timeout /t 2 /nobreak >nul
-curl.exe -s http://127.0.0.1:5000/api/health | findstr "2026-12-30.2" >nul
+curl.exe -s http://127.0.0.1:5000/api/health | findstr "2026-12-30.3" >nul
 if not errorlevel 1 goto BACKEND_READY
 set /a TRY+=1
 if %TRY% LSS 15 goto WAIT_BACKEND
@@ -48,7 +54,7 @@ echo Backend ready nahi hua. BACKEND wali kaali window me error dekho.
 pause
 exit /b 1
 :BACKEND_READY
-echo Backend ready hai. Version 2026-12-30.2
+echo Backend ready hai. Version 2026-12-30.3
 start "AgroSetu FRONTEND - band mat karna" cmd /k "cd /d ""%~dp0frontend"" && npm run dev"
 echo Website ready hone ka wait kar raha hoon...
 set /a TRY=0

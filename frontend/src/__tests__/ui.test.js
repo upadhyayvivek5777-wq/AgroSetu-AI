@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-30.2', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-30.3', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -551,6 +551,20 @@ describe('website chal nahi rahi fix', () => {
     const vite = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.js'), 'utf8');
     expect(vite).toContain('strictPort: true');
     const start = fs.readFileSync(path.resolve(process.cwd(), '..', 'START-AgroSetu.bat'), 'utf8');
-    for (const k of ['SAB READY HAI', '127.0.0.1:5000/api/health', 'Purani BACKEND', '2026-12-30.2']) expect(start).toContain(k);
+    for (const k of ['SAB READY HAI', '127.0.0.1:5000/api/health', 'Purani BACKEND', '2026-12-30.3']) expect(start).toContain(k);
+  });
+});
+
+describe('website phir check: purana login aur preview proxy fix', () => {
+  it('401 par app login par jaye, preview me bhi api proxy, START port pakka', () => {
+    const api = fs.readFileSync(path.join(src, 'api.js'), 'utf8');
+    expect(api).toContain('agrosetu-session-expired');
+    const ctx = fs.readFileSync(path.join(src, 'context/AppContext.jsx'), 'utf8');
+    expect(ctx).toContain("addEventListener('agrosetu-session-expired'");
+    const vite = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.js'), 'utf8');
+    expect(vite).toContain('preview:');
+    expect(vite).toContain('proxy }');
+    const start = fs.readFileSync(path.resolve(process.cwd(), '..', 'START-AgroSetu.bat'), 'utf8');
+    for (const k of ['set PORT=5000', 'npm ls --depth=0']) expect(start).toContain(k);
   });
 });

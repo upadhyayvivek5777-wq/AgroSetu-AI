@@ -12,6 +12,13 @@ export function AppProvider({ children }) {
   useEffect(() => { localStorage.setItem('agrosetu_lang', lang); }, [lang]);
   const login = (token, u) => { localStorage.setItem('agrosetu_token', token); localStorage.setItem('agrosetu_user', JSON.stringify(u)); setUser(u); };
   const logout = () => { localStorage.removeItem('agrosetu_token'); localStorage.removeItem('agrosetu_user'); setUser(null); };
+  // Backend restart ke baad purana login khatm ho to api.js ye signal
+  // bhejta hai; user null hote hi Protected page login par le jayega.
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener('agrosetu-session-expired', onExpired);
+    return () => window.removeEventListener('agrosetu-session-expired', onExpired);
+  }, []);
   const t = (k) => dict[lang][k] || dict.en[k] || k;
   return <Ctx.Provider value={{ user, login, logout, lang, setLang, t }}>{children}</Ctx.Provider>;
 }

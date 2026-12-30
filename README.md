@@ -25,7 +25,7 @@
 
 ## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-30.2` · **Tests:** Backend **95/95** + Frontend **49/49** pass · **Build:** pass
+**Version:** `2026-12-30.3` · **Tests:** Backend **95/95** + Frontend **50/50** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -107,7 +107,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-30.2 | apiVersion: 27
+   Version: 2026-12-30.3 | apiVersion: 27
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

@@ -88,3 +88,18 @@ test('full audit: error message simple Hindi, technical field naam nahi', async 
   const wrongLogin = await call('POST', '/api/auth/login', { email: 'farmer@agrosetu.in', password: 'galat123' });
   assert.equal(wrongLogin.status, 401); assert.match(wrongLogin.json.error, /Email ya password galat hai/);
 });
+
+test('expected error (409/404) par terminal me "fail" log nahi aata', async () => {
+  const logs = [];
+  const origWarn = console.warn;
+  console.warn = (...a) => logs.push(a.join(' '));
+  try {
+    const dup = await call('POST', '/api/auth/register', { name: 'Dup', email: 'farmer@agrosetu.in', password: 'abc123' });
+    assert.equal(dup.status, 409);
+    const purana = await call('DELETE', '/api/notifications/purani-id', null, token);
+    assert.equal(purana.status, 404);
+    const galatRasta = await call('GET', '/api/ye-rasta-hai-hi-nahi', null, token);
+    assert.equal(galatRasta.status, 404);
+  } finally { console.warn = origWarn; }
+  assert.ok(!logs.some((l) => /AgroSetu AI fail/.test(l)), 'expected error par fail log nahi aana chahiye: ' + logs.join(' | '));
+});

@@ -27,9 +27,11 @@ app.use((req, res, next) => { // CORS: localhost aur 127.0.0.1 dono chalenge (Wi
 const SECRET = () => process.env.JWT_SECRET || 'agrosetu-dev-secret-change-in-production';
 const wrap = (fn) => (req, res) => fn(req, res).catch(e => {
   const status = e.status || 500;
-  // Failed route backend terminal me saaf dikhega (method + path + status).
-  // Password, token ya body kabhi log nahi hota.
-  if (status >= 404) console.warn(`⚠️ AgroSetu AI fail: ${req.method} ${req.originalUrl} | status: ${status} | ${e.message || 'Server error'}`);
+  // Sirf asli server error (500+) par "fail" log hoga. Duplicate email
+  // (409), purana record (404), galat password (401) jaise expected jawab
+  // fail nahi hain — unpar "fail" likhne se test output me test fail
+  // lagta tha, jabki test pass hota tha. Password/token/body kabhi log nahi.
+  if (status >= 500) console.warn(`⚠️ AgroSetu AI fail: ${req.method} ${req.originalUrl} | status: ${status} | ${e.message || 'Server error'}`);
   res.status(status).json({ error: e.message || 'Server error' });
 });
 const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
@@ -54,7 +56,6 @@ async function auth(req, res, next) {
       return res.status(401).json({ error: 'Password badal gaya hai. Dobara login karo. / Password changed, please login again.' });
     }
     if (!existing) {
-      console.warn(`⚠️ AgroSetu AI fail: ${req.method} ${req.originalUrl} | status: 401 | purana login token, user database me nahi hai`);
       return res.status(401).json({ error: 'Purana login khatm ho gaya hai. Dobara login karo. / Session expired, please login again.' });
     }
   } catch { /* database check fail ho to request aage badhne do */ }
@@ -80,7 +81,7 @@ function rateLimit(key) {
   if (arr.length > 20) throw bad('Bahut baar try ho gaya. 15 minute baad fir try karein. / Too many attempts, try after 15 minutes.', 429);
 }
 
-app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 28, version: '2026-12-30.4', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
+app.get('/api/health', (req, res) => res.json({ ok: true, app: 'AgroSetu AI', apiVersion: 28, version: '2026-12-30.5', database: db.dbMode(), aiMode: ext.aiMode(), weatherProvider: 'Open-Meteo', googleOAuth: googleClientId() ? 'configured' : 'not configured', timeIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) }));
 app.get('/api/locations', (req, res) => res.json({ states: Object.keys(INDIA_LOCATIONS), locations: INDIA_LOCATIONS, totalDistricts: Object.values(INDIA_LOCATIONS).reduce((n, d) => n + d.length, 0) }));
 app.get('/api/config', (req, res) => res.json({ googleClientId: googleClientId() || null, aiMode: ext.aiMode(), database: db.dbMode() }));
 
@@ -408,7 +409,7 @@ app.get('/api/my-data', auth, wrap(async (req, res) => {
   for (const c of collections) data[c] = await db.find(c, { ownerId: req.user.id });
   data.Notification = await db.find('Notification', { userId: req.user.id });
   const counts = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length]));
-  res.json({ app: 'AgroSetu AI', version: '2026-12-30.4', exportedAtIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), user: user ? publicUser(user) : null, profile: profile || null, counts, data, note: 'Ye aapka apna data hai. Password is file me nahi hai. / Your own data export. Password is not included.' });
+  res.json({ app: 'AgroSetu AI', version: '2026-12-30.5', exportedAtIST: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), user: user ? publicUser(user) : null, profile: profile || null, counts, data, note: 'Ye aapka apna data hai. Password is file me nahi hai. / Your own data export. Password is not included.' });
 }));
 
 // ---------- AI: image analysis + chat + recommendations ----------
@@ -617,7 +618,7 @@ app.use('/api', (req, res) => {
   // Ye rasta naye backend me hai hi nahi: matlab backend purana chal raha
   // hai ya galat folder se chala hai. Terminal me saaf log, page par saaf
   // Hindi message — generic "jankari nahi mili" nahi.
-  console.warn(`⚠️ AgroSetu AI fail: ${req.method} ${req.originalUrl} | status: 404 | ye rasta backend me nahi hai, backend purana ho sakta hai`);
+  console.warn(`⚠️ AgroSetu AI: ye rasta backend me nahi hai (${req.method} ${req.originalUrl}) — backend purana ho sakta hai, git pull karke restart karo`);
   res.status(404).json({ error: `Backend me ye rasta nahi hai (${req.method} ${req.originalUrl}). Backend purana chal raha hai: AgroSetu-AI folder me git pull karo, fir backend restart karo. / This route does not exist on the backend. Pull the latest code and restart the backend.` });
 });
 module.exports = app;

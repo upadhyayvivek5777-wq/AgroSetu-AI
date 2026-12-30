@@ -25,7 +25,7 @@
 
 ## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-30.5` · **Tests:** Backend **100/100** + Frontend **50/50** pass · **Build:** pass
+**Version:** `2026-12-30.6` · **Tests:** Backend **100/100** + Frontend **51/51** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -92,7 +92,7 @@ cd AgroSetu-AI
 ### Sabse aasan tareeka (Windows) — ek double-click
 
 `AgroSetu-AI` folder kholo aur **`START-AgroSetu.bat`** par double-click karo.
-Backend aur frontend dono apne aap khulenge aur browser me app khul jayega.
+Backend aur frontend dono apne aap khulenge aur browser me app khul jayega. Purani AgroSetu window khuli ho to START file use khud band karke nayi chalayegi — aapko kuchh band karne ki zaroorat nahi.
 Dono kaali window **band mat karna** — band ki to login par "Backend band hai" aayega.
 
 ### Step 2 — Backend chalao (Terminal 1)
@@ -107,7 +107,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-30.5 | apiVersion: 28
+   Version: 2026-12-30.6 | apiVersion: 28
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

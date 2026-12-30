@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-30.1', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-30.2', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -541,5 +541,16 @@ describe('AI chat fix: jawab/error chat ke paas, chip se seedha sawal', () => {
   it('chatBusy, chatErr, allSettled load aur chip send', () => {
     const ai = fs.readFileSync(path.join(src, 'pages/AiPages.jsx'), 'utf8');
     for (const k of ['chatBusy', 'chatErr', 'Jawab aa raha hai', 'Promise.allSettled', 'sendChat(null, q)', 'timeout: 30000']) expect(ai).toContain(k);
+  });
+});
+
+describe('website chal nahi rahi fix', () => {
+  it('safed screen nahi, strict port, START file ready check karke browser khole', () => {
+    const main = fs.readFileSync(path.join(src, 'main.jsx'), 'utf8');
+    for (const k of ['ErrorBoundary', 'Dobara try karo', 'START-AgroSetu.bat']) expect(main).toContain(k);
+    const vite = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.js'), 'utf8');
+    expect(vite).toContain('strictPort: true');
+    const start = fs.readFileSync(path.resolve(process.cwd(), '..', 'START-AgroSetu.bat'), 'utf8');
+    for (const k of ['SAB READY HAI', '127.0.0.1:5000/api/health', 'Purani BACKEND', '2026-12-30.2']) expect(start).toContain(k);
   });
 });

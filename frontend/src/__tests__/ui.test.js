@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-29.2', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-30.1', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -534,5 +534,12 @@ describe('khet naap hisaab', () => {
     expect(app).toContain('path="/naap"');
     const ui = fs.readFileSync(path.join(src, 'components/ui.jsx'), 'utf8');
     expect(ui).toContain("'/naap', 'Khet Naap'");
+  });
+});
+
+describe('AI chat fix: jawab/error chat ke paas, chip se seedha sawal', () => {
+  it('chatBusy, chatErr, allSettled load aur chip send', () => {
+    const ai = fs.readFileSync(path.join(src, 'pages/AiPages.jsx'), 'utf8');
+    for (const k of ['chatBusy', 'chatErr', 'Jawab aa raha hai', 'Promise.allSettled', 'sendChat(null, q)', 'timeout: 30000']) expect(ai).toContain(k);
   });
 });

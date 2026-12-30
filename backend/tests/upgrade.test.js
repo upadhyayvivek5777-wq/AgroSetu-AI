@@ -131,7 +131,7 @@ test('camera source analysis accepted and labelled', async () => {
 
 // ---- Gemini mocked + fallback ----
 test('gemini mocked: text + image use mock client, mode gemini', async () => {
-  process.env.GEMINI_API_KEY = 'test-key-not-real';
+  process.env.GEMINI_API_KEY = 'gemini-mock-key-123456';
   ext.setGeminiClientFactoryForTest(async () => ({ models: { generateContent: async ({ model }) => {
     assert.equal(model, 'gemini-2.5-flash'); return { text: 'Mock Gemini jawab: sinchai subah karein.' }; } } }));
   try {
@@ -143,7 +143,7 @@ test('gemini mocked: text + image use mock client, mode gemini', async () => {
   } finally { ext.setGeminiClientFactoryForTest(null); delete process.env.GEMINI_API_KEY; }
 });
 test('gemini failure: labelled demo fallback, no crash', async () => {
-  process.env.GEMINI_API_KEY = 'test-key-not-real';
+  process.env.GEMINI_API_KEY = 'gemini-mock-key-123456';
   ext.setGeminiClientFactoryForTest(async () => ({ models: { generateContent: async () => { throw new Error('mock quota'); } } }));
   try {
     const chat = await call('POST', '/api/ai/chat', { message: 'sinchai kab?', cropId }, tokA);

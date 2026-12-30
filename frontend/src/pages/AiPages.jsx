@@ -75,13 +75,19 @@ export function AiPage() {
   const { t } = useApp(); const [crops, setCrops] = useState([]); const [cropId, setCropId] = useState('');
   const [observation, setObservation] = useState(''); const [imageDataUrl, setImageDataUrl] = useState(''); const [fileName, setFileName] = useState('');
   const [result, setResult] = useState(null); const [diagnoses, setDiagnoses] = useState([]);
-const [chat, setChat] = useState([]); const [message, setMessage] = useState('');
+const [chat, setChat] = useState([]); const [message, setMessage] = useState(''); const [chatBusy, setChatBusy] = useState(false); const [chatErr, setChatErr] = useState('');
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const [photoSource, setPhotoSource] = useState('upload'); const [cameraOn, setCameraOn] = useState(false);
   const [confirm, setConfirm] = useState(null); const videoRef = useRef(null); const streamRef = useRef(null);
-  const load = useCallback(() => Promise.all([api.get('/crops'), api.get('/ai/diagnoses'), api.get('/ai/chat/history')])
-    .then(([a, b, d]) => { setCrops(a.data.items); setDiagnoses(b.data.items);
-      setChat(d.data.items.map(m => ({ id: m.id, from: m.from, text: m.text, demo: m.mode === 'demo' }))); }).catch(e => setErr(errMsg(e))), []);
+  // Ek endpoint fail ho jaye to baaki (khaas kar chat history) rukna nahi chahiye.
+  const load = useCallback(() => Promise.allSettled([api.get('/crops'), api.get('/ai/diagnoses'), api.get('/ai/chat/history')])
+    .then(([a, b, d]) => {
+      if (a.status === 'fulfilled') setCrops(a.value.data.items);
+      if (b.status === 'fulfilled') setDiagnoses(b.value.data.items);
+      if (d.status === 'fulfilled') setChat(d.value.data.items.map(m => ({ id: m.id, from: m.from, text: m.text, demo: m.mode === 'demo' })));
+      const failed = [a, b, d].find(r => r.status === 'rejected');
+      if (failed) setErr(errMsg(failed.reason));
+    }), []);
   useEffect(() => { load(); }, [load]);
   const onFile = (e) => { const f = e.target.files[0]; if (!f) return; setFileName(f.name); setPhotoSource('upload');
     const reader = new FileReader(); reader.onload = () => setImageDataUrl(reader.result); reader.readAsDataURL(f); };
@@ -100,11 +106,18 @@ const [chat, setChat] = useState([]); const [message, setMessage] = useState('')
   const analyze = async (e) => { e.preventDefault(); setBusy(true); setErr('');
     try { const r = await api.post('/ai/analyze-image', { cropId: cropId || undefined, observation, imageDataUrl, fileName, source: photoSource }); setResult(r.data.diagnosis); load(); }
     catch (e2) { setErr(errMsg(e2)); } finally { setBusy(false); } };
-  const sendChat = async (e) => { e.preventDefault(); if (!message.trim()) return;
-    const q = message; setMessage(''); setChat(c => [...c, { from: 'you', text: q }]);
-    try { const r = await api.post('/ai/chat', { message: q, cropId: cropId || undefined });
+  const sendChat = async (e, preset) => { if (e) e.preventDefault();
+    const q = String(preset || message || '').trim(); if (!q || chatBusy) return;
+    setChatErr(''); setChatBusy(true); setMessage('');
+    setChat(c => [...c, { from: 'you', text: q }]);
+    try { const r = await api.post('/ai/chat', { message: q, cropId: cropId || undefined }, { timeout: 30000 });
+      if (!r.data?.answer) throw new Error('Jawab khaali aaya. Dobara try karo.');
       setChat(c => [...c.slice(0, -1), { id: r.data.messageIds?.user, from: 'you', text: q }, { id: r.data.messageIds?.ai, from: 'ai', text: r.data.answer, demo: r.data.isDemo }]); }
-    catch (e2) { setErr(errMsg(e2)); } };
+    catch (e2) {
+      // Error chat ke paas hi dikhega (page ke upar nahi), aur sawal wapas
+      // box me aa jayega taaki ek dabane par dobara bhej sakein.
+      setChat(c => c.slice(0, -1)); setMessage(q); setChatErr(errMsg(e2));
+    } finally { setChatBusy(false); } };
   const deleteChatMsg = async (id) => { try { if (id) await api.delete(`/ai/chat/messages/${id}`); setChat(c => c.filter(m => m.id !== id)); } catch (e2) { setErr(errMsg(e2)); } };
   const clearChat = async () => { try { await api.delete('/ai/chat/history'); setChat([]); } catch (e2) { setErr(errMsg(e2)); } };
   const deleteDiagnosis = async (id) => { try { await api.delete(`/ai/diagnoses/${id}`); if (result?.id === id) setResult(null); load(); } catch (e2) { setErr(errMsg(e2)); } };
@@ -163,7 +176,7 @@ const [chat, setChat] = useState([]); const [message, setMessage] = useState('')
         <h2 className="font-bold">💬 AI se kuch bhi poochhein / Ask AI anything</h2>
         <p className="text-sm text-gray-600 mt-1">Kheti, mausam, khad, bimari, mandi, yojana — jo man me aaye poochhein. Aapka sawal aur jawab yahi save rahega, page band karke fir kholo to bhi dikhega.</p>
         <div className="chat-chips" aria-label="Jaldi sawal">
-          {['Sinchai kab karu?','Patte peele ho rahe hain, kya karu?','Aaj spray karu ya nahi?','Mandi me bechne par hisaab kaise hoga?','Sarkari yojana kaun si hai?','Beej buwai se pehle kya check karu?'].map(q => <button key={q} type="button" className="chat-chip" onClick={() => setMessage(q)}>{q}</button>)}
+          {['Sinchai kab karu?','Patte peele ho rahe hain, kya karu?','Aaj spray karu ya nahi?','Mandi me bechne par hisaab kaise hoga?','Sarkari yojana kaun si hai?','Beej buwai se pehle kya check karu?'].map(q => <button key={q} type="button" className="chat-chip" disabled={chatBusy} onClick={() => sendChat(null, q)}>{q}</button>)}
         </div>
         <div className="grid gap-2 mt-2" aria-live="polite">
           {chat.map((m, i) => <div key={m.id || i} className="chat-bubble card" style={{ background: m.from === 'you' ? '#e0f0d0' : '#fff' }}>
@@ -172,10 +185,12 @@ const [chat, setChat] = useState([]); const [message, setMessage] = useState('')
           {chat.length > 0 && <button className="btn btn-danger" type="button" onClick={() => setConfirm({ title: 'Clear all chat?', message: 'Saari chat history delete ho jayegi.', action: clearChat })}>Clear chat / Saari chat delete karein</button>}
           {chat.length === 0 && <p className="text-sm text-gray-600">Poochhein: "sinchai kab karu?", "mandi hisaab kaise hoga?", "patte peele ho rahe hain"</p>}
         </div>
+        {chatBusy && <p className="text-sm mt-2" role="status">⏳ Jawab aa raha hai, rukho…</p>}
+        <ErrorBox msg={chatErr} />
         <form className="flex gap-2 mt-3" onSubmit={sendChat}>
           <div className="flex-1"><label className="label" htmlFor="chat-message">Your question / आपका सवाल</label>
             <input id="chat-message" className="input" value={message} onChange={e => setMessage(e.target.value)} placeholder="Apna sawal yaha likhein — Hindi ya English" /></div>
-          <div className="flex items-end gap-2"><button className="btn btn-secondary" type="button" onClick={voiceInput} aria-label="Voice input">🎤</button><button className="btn" type="submit">Bhejein / Send</button></div>
+          <div className="flex items-end gap-2"><button className="btn btn-secondary" type="button" onClick={voiceInput} aria-label="Voice input">🎤</button><button className="btn" type="submit" disabled={chatBusy}>{chatBusy ? 'Bhej raha hai…' : 'Bhejein / Send'}</button></div>
         </form>
       </section>
       {diagnoses.length > 0 && <section className="card mt-4"><h2 className="font-bold">Analysis History ({diagnoses.length})</h2>

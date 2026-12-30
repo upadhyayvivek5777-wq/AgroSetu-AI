@@ -21,11 +21,11 @@
 
 - Dashboard par duplicate hisse hataye, har cheez ek hi jagah hai.
 - Profile se **Mera saara data download** ek file me hota hai, password nahi aata.
-- AI chat me sinchai, spray, bimari, mandi, yojana, beej, data kuch bhi poochh sakte hain, chat save rehti hai.
+- AI chat me sinchai, spray, bimari, mandi, yojana, beej, data kuch bhi poochh sakte hain — Roman Hindi aur Hindi (Devanagari, voice input) dono chalte hain, chat save rehti hai. Gemini jawab na de to DEMO jawab apne aap aa jata hai, chat atakta nahi.
 
 ## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-29.2` · **Tests:** Backend **92/92** + Frontend **47/47** pass · **Build:** pass
+**Version:** `2026-12-30.1` · **Tests:** Backend **95/95** + Frontend **48/48** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -107,7 +107,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-29.2 | apiVersion: 26
+   Version: 2026-12-30.1 | apiVersion: 27
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

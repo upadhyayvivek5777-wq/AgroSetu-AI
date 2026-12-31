@@ -536,3 +536,50 @@ export function UpajHisaab() {
     </main>
   );
 }
+
+// --- Khad Bori Hisaab: kul bori aur kharcha ---
+export function KhadHisaab() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [area, setArea] = useState('1'); const [unit, setUnit] = useState('acre');
+  const [perAcre, setPerAcre] = useState('50'); const [bagKg, setBagKg] = useState('50'); const [price, setPrice] = useState('');
+  const [result, setResult] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const calc = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/khad-calc', { area: Number(area), unit, kgPerAcre: Number(perAcre), bagKg: Number(bagKg), pricePerBag: price === '' ? undefined : Number(price) }); setResult(r.data.result); }
+    catch (e) { setErr(errMsg(e)); setResult(null); } finally { setBusy(false); }
+  };
+  return (
+    <main className="spray-page">
+      <PageTitle img="/sections/fasal.svg" imgAlt="Khad ki bori" sub={hi ? 'Khet ka size aur per acre khad batao, kul kitni bori lagegi aur kitna kharcha ayega simple hisaab milega.' : 'Tell farm size and fertiliser per acre, get total bags and cost estimate.'}>
+        {hi ? '🧺 Khad Bori Hisaab — Kitni Bori Lagegi?' : '🧺 Fertiliser Bags — How Many Bags?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <ol className="step-guide card mt-3" aria-label="Khad bori hisaab step by step">
+        <li>{hi ? 'Khet ka size likho (acre / hectare / bigha)' : 'Enter farm size (acre / hectare / bigha)'}</li>
+        <li>{hi ? 'Ek acre me kitna kg khad dalna hai, wo likho (dose expert/mitti jaanch se lein)' : 'Enter kg per acre (take the dose from expert/soil test)'}</li>
+        <li>{hi ? 'Ek bori kitne kg ki hai aur daam pata ho to likho' : 'Enter bag weight, and price per bag if known'}</li>
+      </ol>
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Field id="khad-area" label={hi ? 'Khet ka size' : 'Farm size'} type="number" min="0" step="0.1" value={area} onChange={e => setArea(e.target.value)} />
+        <Select id="khad-unit" label={hi ? 'Size kis me hai?' : 'Unit'} value={unit} onChange={e => setUnit(e.target.value)}>
+          <option value="acre">Acre</option><option value="hectare">Hectare</option><option value="bigha">{hi ? 'Bigha (andaz)' : 'Bigha (approx)'}</option>
+        </Select>
+        <Field id="khad-per-acre" label={hi ? 'Per acre khad (kg)' : 'Fertiliser per acre (kg)'} type="number" min="0" step="1" value={perAcre} onChange={e => setPerAcre(e.target.value)} />
+        <Field id="khad-bag-kg" label={hi ? 'Ek bori ka wazan (kg)' : 'One bag weight (kg)'} type="number" min="1" step="1" value={bagKg} onChange={e => setBagKg(e.target.value)} />
+        <Field id="khad-price" label={hi ? 'Ek bori ka daam (₹, chaaho to)' : 'Price per bag (₹, optional)'} type="number" min="0" step="1" value={price} onChange={e => setPrice(e.target.value)} />
+      </div>
+      <button className="btn w-full mt-3" type="button" disabled={busy} onClick={calc}>
+        {busy ? (hi ? 'Hisaab ho raha hai…' : 'Calculating…') : (hi ? '🧺 Bori ka hisaab karo' : '🧺 Calculate bags')}
+      </button>
+      {result && (
+        <section className="card mt-4" aria-label={hi ? 'Khad bori result' : 'Fertiliser bags result'}>
+          <h2 className="font-bold">{result.area} {result.unit} ({result.acres} acre) · {result.kgPerAcre} kg/acre</h2>
+          <p className="text-2xl font-bold mt-2">🧺 {result.bagsToBuy} {hi ? 'bori kharidni hogi' : 'bags to buy'} ({result.totalKg.toLocaleString('en-IN')} kg {hi ? 'kul khad' : 'total'})</p>
+          <p>{hi ? `Poori bori: ${result.fullBags} · Bacha hua hisaab: ${result.remainingKg} kg · Ek bori: ${result.bagKg} kg` : `Full bags: ${result.fullBags} · Remaining part: ${result.remainingKg} kg · One bag: ${result.bagKg} kg`}</p>
+          {result.totalCost !== null && <p className="text-xl font-extrabold mt-1">{hi ? 'Kharcha andaz' : 'Cost estimate'}: {inr(result.totalCost)} <span className="text-sm font-normal">@ {inr(result.pricePerBag)}/bori</span></p>}
+          <p className="mt-2"><span className="badge badge-demo">DEMO</span> {result.source}</p>
+          <p className="text-sm text-gray-600 mt-2">{result.note}</p>
+        </section>)}
+    </main>
+  );
+}

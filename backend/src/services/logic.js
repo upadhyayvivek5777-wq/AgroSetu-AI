@@ -395,3 +395,27 @@ function yieldCalc(area, unit, quintalPerAcre, ratePerQuintal) {
     note: 'Ye sirf andaz hai, pakki upaj nahi. Asli upaj mausam, mitti, beej aur dekhbhal par nirbhar hai. Rate mandi me badalta rehta hai, bechne se pehle asli mandi bhav dekhein. / Estimate only; actual yield and price will differ.' };
 }
 module.exports.yieldCalc = yieldCalc;
+
+// --- Khad Bori Hisaab: khet size + per acre khad se kul bori aur kharcha ---
+// App khad ki dose nahi batata. Dose kisan apni/expert ki salah se likhta hai,
+// yaha sirf usi number par ganit hai: kul kg, kitni bori, kitna kharcha.
+function khadCalc(area, unit, kgPerAcre, bagKg, pricePerBag) {
+  const a = Number(area); const kg = Number(kgPerAcre);
+  const bag = bagKg === undefined || bagKg === null || bagKg === '' ? 50 : Number(bagKg);
+  const price = pricePerBag === undefined || pricePerBag === null || pricePerBag === '' ? null : Number(pricePerBag);
+  if (!Number.isFinite(a) || a <= 0 || a > 10000) return null;
+  if (!Number.isFinite(kg) || kg <= 0 || kg > 2000) return null;
+  if (!Number.isFinite(bag) || bag < 1 || bag > 200) return null;
+  if (price !== null && (!Number.isFinite(price) || price < 0 || price > 1000000)) return null;
+  const acres = unit === 'hectare' ? a * 2.47105 : unit === 'bigha' ? a * 0.625 : a;
+  const totalKg = Math.round(acres * kg * 10) / 10;
+  const fullBags = Math.floor(totalKg / bag);
+  const remainingKg = Math.round((totalKg - fullBags * bag) * 10) / 10;
+  const bagsToBuy = Math.ceil(totalKg / bag);
+  return { area: a, unit: unit || 'acre', acres: Math.round(acres * 100) / 100,
+    kgPerAcre: kg, bagKg: bag, totalKg, fullBags, remainingKg, bagsToBuy,
+    pricePerBag: price, totalCost: price ? bagsToBuy * price : null,
+    isDemo: true, source: 'Aapke diye dose par ganit hisaab (DEMO/andaz)',
+    note: 'App khad ki dose nahi batata — dose mitti jaanch ya expert ki salah se lein, zyada khad fasal aur mitti dono ko nuksan karta hai. Bori ka wazan aur daam dukaan par confirm karein. / Estimate only; take the dose from soil test or expert advice.' };
+}
+module.exports.khadCalc = khadCalc;

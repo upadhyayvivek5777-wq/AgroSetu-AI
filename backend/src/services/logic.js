@@ -419,3 +419,22 @@ function khadCalc(area, unit, kgPerAcre, bagKg, pricePerBag) {
     note: 'App khad ki dose nahi batata — dose mitti jaanch ya expert ki salah se lein, zyada khad fasal aur mitti dono ko nuksan karta hai. Bori ka wazan aur daam dukaan par confirm karein. / Estimate only; take the dose from soil test or expert advice.' };
 }
 module.exports.khadCalc = khadCalc;
+
+// --- Mazdoor Hisaab: mazdoor x din x roz ki mazdoori se kul kharcha ---
+// Sirf aapke diye number par ganit hai. Asli mazdoori jagah aur kaam par
+// alag hoti hai, isliye rate apne yaha confirm karke likhein.
+function majdoorCalc(workers, days, dailyWage, extraCost) {
+  const w = Number(workers); const d = Number(days); const wage = Number(dailyWage);
+  const extra = extraCost === undefined || extraCost === null || extraCost === '' ? 0 : Number(extraCost);
+  if (!Number.isInteger(w) || w <= 0 || w > 10000) return null;
+  if (!Number.isFinite(d) || d <= 0 || d > 366) return null;
+  if (!Number.isFinite(wage) || wage <= 0 || wage > 100000) return null;
+  if (!Number.isFinite(extra) || extra < 0 || extra > 10000000) return null;
+  const workerDays = Math.round(w * d * 100) / 100;
+  const wageCost = Math.round(workerDays * wage);
+  return { workers: w, days: d, dailyWage: wage, workerDays, wageCost,
+    extraCost: extra, totalCost: wageCost + extra,
+    isDemo: true, source: 'Aapke diye number par ganit hisaab (DEMO/andaz)',
+    note: 'Ye sirf hisaab hai. Asli mazdoori jagah, kaam aur mausam par alag hoti hai — kaam shuru karne se pehle mazdoori pakki kar lein. Khana/auzaar ka kharcha alag se jodein. / Estimate only; confirm the local wage first.' };
+}
+module.exports.majdoorCalc = majdoorCalc;

@@ -393,7 +393,7 @@ describe('professional industry polish', () => {
     const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
     for (const k of ['Professional industry polish', '--brand-900', '.app-header', '.app-brand', '.navlink.active', 'prefers-reduced-motion']) expect(css).toContain(k);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
-    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-31.1', 'DEMO saaf likha hai']) expect(app).toContain(k);
+    for (const k of ['app-shell', 'app-header', 'app-brand', 'app-footer', 'AgroSetu AI v2026-12-31.2', 'DEMO saaf likha hai']) expect(app).toContain(k);
   });
 });
 
@@ -438,12 +438,12 @@ describe('selection layak ek nazar me project', () => {
 });
 
 import { MENU_GROUPS } from '../components/ui.jsx';
-describe('menu 4 group 18 point', () => {
-  it('20-25 nahi, 4 bade hisse, 18 point, duplicate nahi, flow me number nahi', () => {
+describe('menu 4 group 19 point', () => {
+  it('20-25 nahi, 4 bade hisse, 19 point, duplicate nahi, flow me number nahi', () => {
     expect(MENU_GROUPS).toHaveLength(4);
     const items = MENU_GROUPS.flatMap(g => g[2]);
-    expect(items).toHaveLength(18);
-    expect(new Set(items.map(i => i[0])).size).toBe(18);
+    expect(items).toHaveLength(19);
+    expect(new Set(items.map(i => i[0])).size).toBe(19);
     expect(MENU_GROUPS.map(g => g[0])).toEqual(['🌾 Khet aur Fasal','🌦️ Mausam aur AI','💰 Paisa aur Mandi','🏛️ Yojana aur Report']);
     for (const [, hi] of FLOW_STEPS) expect(hi).not.toMatch(/^\d+\./);
     const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
@@ -559,6 +559,17 @@ describe('khad bori hisaab', () => {
   });
 });
 
+describe('mazdoor hisaab', () => {
+  it('mazdoor page sankhya, din, mazdoori, DEMO sach', () => {
+    const tools = fs.readFileSync(path.join(src, 'pages/ToolsPages.jsx'), 'utf8');
+    for (const k of ['MajdoorHisaab', 'Kul Kharcha Kitna', "api.post('/majdoor-calc'", 'DEMO', 'majdoor-workers', 'majdoor-days', 'majdoor-wage', 'majdoor-extra']) expect(tools).toContain(k);
+    const app = fs.readFileSync(path.join(src, 'App.jsx'), 'utf8');
+    expect(app).toContain('path="/majdoor"');
+    const ui = fs.readFileSync(path.join(src, 'components/ui.jsx'), 'utf8');
+    expect(ui).toContain("'/majdoor', 'Mazdoor Hisaab'");
+  });
+});
+
 describe('AI chat fix: jawab/error chat ke paas, chip se seedha sawal', () => {
   it('chatBusy, chatErr, allSettled load aur chip send', () => {
     const ai = fs.readFileSync(path.join(src, 'pages/AiPages.jsx'), 'utf8');
@@ -573,7 +584,7 @@ describe('website chal nahi rahi fix', () => {
     const vite = fs.readFileSync(path.resolve(process.cwd(), 'vite.config.js'), 'utf8');
     expect(vite).toContain('strictPort: true');
     const start = fs.readFileSync(path.resolve(process.cwd(), '..', 'START-AgroSetu.bat'), 'utf8');
-    for (const k of ['SAB READY HAI', '127.0.0.1:5000/api/health', 'Purani window khud band', 'clean-old-agrosetu.ps1', '2026-12-31.1']) expect(start).toContain(k);
+    for (const k of ['SAB READY HAI', '127.0.0.1:5000/api/health', 'Purani window khud band', 'clean-old-agrosetu.ps1', '2026-12-31.2']) expect(start).toContain(k);
   });
 });
 

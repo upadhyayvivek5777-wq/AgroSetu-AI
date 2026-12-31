@@ -583,3 +583,46 @@ export function KhadHisaab() {
     </main>
   );
 }
+
+// --- Mazdoor Hisaab: kul mazdoori kharcha ---
+export function MajdoorHisaab() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [workers, setWorkers] = useState('5'); const [days, setDays] = useState('2');
+  const [wage, setWage] = useState('400'); const [extra, setExtra] = useState('');
+  const [result, setResult] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const calc = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/majdoor-calc', { workers: Number(workers), days: Number(days), dailyWage: Number(wage), extraCost: extra === '' ? undefined : Number(extra) }); setResult(r.data.result); }
+    catch (e) { setErr(errMsg(e)); setResult(null); } finally { setBusy(false); }
+  };
+  return (
+    <main className="spray-page">
+      <PageTitle img="/sections/kaam.svg" imgAlt="Khet me kaam karte mazdoor" sub={hi ? 'Kitne mazdoor, kitne din aur roz ki mazdoori batao, kul kharcha simple hisaab milega.' : 'Tell workers, days and daily wage, get total labour cost.'}>
+        {hi ? '👷 Mazdoor Hisaab — Kul Kharcha Kitna?' : '👷 Labour Cost — Total How Much?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <ol className="step-guide card mt-3" aria-label="Mazdoor hisaab step by step">
+        <li>{hi ? 'Kitne mazdoor lageinge, wo likho' : 'Enter how many workers'}</li>
+        <li>{hi ? 'Kaam kitne din chalega, wo likho' : 'Enter how many days'}</li>
+        <li>{hi ? 'Ek mazdoor ki roz ki mazdoori likho, khana/auzaar kharcha ho to wo bhi' : 'Enter daily wage, plus food/tools cost if any'}</li>
+      </ol>
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Field id="majdoor-workers" label={hi ? 'Mazdoor kitne?' : 'Workers'} type="number" min="1" step="1" value={workers} onChange={e => setWorkers(e.target.value)} />
+        <Field id="majdoor-days" label={hi ? 'Din kitne?' : 'Days'} type="number" min="0" step="0.5" value={days} onChange={e => setDays(e.target.value)} />
+        <Field id="majdoor-wage" label={hi ? 'Roz ki mazdoori (₹ per mazdoor)' : 'Daily wage (₹ per worker)'} type="number" min="0" step="10" value={wage} onChange={e => setWage(e.target.value)} />
+        <Field id="majdoor-extra" label={hi ? 'Khana/auzaar kharcha (₹, chaaho to)' : 'Food/tools cost (₹, optional)'} type="number" min="0" step="10" value={extra} onChange={e => setExtra(e.target.value)} />
+      </div>
+      <button className="btn w-full mt-3" type="button" disabled={busy} onClick={calc}>
+        {busy ? (hi ? 'Hisaab ho raha hai…' : 'Calculating…') : (hi ? '👷 Mazdoori ka hisaab karo' : '👷 Calculate labour cost')}
+      </button>
+      {result && (
+        <section className="card mt-4" aria-label={hi ? 'Mazdoor hisaab result' : 'Labour cost result'}>
+          <h2 className="font-bold">{result.workers} {hi ? 'mazdoor' : 'workers'} × {result.days} {hi ? 'din' : 'days'} × {inr(result.dailyWage)}</h2>
+          <p className="text-2xl font-bold mt-2">👷 {hi ? 'Kul kharcha' : 'Total cost'}: {inr(result.totalCost)}</p>
+          <p>{hi ? `Mazdoor-din: ${result.workerDays} · Mazdoori: ${inr(result.wageCost)}` : `Worker-days: ${result.workerDays} · Wages: ${inr(result.wageCost)}`}{result.extraCost ? ` · ${hi ? 'Khana/auzaar' : 'Food/tools'}: ${inr(result.extraCost)}` : ''}</p>
+          <p className="mt-2"><span className="badge badge-demo">DEMO</span> {result.source}</p>
+          <p className="text-sm text-gray-600 mt-2">{result.note}</p>
+        </section>)}
+    </main>
+  );
+}

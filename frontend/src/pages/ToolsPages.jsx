@@ -626,3 +626,46 @@ export function MajdoorHisaab() {
     </main>
   );
 }
+
+// --- Bhandaran Hisaab: godown/cold-storage kul kiraya ---
+export function BhandaranHisaab() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [quintal, setQuintal] = useState('20'); const [months, setMonths] = useState('3');
+  const [rate, setRate] = useState('30'); const [extra, setExtra] = useState('');
+  const [result, setResult] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const calc = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/bhandaran-calc', { quintal: Number(quintal), months: Number(months), ratePerQuintalMonth: Number(rate), extraCost: extra === '' ? undefined : Number(extra) }); setResult(r.data.result); }
+    catch (e) { setErr(errMsg(e)); setResult(null); } finally { setBusy(false); }
+  };
+  return (
+    <main className="spray-page">
+      <PageTitle img="/sections/hisaab.svg" imgAlt="Godown me rakhi fasal" sub={hi ? 'Fasal godown ya cold-storage me rakhne ka kul kiraya simple hisaab me milega.' : 'Get total godown or cold-storage rent in a simple calculation.'}>
+        {hi ? '🏪 Bhandaran Hisaab — Godown Kiraya Kitna?' : '🏪 Storage Cost — Godown Rent How Much?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <ol className="step-guide card mt-3" aria-label="Bhandaran hisaab step by step">
+        <li>{hi ? 'Fasal kitne quintal hai, wo likho' : 'Enter how many quintals'}</li>
+        <li>{hi ? 'Kitne mahine rakhna hai, wo likho' : 'Enter how many months'}</li>
+        <li>{hi ? 'Ek quintal ka ek mahina kiraya likho, loading kharcha ho to wo bhi' : 'Enter rent per quintal per month, plus loading cost if any'}</li>
+      </ol>
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Field id="bhandaran-quintal" label={hi ? 'Fasal (quintal)' : 'Crop (quintals)'} type="number" min="0" step="0.5" value={quintal} onChange={e => setQuintal(e.target.value)} />
+        <Field id="bhandaran-months" label={hi ? 'Mahine kitne?' : 'Months'} type="number" min="0" step="0.5" value={months} onChange={e => setMonths(e.target.value)} />
+        <Field id="bhandaran-rate" label={hi ? 'Kiraya (₹ per quintal per mahina)' : 'Rent (₹ per quintal per month)'} type="number" min="0" step="1" value={rate} onChange={e => setRate(e.target.value)} />
+        <Field id="bhandaran-extra" label={hi ? 'Loading/transport kharcha (₹, chaaho to)' : 'Loading/transport cost (₹, optional)'} type="number" min="0" step="10" value={extra} onChange={e => setExtra(e.target.value)} />
+      </div>
+      <button className="btn w-full mt-3" type="button" disabled={busy} onClick={calc}>
+        {busy ? (hi ? 'Hisaab ho raha hai…' : 'Calculating…') : (hi ? '🏪 Kiraye ka hisaab karo' : '🏪 Calculate storage rent')}
+      </button>
+      {result && (
+        <section className="card mt-4" aria-label={hi ? 'Bhandaran hisaab result' : 'Storage cost result'}>
+          <h2 className="font-bold">{result.quintal} quintal × {result.months} {hi ? 'mahine' : 'months'} × {inr(result.ratePerQuintalMonth)}</h2>
+          <p className="text-2xl font-bold mt-2">🏪 {hi ? 'Kul kharcha' : 'Total cost'}: {inr(result.totalCost)}</p>
+          <p>{hi ? `Kiraya: ${inr(result.rentCost)} · Per quintal kharcha: ${inr(result.perQuintalCost)}` : `Rent: ${inr(result.rentCost)} · Cost per quintal: ${inr(result.perQuintalCost)}`}{result.extraCost ? ` · ${hi ? 'Loading/transport' : 'Loading/transport'}: ${inr(result.extraCost)}` : ''}</p>
+          <p className="mt-2"><span className="badge badge-demo">DEMO</span> {result.source}</p>
+          <p className="text-sm text-gray-600 mt-2">{result.note}</p>
+        </section>)}
+    </main>
+  );
+}

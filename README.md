@@ -25,7 +25,7 @@
 
 ## Kisan ke liye smart farming app — khet, fasal, mausam, AI jaanch, wazan hisaab aur bikri, sab ek jagah
 
-**Version:** `2026-12-31.2` · **Tests:** Backend **106/106** + Frontend **54/54** pass · **Build:** pass
+**Version:** `2027-01-01.1` · **Tests:** Backend **108/108** + Frontend **55/55** pass · **Build:** pass
 **Language:** Hindi / English (upar wale box se badlein) · **Made by:** Vivek Upadhyay
 
 > **Ek line me:** AgroSetu AI kisan ko khet se lekar bikri tak madad karta hai —
@@ -57,6 +57,7 @@ Profile → Khet → Fasal → Mausam → Spray → AI → Kaam-Kaj → Katai-Bi
 | 🌾 **Upaj Andaz Hisaab** | Khet size + per acre upaj andaz se kul quintal, kg aur paisa andaz. Sirf andaz hai, pakki upaj nahi — DEMO/andaz saaf likha hai. |
 | 🧺 **Khad Bori Hisaab** | Khet size + per acre khad se kul kg, kitni bori kharidni hogi aur kharcha andaz. App dose nahi batata — dose mitti jaanch/expert se, DEMO/andaz saaf likha hai. |
 | 👷 **Mazdoor Hisaab** | Mazdoor × din × roz ki mazdoori se kul kharcha, khana/auzaar kharcha alag se jod sakte hain. Asli mazdoori jagah par alag hoti hai — DEMO/andaz saaf likha hai. |
+| 🏪 **Bhandaran Hisaab** | Quintal × mahine × per quintal mahina kiraya se godown/cold-storage kul kharcha, loading kharcha alag se jod sakte hain. Asli kiraya godown par alag hota hai — DEMO/andaz saaf likha hai, LIVE kiraya nahi hai. |
 | 📅 **Fasal Calendar** | Buwai ki date se fasal ke din, stage aur katai tak bache din apne aap. |
 | 🗺️ **Rajya–Jila dropdown** | 36 rajya/UT aur 769 jile. Rajya chuno, fir jila dropdown se chuno — type karne ki galti nahi hoti. |
 | 🏛️ **Sarkari Yojana** | 6 yojana — kaun apply kar sakta hai, kaise karein, kaun se kagaz lagein, sarkari website ka link. App guarantee nahi deta, aakhri faisla sarkar ka hai. |
@@ -110,7 +111,7 @@ Sahi chala to terminal me ye line dikhegi:
 
 ```
 ✅ AgroSetu AI NEW backend chal raha hai
-   Version: 2026-12-31.2 | apiVersion: 29
+   Version: 2027-01-01.1 | apiVersion: 30
 ```
 
 Backend address: `http://localhost:5000` · Check: `http://localhost:5000/api/health`

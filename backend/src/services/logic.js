@@ -438,3 +438,23 @@ function majdoorCalc(workers, days, dailyWage, extraCost) {
     note: 'Ye sirf hisaab hai. Asli mazdoori jagah, kaam aur mausam par alag hoti hai — kaam shuru karne se pehle mazdoori pakki kar lein. Khana/auzaar ka kharcha alag se jodein. / Estimate only; confirm the local wage first.' };
 }
 module.exports.majdoorCalc = majdoorCalc;
+
+// --- Bhandaran Hisaab: godown/cold-storage kiraya ---
+// Sirf aapke diye number par ganit hai. Asli kiraya godown aur jagah par
+// alag hota hai, isliye rate pehle confirm karke likhein.
+function bhandaranCalc(quintal, months, ratePerQuintalMonth, extraCost) {
+  const q = Number(quintal); const m = Number(months); const rate = Number(ratePerQuintalMonth);
+  const extra = extraCost === undefined || extraCost === null || extraCost === '' ? 0 : Number(extraCost);
+  if (!Number.isFinite(q) || q <= 0 || q > 1000000) return null;
+  if (!Number.isFinite(m) || m <= 0 || m > 120) return null;
+  if (!Number.isFinite(rate) || rate <= 0 || rate > 100000) return null;
+  if (!Number.isFinite(extra) || extra < 0 || extra > 10000000) return null;
+  const rentCost = Math.round(q * m * rate);
+  const totalCost = rentCost + extra;
+  return { quintal: q, months: m, ratePerQuintalMonth: rate, rentCost,
+    extraCost: extra, totalCost,
+    perQuintalCost: Math.round((totalCost / q) * 100) / 100,
+    isDemo: true, source: 'Aapke diye number par ganit hisaab (DEMO/andaz), LIVE kiraya nahi hai',
+    note: 'Ye sirf hisaab hai. Asli kiraya godown, jagah aur fasal par alag hota hai — fasal rakhne se pehle kiraya aur rasid pakki kar lein. Loading/transport kharcha alag se jodein. / Estimate only; confirm the storage rent and receipt first.' };
+}
+module.exports.bhandaranCalc = bhandaranCalc;

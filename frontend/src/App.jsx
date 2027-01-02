@@ -6,7 +6,7 @@ import { SoilWeather, AiPage } from './pages/AiPages.jsx';
 import { Activities, HarvestSale, Finance } from './pages/FinancePages.jsx';
 import { MandiMarket, Schemes, Notifications, Profile, History, Admin } from './pages/OtherPages.jsx';
 import { Report } from './pages/ReportPage.jsx';
-import { WazanHisaab, FasalCalendar, SprayAdvice, SinchaiAdvice, BeejHisaab, PaudhaHisaab, KhetNaap, UpajHisaab, KhadHisaab, MajdoorHisaab, BhandaranHisaab } from './pages/ToolsPages.jsx';
+import { WazanHisaab, FasalCalendar, SprayAdvice, SinchaiAdvice, BeejHisaab, PaudhaHisaab, KhetNaap, UpajHisaab, KhadHisaab, MajdoorHisaab, BhandaranHisaab, DhulaiHisaab } from './pages/ToolsPages.jsx';
 import { DemoMode } from './pages/DemoPage.jsx';
 import { Avatar, FlowNext, MENU_GROUPS } from './components/ui.jsx';
 import api from './api.js';
@@ -78,6 +78,7 @@ export default function App() {
           <Route path="/khad" element={<Protected><KhadHisaab /></Protected>} />
           <Route path="/majdoor" element={<Protected><MajdoorHisaab /></Protected>} />
           <Route path="/bhandaran" element={<Protected><BhandaranHisaab /></Protected>} />
+          <Route path="/dhulai" element={<Protected><DhulaiHisaab /></Protected>} />
           <Route path="/notifications" element={<Protected><Notifications /></Protected>} />
           <Route path="/profile" element={<Protected><Profile /></Protected>} />
           <Route path="/history/:cropId" element={<Protected><History /></Protected>} />
@@ -87,7 +88,7 @@ export default function App() {
         {user && <FlowNext pathname={location.pathname} />}
       </div>
       <footer className="app-footer text-white text-sm">
-        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2027-01-01.1 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
+        <div className="max-w-6xl mx-auto px-3 py-3">🌱 AgroSetu AI v2027-01-02.1 — Kisan ke liye smart salah · AI salah par expert se confirm karein · Demo data par DEMO saaf likha hai</div>
       </footer>
     </div>
   );

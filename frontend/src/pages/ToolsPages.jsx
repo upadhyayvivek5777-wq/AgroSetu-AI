@@ -669,3 +669,46 @@ export function BhandaranHisaab() {
     </main>
   );
 }
+
+// --- Dhulai Hisaab: fasal mandi le jaane ka kul kharcha ---
+export function DhulaiHisaab() {
+  const { lang } = useApp(); const hi = lang === 'hi';
+  const [quintal, setQuintal] = useState('20'); const [trips, setTrips] = useState('2');
+  const [rate, setRate] = useState('1500'); const [extra, setExtra] = useState('');
+  const [result, setResult] = useState(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const calc = async () => {
+    setBusy(true); setErr('');
+    try { const r = await api.post('/dhulai-calc', { quintal: Number(quintal), trips: Number(trips), ratePerTrip: Number(rate), extraCost: extra === '' ? undefined : Number(extra) }); setResult(r.data.result); }
+    catch (e) { setErr(errMsg(e)); setResult(null); } finally { setBusy(false); }
+  };
+  return (
+    <main className="spray-page">
+      <PageTitle img="/sections/hisaab.svg" imgAlt="Tractor trolley me fasal mandi ja rahi hai" sub={hi ? 'Fasal mandi ya godown le jaane ka kul dhulai kharcha simple hisaab me milega.' : 'Get total transport cost to take crop to mandi or godown.'}>
+        {hi ? '🚜 Dhulai Hisaab — Mandi Le Jaane Ka Kharcha Kitna?' : '🚜 Transport Cost — Taking Crop To Mandi How Much?'}
+      </PageTitle>
+      <ErrorBox msg={err} />
+      <ol className="step-guide card mt-3" aria-label="Dhulai hisaab step by step">
+        <li>{hi ? 'Fasal kitne quintal hai, wo likho' : 'Enter how many quintals'}</li>
+        <li>{hi ? 'Gaadi ke kitne chakkar lageinge, wo likho' : 'Enter how many trips'}</li>
+        <li>{hi ? 'Ek chakkar ka kiraya likho, loading kharcha ho to wo bhi' : 'Enter rate per trip, plus loading cost if any'}</li>
+      </ol>
+      <div className="card grid gap-3 sm:grid-cols-2 mt-3">
+        <Field id="dhulai-quintal" label={hi ? 'Fasal (quintal)' : 'Crop (quintals)'} type="number" min="0" step="0.5" value={quintal} onChange={e => setQuintal(e.target.value)} />
+        <Field id="dhulai-trips" label={hi ? 'Chakkar kitne?' : 'Trips'} type="number" min="1" step="1" value={trips} onChange={e => setTrips(e.target.value)} />
+        <Field id="dhulai-rate" label={hi ? 'Kiraya (₹ per chakkar)' : 'Rate (₹ per trip)'} type="number" min="0" step="10" value={rate} onChange={e => setRate(e.target.value)} />
+        <Field id="dhulai-extra" label={hi ? 'Loading kharcha (₹, chaaho to)' : 'Loading cost (₹, optional)'} type="number" min="0" step="10" value={extra} onChange={e => setExtra(e.target.value)} />
+      </div>
+      <button className="btn w-full mt-3" type="button" disabled={busy} onClick={calc}>
+        {busy ? (hi ? 'Hisaab ho raha hai…' : 'Calculating…') : (hi ? '🚜 Dhulai ka hisaab karo' : '🚜 Calculate transport cost')}
+      </button>
+      {result && (
+        <section className="card mt-4" aria-label={hi ? 'Dhulai hisaab result' : 'Transport cost result'}>
+          <h2 className="font-bold">{result.trips} {hi ? 'chakkar' : 'trips'} × {inr(result.ratePerTrip)} · {result.quintal} quintal</h2>
+          <p className="text-2xl font-bold mt-2">🚜 {hi ? 'Kul kharcha' : 'Total cost'}: {inr(result.totalCost)}</p>
+          <p>{hi ? `Dhulai: ${inr(result.transportCost)} · Per quintal kharcha: ${inr(result.perQuintalCost)}` : `Transport: ${inr(result.transportCost)} · Cost per quintal: ${inr(result.perQuintalCost)}`}{result.extraCost ? ` · ${hi ? 'Loading' : 'Loading'}: ${inr(result.extraCost)}` : ''}</p>
+          <p className="mt-2"><span className="badge badge-demo">DEMO</span> {result.source}</p>
+          <p className="text-sm text-gray-600 mt-2">{result.note}</p>
+        </section>)}
+    </main>
+  );
+}

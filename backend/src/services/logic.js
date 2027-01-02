@@ -458,3 +458,23 @@ function bhandaranCalc(quintal, months, ratePerQuintalMonth, extraCost) {
     note: 'Ye sirf hisaab hai. Asli kiraya godown, jagah aur fasal par alag hota hai — fasal rakhne se pehle kiraya aur rasid pakki kar lein. Loading/transport kharcha alag se jodein. / Estimate only; confirm the storage rent and receipt first.' };
 }
 module.exports.bhandaranCalc = bhandaranCalc;
+
+// --- Dhulai Hisaab: fasal mandi/godown le jaane ka kharcha ---
+// Sirf aapke diye number par ganit hai. Asli kiraya doori, gaadi aur
+// jagah par alag hota hai, isliye rate pehle confirm karke likhein.
+function dhulaiCalc(quintal, trips, ratePerTrip, extraCost) {
+  const q = Number(quintal); const t = Number(trips); const rate = Number(ratePerTrip);
+  const extra = extraCost === undefined || extraCost === null || extraCost === '' ? 0 : Number(extraCost);
+  if (!Number.isFinite(q) || q <= 0 || q > 1000000) return null;
+  if (!Number.isInteger(t) || t <= 0 || t > 10000) return null;
+  if (!Number.isFinite(rate) || rate <= 0 || rate > 1000000) return null;
+  if (!Number.isFinite(extra) || extra < 0 || extra > 10000000) return null;
+  const transportCost = Math.round(t * rate);
+  const totalCost = transportCost + extra;
+  return { quintal: q, trips: t, ratePerTrip: rate, transportCost,
+    extraCost: extra, totalCost,
+    perQuintalCost: Math.round((totalCost / q) * 100) / 100,
+    isDemo: true, source: 'Aapke diye number par ganit hisaab (DEMO/andaz), LIVE kiraya nahi hai',
+    note: 'Ye sirf hisaab hai. Asli dhulai kiraya doori, gaadi aur jagah par alag hota hai — fasal bharne se pehle kiraya pakka kar lein. Loading kharcha alag se jodein. / Estimate only; confirm the transport rate first.' };
+}
+module.exports.dhulaiCalc = dhulaiCalc;
